@@ -32,11 +32,12 @@ FIXTURE_HOME = Path(
     os.environ.get("REST_GAUNTLET_FIXTURE_HOME", Path.home() / ".rest-gauntlet" / "fixture")
 )
 
-# Each is `module:name`, called with no arguments. Imported only when used, so a strategy that is
-# not built yet does not stop the others.
+# Each is `module:name`, called with no arguments. Imported only when used.
 STRATEGIES = {
     StrategyId.A: "rest_gauntlet.strategies.full_spec:FullSpecStrategy",
     StrategyId.B: "rest_gauntlet.strategies.discovery:DiscoveryStrategy",
+    StrategyId.C: "rest_gauntlet.strategies.domain:skill_strategy",
+    StrategyId.D: "rest_gauntlet.strategies.domain:overlay_strategy",
     StrategyId.E: "rest_gauntlet.strategies.generated_tools:GeneratedTools",
     StrategyId.F: "rest_gauntlet.strategies.code_mode:CodeModeStrategy",
 }
@@ -75,12 +76,7 @@ def load_strategies(ids: Iterable[StrategyId]) -> dict[StrategyId, Strategy]:
     found: dict[StrategyId, Strategy] = {}
     for strategy_id, target in choose("strategy", STRATEGIES, ids).items():
         module, name = target.split(":")
-        try:
-            strategy: Strategy = getattr(import_module(module), name)()
-        except ModuleNotFoundError as error:
-            if error.name != module:
-                raise
-            raise LookupError(f"strategy {strategy_id} is not in this checkout") from None
+        strategy: Strategy = getattr(import_module(module), name)()
         if strategy.id is not strategy_id:
             raise ValueError(f"{target} is strategy {strategy.id}, not {strategy_id}")
         found[strategy_id] = strategy

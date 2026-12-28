@@ -155,7 +155,7 @@ def test_the_code_digest_sees_uncommitted_behaviour_but_not_reports(tmp_path: Pa
 
 
 def test_strategies_load_by_id_and_a_missing_name_is_explained() -> None:
-    loaded = load_strategies([StrategyId.A, StrategyId.B, StrategyId.E, StrategyId.F])
-    assert [strategy.id for strategy in loaded.values()] == list(loaded)
+    loaded = load_strategies(StrategyId)
+    assert [strategy.id for strategy in loaded.values()] == list(StrategyId)
     with pytest.raises(LookupError, match=r"no model x\. There is: a, b"):
         choose("model", {"a": 1, "b": 2}, ["a", "x"])

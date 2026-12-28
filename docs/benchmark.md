@@ -98,10 +98,6 @@ Another model may take more or fewer steps and count tokens differently, so this
 
 ## Pilot stage 1
 
-C and D are not in `STRATEGIES` in `setup.py` yet. Each entry names something that can be called with
-no arguments, and `DiscoveryStrategy` needs C's skill or D's document, so each needs a small function
-that supplies it. Then run `preflight` for C and D with both models, and start the pilot:
-
 ```
 uv run python -m rest_gauntlet.benchmark run ~/.rest-gauntlet/runs/pilot-stage-1 --cases cases/dev/cases.yaml --strategies A,B,C,D,E,F --models deepseek-v4.1-flash,qwen4-35b --attempts 1 --seed 20261228 --ceiling 5
 ```
