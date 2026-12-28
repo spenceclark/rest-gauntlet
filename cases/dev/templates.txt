@@ -15,3 +15,13 @@ smoke-order-count
 smoke-line-price
 smoke-stock-items
 smoke-ambiguous
+hard-orders-completed-late
+hard-units-received-of-revision
+hard-orders-sharing-batch-of-serial
+hard-delivery-date-of-unique-serial
+hard-top-customers-for-product
+hard-average-cost-per-base-unit
+hard-value-left-to-ship
+hard-assemblies-with-failed-component
+hard-delivery-date-of-shared-serial
+hard-delivery-date-not-recorded
