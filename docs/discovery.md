@@ -39,19 +39,42 @@ An unknown name is a tool error the model can recover from. It counts towards th
 
 ## How C and D use it
 
-```python
-DiscoveryStrategy()  # B
-DiscoveryStrategy(StrategyId.C, guidance=skill_text)  # C
-DiscoveryStrategy(StrategyId.D, lookup_document=enriched_document)  # D
+`strategies/domain.py` builds both from the locked [fact register](facts.md):
+
+| Strategy | Entry point | Difference from B |
+|---|---|---|
+| C | `skill_strategy()` | `SKILL.md`, 7,872 characters, follows B's instructions in the stable prompt prefix |
+| D | `overlay_strategy()` | `get_operation` and `get_schema` read the specification with `overlay.yaml` applied |
+
+- Both carry all 34 facts, and neither shows a fact ID. `fact-map.json` records which facts are behind
+  the skill and each of the 175 overlay targets, and a test compares both lists with the register.
+- An annotation is `x-note` for text and `x-semantic-type` for the kind of ID. Where several facts
+  meet at one place, their notes are joined.
+- The overlay is valid OpenAPI Overlay 1.0.0. The code that applies it only adds `x-` keys to one named
+  parameter or property, and stops if that place does not exist.
+- Resources and search always use the original specification, so their results are the same in B, C and
+  D. Tests check this, and that every annotation is visible in a lookup.
+- The largest lookup in D is `stock_list`, at 19,182 characters, which is within the cap of 24,000.
+
+The three files are in `src/rest_gauntlet/strategies/data/`. Rebuild them if the register changes:
+
+```
+uv run python -m rest_gauntlet.strategies.domain           # write
+uv run python -m rest_gauntlet.strategies.domain --check   # compare only
 ```
 
-- C's guidance follows B's instructions in the stable prompt prefix.
-- D's document is read by `get_operation` and `get_schema` only. Resources and search always use the
-  original specification, so rankings and search results are the same in B, C and D.
-- D's annotations must keep D's lookups within the response cap too.
+## Paid checks
 
-## Paid check
+On 28 December 2026, `scripts/paid_check.py` ran these smoke questions with DeepSeek V4.1 Flash through
+OpenRouter. All were graded correct. Costs are as reported by OpenRouter.
 
-On 28 December 2026, `scripts/paid_check.py` ran one smoke question with DeepSeek V4.1 Flash through
-OpenRouter. The model searched, listed resources, read one operation and made one API request. The
-answer graded correct. It took 4 model requests and cost $0.00053, as reported by OpenRouter.
+| Strategy | Question | Model requests | Cost |
+|---|---|---:|---:|
+| B | `smoke-ipn` | 4 | $0.00053 |
+| C | `smoke-ipn` | 2 | $0.00036 |
+| D | `smoke-ipn` | 3 | $0.00011 |
+| D | `smoke-stock-items` | 4 | $0.00097 |
+
+In D's first run the model never called a lookup, so it saw no annotation. The second run was added
+because of that, and its `get_operation` result held 20 notes. These runs show that each strategy
+works. One question each says nothing about which is better.
