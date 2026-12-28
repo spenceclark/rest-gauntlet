@@ -1,0 +1,62 @@
+# Run loop
+
+Phase 4, in `src/rest_gauntlet/runner/`. `BenchmarkRunLoop` runs one attempt, and `execute` works
+through a schedule of them.
+
+## Rules it applies
+
+| Topic | Rule |
+|---|---|
+| Time limit | Starts just before the first model request. Opening a strategy is outside it, with its own 60 s limit. |
+| Model requests | Every attempt counts, including the retry and the format repair. |
+| Tool calls | Every call the model issues counts, including failed calls and unknown tools. A batch that passes the limit ends the run before any of it runs. |
+| Provider retry | One per run, only for a 429 or 5xx. Exhausted quota is not retried. |
+| Format repair | One per run. An empty reply counts as a format error. |
+| Outages | 429, 5xx, lost connections, bad keys and harness faults are `infrastructure_error`. A request the provider rejects as invalid, such as one over the context limit, is `model_error`. |
+
+## Provider settings
+
+`ModelConfig.settings` holds Pydantic AI model settings. `max_tokens` is required, at most 20,000.
+Settings that could switch model or upstream, retry unseen, drop context or share state between
+runs are refused. OpenRouter requests use only the pinned upstream, with fallbacks and context
+compression off.
+
+Prompt caching is on by default. Claude gets 5-minute markers on the instructions and the latest
+message. GPT gets a marker on the instructions, plus OpenAI's automatic one. Qwen gets the same
+markers as Claude, because Alibaba only caches where one is set. OpenRouter says Alibaba's dated
+snapshot models do not support this. For those, set `openrouter_cache_instructions` and
+`openrouter_cache_messages` to `false`.
+
+Addresses are fixed in code, so `ANTHROPIC_BASE_URL` and similar variables have no effect.
+
+## Cost
+
+`UsageRecord.native` keeps the provider's usage fields, and `map_usage` derives the shared counts.
+`config/prices.toml` is a dated snapshot of rates. `estimated_cost` and `uncached_equivalent` return
+`None` if a count they need is unknown.
+
+## Files
+
+One directory per schedule:
+
+| File | Contents |
+|---|---|
+| `manifest.json` | Seed, run order and the inputs that must not change on resume |
+| `records.jsonl` | One `RunRecord` per line, in the order runs finished |
+| `spend.jsonl` | Two lines per model request: the reservation, then the settled cost |
+
+A run is done once its record is written, so a wrong answer is never run again. If the process
+dies, runs in progress have no record and run again, but their cost stays in `spend.jsonl`.
+Outages run again only with `replace_outages=True`, and the new record names the one it replaces.
+
+## Spend ceiling
+
+Before each request, its worst possible cost is reserved: one token per byte of input at the
+dearest input rate, plus `max_tokens` of output. A request that could pass the ceiling is not sent,
+and the schedule stops. Requests with an unknown cost keep their reservation. The schedule can
+therefore stop a little early, but not late. The interrupted runs are recorded as outages.
+
+## Not yet checked against live providers
+
+The tests replay responses written from the providers' public documentation. No paid call has been
+made. Compare them with real responses at gate G2.
