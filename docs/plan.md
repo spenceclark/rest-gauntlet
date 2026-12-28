@@ -170,6 +170,7 @@ Each strategy is an adapter only: no calculations, automatic pagination, joins o
 - **Tier decision:** Spencer picked Haiku and Luna over Sonnet and Terra after stage 1.
 - **Stage 2:** Mistral 5 Flash, Haiku 5.5 and Luna, 180 runs. Run on 28 December: see [pilot-stage-2.md](pilot-stage-2.md).
 - **Harder questions:** ten more, on all five models, 300 runs. Run on 28 December: see [pilot-hard.md](pilot-hard.md).
+- **150 operations:** all 20 questions on the larger API, 600 runs. Run on 28 December: see [pilot-150.md](pilot-150.md).
 - Review p95s, every limit hit and all truncation. Revise limits globally only.
 - Produce the cost and duration forecast by model and strategy. Repeat affected pilot runs if a change alters behaviour.
 
@@ -203,15 +204,16 @@ The scored run is 40 questions × 6 strategies × 5 models × 3 attempts = 3,600
 | Pilot stage 1: DeepSeek and Qwen, 120 runs | $0.38 | Measured |
 | Pilot stage 2: Haiku, Luna and Mistral, 180 runs | $1.29 | Measured, with preflight. Haiku and Luna are our estimate from token counts |
 | Pilot of ten harder questions, five models, 300 runs | $1.40 | Measured in the same way |
-| Scored run: Haiku 5.5 | $7.73 | Forecast from 20 pilot questions, weighted to the planned mix |
-| Scored run: Mistral 5 Flash | $3.18 | The same, at OpenRouter's discounted price |
-| Scored run: DeepSeek and Qwen | $4.93 | The same |
-| Scored run: Luna | $2.38 | The same |
-| **Scored run, five models** | **$18.23** | The same. Unweighted, $17.15 with a range of $12.26 to $23.45 |
+| Pilot on 150 operations, five models, 600 runs | $3.94 | Measured in the same way, with $0.17 of preflight |
+| Scored run: Haiku 5.5 | $11.18 | Forecast from the pilot on 150 operations, weighted to the planned mix |
+| Scored run: Mistral 5 Flash | $4.36 | The same, at OpenRouter's discounted price |
+| Scored run: DeepSeek and Qwen | $5.17 | The same |
+| Scored run: Luna | $2.75 | The same |
+| **Scored run, five models** | **$23.45** | The same, 90% range about $20 to $27. $44.66 of the $50 is left |
 
 The first plan said $3 to $5 for stage 1, and $60 to $110 or $270 to $480 for the scored run.
 
-The range covers only which questions were drawn. [pilot-hard.md](pilot-hard.md) and [pilot-stage-2.md](pilot-stage-2.md) explain what could raise the cost, mainly questions that make Haiku read long lists. Sonnet and Terra were projected at $84 to $122 before Spencer chose. Prices are in `config/prices.toml`, checked 28 December 2026.
+The range covers only which questions were drawn. [pilot-150.md](pilot-150.md) and [pilot-stage-2.md](pilot-stage-2.md) explain what could raise the cost, mainly questions that make Haiku read long lists. Sonnet and Terra were projected at $84 to $122 before Spencer chose. Prices are in `config/prices.toml`, checked 28 December 2026.
 
 ## Main risks
 
