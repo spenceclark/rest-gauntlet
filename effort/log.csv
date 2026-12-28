@@ -6,3 +6,11 @@ date,phase,bucket,hands_on_minutes,agent_minutes,changed_lines,manual_correction
 2026-12-28,4,shared,0,20,2534,0,"Run loop, providers, usage records and scheduler. Agent minutes are approximate."
 2026-12-28,5,shared,0,10,1181,0,"Case format, evaluators and regrading. Agent minutes are approximate."
 2026-12-28,G1,shared,0,13,833,0,"Merge, integration tests and contract freeze. Agent minutes are approximate."
+2026-12-28,6A,A,0,8,86,0,Strategy A and its test. Agent minutes are approximate.
+2026-12-28,6A,shared,0,4,129,0,Paid check script for any strategy. Agent minutes are approximate.
+2026-12-28,6B,B,0,10,534,0,Discovery tools and frozen search. C and D reuse them. Agent minutes are approximate.
+2026-12-28,6E,E,0,10,469,0,"Strategy E, tests and paid check. Agent minutes are approximate."
+2026-12-28,8D,shared,0,20,470,0,Ten development cases and their tests. Agent minutes are approximate.
+2026-12-28,10,shared,0,25,2250,0,Analysis and reporting code. Agent minutes are approximate.
+2026-12-28,6F,F,0,15,766,0,"Code Mode Worker, adapter and tests. Agent minutes are approximate."
+2026-12-28,G1,shared,0,8,3,0,"Merge of 6A, 6B, 6E, 6F, 8D and 10. Agent minutes are approximate."
