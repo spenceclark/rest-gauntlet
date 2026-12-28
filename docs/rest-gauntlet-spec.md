@@ -23,7 +23,7 @@ Keep GET operations under `/api/part/`, `/api/stock/`, `/api/order/` and `/api/c
 
 > **Amendment, 28 December 2026, decided by Spencer.** The scope is 150 GET operations, not 74: the 74 relevant
 > ones above, plus 76 real InvenTree distractors, of which 40 resemble something in the original scope and 36 are
-> unrelated to it. The compact JSON is 87,508 Qwen 3.5 tokens. The scored questions do not change. This
+> unrelated to it. The compact JSON is 86,647 Qwen 3.5 tokens. The scored questions do not change. This
 > replaces "Expected scope is 74 operations" and "No larger catalogue experiment", and where the rest of this
 > document says 74 tools, read 150. The pilots ran on the original 74. See [spec-150.md](spec-150.md).
 

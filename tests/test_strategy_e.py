@@ -141,7 +141,7 @@ async def test_the_prompt_prefix_is_identical_on_every_open() -> None:
     # Pinned, because a resumed schedule is a new process. Change it only on purpose.
     prefix = [(tool.name, tool.description, tool.parameters_json_schema) for tool in first[1]]
     digest = hashlib.sha256(json.dumps([first[0], prefix]).encode()).hexdigest()
-    assert digest == "2dcf79c9eb16100a9732f6b22d6778a4b8fee3cad09b31c30f0c25185b3f3406"
+    assert digest == "b27e6a9714c87eada1fca34ccfda003245b1c12126f6492f7fe158bbba6520aa"
 
 
 async def test_a_lookup_returns_the_json_body() -> None:

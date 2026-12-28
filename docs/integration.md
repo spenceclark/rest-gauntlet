@@ -22,7 +22,7 @@ A plain `uv run pytest` leaves the live checks out. It runs the same chain over 
 | Smoke answers against SQL | All 5 match |
 | Manifest paths against the gateway's scope | All 150 allowed, and every other path in the schema refused |
 | Schema exported from the fixture's build against the reduced spec | Same 150 operations, with every path and parameter identical. 42 small differences in components |
-| One live response for each operation against the reduced spec | 141 return 200, nine of them with an empty list. The details of those nine lists have no record to test. 130 fit the spec, apart from decimals. This covers up to 100 rows of each list and one record for each detail path, with default parameters |
+| One live response for each operation against the reduced spec | 141 return 200, nine of them with an empty list. The details of those nine lists have no record to test. 128 fit the spec, apart from decimals. This covers up to 100 rows of each list and one record for each detail path, with default parameters |
 | Fixture data after the tests | Unchanged |
 
 ## Schema differences
@@ -39,6 +39,10 @@ Do not compare with the live `/api/schema/`. InvenTree leaves optional fields, s
 `part_detail`, out of the schema it serves over HTTP, so it shows many differences that are not
 real. The test uses InvenTree's own export command instead.
 
+**Never run that test, or any `manage.py` command, while a benchmark is running.** Starting it puts the server in
+maintenance for a moment, and other requests then get a 503. Three repeats each caused three. Without it, 1,709
+requests caused none.
+
 ## Responses that do not match the spec
 
 These are candidates for the fact register in Phase 7. Each still needs its second source.
@@ -48,6 +52,7 @@ These are candidates for the fact register in Phase 7. Each still needs its seco
   The purchase order list then comes back as a bare array, not a page with `count` and `results`.
 - `location` can be null in sales order and build allocations, and `IPN` can be null in the part list.
 - Transfer orders leave `items` and `sublocations` out of their location details.
+- Content types leave out `features`.
 - A feature flag's `state` is a boolean, not a string.
 - Transfer order lines leave out `available_variant_stock`.
 - `next` and `previous` can be null in a stock item's serial numbers.

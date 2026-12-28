@@ -123,6 +123,8 @@ lookalike:
   - units_retrieve
   - units_all_retrieve
 unrelated:
+  - contenttype_list
+  - contenttype_retrieve
   - data_output_list
   - data_output_retrieve
   - flags_list
@@ -150,8 +152,6 @@ unrelated:
   - selection_retrieve
   - selection_entry_list
   - selection_entry_retrieve
-  - user_list
-  - user_retrieve
   - user_group_list
   - user_group_retrieve
   - user_me_roles_retrieve

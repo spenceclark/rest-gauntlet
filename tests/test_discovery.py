@@ -150,7 +150,7 @@ async def test_the_interface_is_frozen() -> None:
     assert seen[0] == seen[1]
     assert seen[0].startswith('["Answer the question using the API.')
     digest = hashlib.sha256(seen[0].encode()).hexdigest()
-    assert digest == "e402eb1cbdfd3a61c9564b17e0ddac975e47b37f7b5fc4eea873de60b57f4698"
+    assert digest == "361de0e71768cb2b914dbc4bc17d11c5c40985b389b4eb23f23b466e98471e3c"
 
 
 async def test_guidance_follows_the_instructions() -> None:

@@ -32,7 +32,7 @@ schema does not use.
 |---|---:|---:|---:|---:|---:|---:|
 | GET | 33 | 18 | 12 | 11 | 76 | 150 |
 
-It has 193 schemas and is 371,994 bytes.
+It has 190 schemas and is 368,274 bytes.
 
 ## Rebuild or check
 
@@ -51,12 +51,12 @@ alone, without instructions, tools or the chat template.
 
 | Tokenizer | Original 74 operations | All 150 |
 |---|---:|---:|
-| Qwen3.5-9B | 54,397 | 87,508 |
-| Qwen3.8-27B | 54,397 | 87,508 |
-| DeepSeek-V4.1-Flash-1214 | 58,942 | 94,577 |
-| Mistral-Medium-3.5-128B | 59,822 | 96,205 |
-| Mistral-Large-4-1T-A52B | 53,308 | 85,161 |
-| tiktoken `o200k_base` | 55,073 | 88,299 |
+| Qwen3.5-9B | 54,397 | 86,647 |
+| Qwen3.8-27B | 54,397 | 86,647 |
+| DeepSeek-V4.1-Flash-1214 | 58,942 | 93,657 |
+| Mistral-Medium-3.5-128B | 59,822 | 95,271 |
+| Mistral-Large-4-1T-A52B | 53,308 | 84,313 |
+| tiktoken `o200k_base` | 55,073 | 87,417 |
 
 The Qwen 3.5 count for 74 operations confirms the benchmark specification's figure of roughly 54,400. The exact
 models are chosen at gate G2, so measure again then. `o200k_base` is only a guide for GPT until its

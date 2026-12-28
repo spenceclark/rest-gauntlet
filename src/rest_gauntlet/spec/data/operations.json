@@ -6,8 +6,8 @@
     "sha256": "12f3c1bb1ca31d6c2a45dc44612626d1150a7273aaaf6360a18752ded666ccd4"
   },
   "api_version": "608",
-  "sha256": "aeb0d2e3d7eb8536fb0990b62902572074d39a9c8e5588b43e70ea70e9647684",
-  "bytes": 371994,
+  "sha256": "f050a0f7d58d2a0273adff496ef955e399384c125a350de4654ab47a722d71a3",
+  "bytes": 368274,
   "operation_count": 150,
   "operations_by_tag": {
     "attachment": 2,
@@ -16,6 +16,7 @@
     "bom": 4,
     "build": 7,
     "company": 12,
+    "contenttype": 2,
     "currency": 1,
     "data-output": 2,
     "flags": 2,
@@ -35,10 +36,10 @@
     "selection": 4,
     "stock": 11,
     "units": 3,
-    "user": 9
+    "user": 7
   },
   "component_counts": {
-    "schemas": 193,
+    "schemas": 190,
     "securitySchemes": 5
   },
   "operations": [
@@ -186,6 +187,16 @@
       "operation_id": "company_price_break_retrieve",
       "path": "/api/company/price-break/{id}/",
       "tag": "company"
+    },
+    {
+      "operation_id": "contenttype_list",
+      "path": "/api/contenttype/",
+      "tag": "contenttype"
+    },
+    {
+      "operation_id": "contenttype_retrieve",
+      "path": "/api/contenttype/{id}/",
+      "tag": "contenttype"
     },
     {
       "operation_id": "currency_exchange_retrieve",
@@ -746,16 +757,6 @@
       "operation_id": "units_all_retrieve",
       "path": "/api/units/all/",
       "tag": "units"
-    },
-    {
-      "operation_id": "user_list",
-      "path": "/api/user/",
-      "tag": "user"
-    },
-    {
-      "operation_id": "user_retrieve",
-      "path": "/api/user/{id}/",
-      "tag": "user"
     },
     {
       "operation_id": "user_group_list",

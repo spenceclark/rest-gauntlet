@@ -57,6 +57,7 @@ WIDE = LIMITS.model_copy(
 # Where responses break the reduced spec, besides decimals arriving as JSON numbers.
 LOCATION = {"location: None is not of type 'integer'"}
 VARIANTS = {": 'available_variant_stock' is a required property"}
+FEATURES = {": 'features' is a required property"}
 ENDPOINTS = {
     f"{field}: '{name}' is a required property"
     for field in ("take_from_detail", "destination_detail")
@@ -75,6 +76,8 @@ EMPTY = {
     "/api/report/snippet/",
 }
 KNOWN_MISMATCHES = {
+    "/api/contenttype/": FEATURES,
+    "/api/contenttype/{id}/": FEATURES,
     "/api/part/": {"IPN: None is not of type 'string'"},
     "/api/build/item/": LOCATION,
     "/api/flags/": {f"state: {state} is not of type 'string'" for state in (False, True)},
@@ -125,6 +128,7 @@ def differences(ours: Any, live: Any, path: str = "") -> Iterator[str]:
 
 def test_the_build_exports_the_reduced_spec() -> None:
     # The web endpoint cannot be compared. InvenTree leaves optional fields out of it.
+    # The command puts the server in maintenance for a moment, so other requests can get a 503.
     command = "cd /home/inventree/src/backend/InvenTree && python manage.py schema 2>/dev/null"
     settings = {
         "INVENTREE_SITE_URL": "http://localhost:8000",
