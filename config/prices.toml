@@ -59,7 +59,8 @@ rates = { input = 0.06, output = 0.36, cache_read = 0.003, cache_write_5m = 0.07
 route = "openrouter"
 model_id = "mistralai/mistral-5-flash"
 upstream = "mistral/zdr"
-# OpenRouter lists these as 50% off, with no end date. Mistral's own prices are double.
+# On offer at OpenRouter with no end date, which Spencer accepted. Mistral's own prices are double.
+discount = 0.5
 source = "https://openrouter.ai/api/v1/models/mistralai/mistral-5-flash/endpoints"
 checked = 2026-12-28
 rates = { input = 0.105, output = 0.30, cache_read = 0.0125 }

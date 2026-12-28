@@ -20,8 +20,8 @@ model_id = "qwen/qwen4-35b-a3b"
 upstream = "alibaba"
 settings = { max_tokens = 16000 }
 
-# Candidates for the tier decision after stage 1: Haiku and Luna, or Sonnet and Terra. They are
-# here so that the forecast can price them. None has been called yet.
+# Spencer chose Haiku and Luna after stage 1. Sonnet and Terra have never been called, and are here
+# only so that the forecast can price them.
 
 [[model]]
 key = "haiku-5.5"
@@ -51,7 +51,7 @@ route = "openai"
 model_id = "gpt-6.1-terra"
 settings = { max_tokens = 16000 }
 
-# Suggested for the Mistral place in stage 2, and waiting for Spencer's choice.
+# Spencer's choice for the Mistral place in stage 2.
 
 [[model]]
 key = "mistral-5-flash"

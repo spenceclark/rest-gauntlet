@@ -13,9 +13,9 @@ was changed or rerun. The records, report and forecast are in `~/.rest-gauntlet/
 | A. Whole spec | 10 | 9 | $0.0027 / ≥ $0.0048 | 6 / 28 |
 | B. Search | 9 | 9 | $0.0034 / $0.0030 | 13 / 32 |
 | C. Search and skill | 8 | 9 | $0.0027 / $0.0029 | 14 / 23 |
-| D. Search and annotations | 9 | 9 | $0.0031 / $0.0034 | 12 / 21 |
-| E. 74 tools | 9 | 8 | $0.0015 / $0.0021 | 5 / 13 |
-| F. Code Mode | 9 | 8 | $0.0025 / $0.0023 | 11 / 27 |
+| D. Search and annotations | 9 | 9 | $0.0031 / $0.0034 | 11 / 21 |
+| E. 74 tools | 9 | 8 | $0.0015 / $0.0021 | 5 / 12 |
+| F. Code Mode | 9 | 8 | $0.0025 / $0.0023 | 10 / 27 |
 
 **The questions may be too easy to tell strategies apart.** Seven of the ten were answered by all 12
 pairs. Every failure was in one of these three:

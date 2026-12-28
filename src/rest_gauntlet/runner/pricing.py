@@ -45,6 +45,9 @@ class Price(Contract):
     source: str = Field(min_length=1)
     checked: date
     rates: Rates
+    """What is charged, so after any discount."""
+    discount: Decimal = Field(default=Decimal(0), ge=0, lt=1)
+    """An accepted discount, as a fraction. Preflight stops if the provider lists another."""
     long_context: LongContext | None = None
 
     def rates_for(self, input_tokens: int) -> Rates:

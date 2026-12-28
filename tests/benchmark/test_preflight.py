@@ -127,6 +127,16 @@ def test_a_matching_endpoint_has_no_problems() -> None:
     assert listing(endpoint(), endpoint(tag="alibaba-other")) == ()
 
 
+def test_an_accepted_discount_must_still_be_listed() -> None:
+    model = MODELS["qwen4-35b"]
+    price = PRICES.find(model).model_copy(update={"discount": Decimal("0.5")})
+    pricing = endpoint()["pricing"]
+    offer = endpoint(pricing={**pricing, "discount": 0.5})
+    assert check_endpoint(model, price, LIMITS, [offer]).problems == ()
+    (ended,) = check_endpoint(model, price, LIMITS, [endpoint()]).problems
+    assert "discount is 0" in ended
+
+
 @pytest.mark.parametrize(
     ("changes", "problem"),
     [
@@ -134,7 +144,7 @@ def test_a_matching_endpoint_has_no_problems() -> None:
         ({"max_completion_tokens": 8_000}, "allows 8000 output tokens"),
         ({"supported_parameters": ["max_tokens"]}, "does not support tools"),
         ({"pricing": {**endpoint()["pricing"], "prompt": "0.0000001"}}, "price of input is"),
-        ({"pricing": {**endpoint()["pricing"], "discount": 0.5}}, "discount"),
+        ({"pricing": {**endpoint()["pricing"], "discount": 0.5}}, "discount is 0.5"),
         ({"pricing": {**endpoint()["pricing"], "overrides": [{}]}}, "changes with the time"),
     ],
 )
