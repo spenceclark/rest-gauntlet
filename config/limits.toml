@@ -1,0 +1,15 @@
+# Starting values from section 4 of the spec. One shared set for every model and strategy.
+# Revise globally after the pilot only. Frozen at gate G3.
+run_seconds = 180
+model_requests = 24
+tool_calls = 40
+target_requests = 100
+target_seconds = 30
+target_request_seconds = 5
+target_parallel = 4
+
+# Provisional. About 6,000 tokens at 4 characters each, to match Cloudflare Code Mode's own cap.
+response_chars = 24000
+
+format_repairs = 1
+provider_retries = 1

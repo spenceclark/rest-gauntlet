@@ -1,0 +1,31 @@
+from enum import StrEnum
+
+from pydantic import Field
+
+from ._base import Contract
+
+
+class StrategyId(StrEnum):
+    A = "A"
+    B = "B"
+    C = "C"
+    D = "D"
+    E = "E"
+    F = "F"
+
+
+class Split(StrEnum):
+    DEV = "dev"
+    SCORED = "scored"
+
+
+class RunKey(Contract):
+    """Identifies one scheduled attempt."""
+
+    case_id: str = Field(min_length=1)
+    strategy: StrategyId
+    model: str = Field(min_length=1, description="ModelConfig.key")
+    attempt: int = Field(ge=1)
+
+    def __str__(self) -> str:
+        return f"{self.case_id}/{self.strategy}/{self.model}/{self.attempt}"

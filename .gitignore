@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# REST Gauntlet run outputs
+/runs/
+.wrangler/
+node_modules/
