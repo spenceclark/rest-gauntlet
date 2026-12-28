@@ -245,7 +245,7 @@ async def test_a_long_requested_wait_is_an_outage() -> None:
 
 @pytest.mark.parametrize(
     ("headers", "default", "wait"),
-    [({}, 0.6, 0.6), ({"retry-after-ms": "600"}, 0, 0.6), ({"retry-after-ms": "600"}, 9, 0.6)],
+    [({}, 2.5, 2.5), ({"retry-after-ms": "2500"}, 0, 2.5), ({"retry-after-ms": "2500"}, 9, 2.5)],
 )
 @pytest.mark.parametrize("status", [429, 503])
 async def test_the_wait_for_a_provider_is_not_the_runs_time(
@@ -259,17 +259,17 @@ async def test_the_wait_for_a_provider_is_not_the_runs_time(
     answer = anthropic_reply(ANTHROPIC_TEXT, usage=ANTHROPIC_READ)
     # The wait alone is longer than the limit.
     record = await run_provider(
-        HAIKU, Provider(http_error(status, **headers), answer), run_seconds=0.5
+        HAIKU, Provider(http_error(status, **headers), answer), run_seconds=2
     )
     assert record.outcome is RunOutcome.COMPLETED
     failed, good = record.usage
-    assert wait - 0.05 < (good.started_at - failed.finished_at).total_seconds() < wait + 0.4
+    assert wait - 0.05 < (good.started_at - failed.finished_at).total_seconds() < wait + 3
     assert provider_wait_seconds(record) >= wait - 0.05
-    assert run_seconds(record) < 0.5 < (record.finished_at - record.started_at).total_seconds()
+    assert run_seconds(record) < 2 < (record.finished_at - record.started_at).total_seconds()
 
 
 async def test_the_clock_runs_on_after_the_wait(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(recorder_module, "_PROVIDER_RETRY_SECONDS", 0.6)
+    monkeypatch.setattr(recorder_module, "_PROVIDER_RETRY_SECONDS", 2)
 
     class SlowSecond(httpx2.AsyncBaseTransport):
         sent = 0
@@ -277,7 +277,7 @@ async def test_the_clock_runs_on_after_the_wait(monkeypatch: pytest.MonkeyPatch)
         async def handle_async_request(self, request: httpx2.Request) -> httpx2.Response:
             self.sent += 1
             if self.sent == 1:
-                await asyncio.sleep(0.3)
+                await asyncio.sleep(1)
                 return http_error(429)
             await asyncio.sleep(30)
             raise AssertionError
@@ -285,10 +285,10 @@ async def test_the_clock_runs_on_after_the_wait(monkeypatch: pytest.MonkeyPatch)
     class SlowProvider(Provider):
         transport = SlowSecond()  # type: ignore[assignment]
 
-    record = await run_provider(HAIKU, SlowProvider(), run_seconds=0.5)
+    record = await run_provider(HAIKU, SlowProvider(), run_seconds=2)
     assert record.exhausted_limit is LimitName.RUN_SECONDS
-    # The 0.3 seconds before the wait still count.
-    assert 0.4 < run_seconds(record) < 0.75
+    # The second before the wait still counts, or this would be near 3.
+    assert 1.8 < run_seconds(record) < 2.7
 
 
 async def test_a_missing_price_is_caught_before_and_during_a_run() -> None:

@@ -92,10 +92,18 @@ $43.50 is the hard stop, not the plan. If `schedule_status.py` projects more tha
 The keys' owner gives the path of the public case file. It goes in `$cases`, and is not opened.
 
 ```powershell
-$env:ANTHROPIC_API_KEY = [Environment]::GetEnvironmentVariable('ANTHROPIC_API_KEY','User'); $cases = 'PATH'; uv run python -m rest_gauntlet.benchmark run $HOME/.rest-gauntlet/runs/scored --cases $cases --strategies A,B,C,D,E,F --models deepseek-v4.1-flash,qwen4-35b,mistral-5-flash,haiku-5.5,luna-6 --attempts 3 --seed 20261229 --concurrency 4 --ceiling 43.50 | Out-File -Append -Encoding utf8 $HOME/.rest-gauntlet/runs/scored.log; exit $LASTEXITCODE
+$env:ANTHROPIC_API_KEY = [Environment]::GetEnvironmentVariable('ANTHROPIC_API_KEY','User'); $cases = 'PATH'; uv run python -m rest_gauntlet.benchmark run $HOME/.rest-gauntlet/runs/scored --cases $cases --strategies A,B,C,D,E,F --models deepseek-v4.1-flash,qwen4-35b,mistral-5-flash,haiku-5.5,luna-6 --attempts 3 --seed 20261229 --concurrency 4 --ceiling 43.50 2>> $HOME/.rest-gauntlet/runs/scored.err | Out-File -Append -Encoding utf8 $HOME/.rest-gauntlet/runs/scored.log; exit $LASTEXITCODE
 ```
 
 Run it as a background task that reports when it ends. A finished schedule exits with 0, and so does one stopped by `stop`. Any other stop exits with 1.
+
+`scored.err` gets any crash report. It can hold a question, so do not print all of it. This shows only the kind of error:
+
+```powershell
+Select-String -Path $HOME/.rest-gauntlet/runs/scored.err -Pattern '^(uv : )?[\w.]+(Error|Exception)\b' | ForEach-Object { $_.Matches.Value }
+```
+
+**The first status check must show 3,600 runs in the schedule.** If it shows anything else, the wrong file or options were used: stop, and tell the coordinator.
 
 ## 6. Watch
 
@@ -103,7 +111,7 @@ Run it as a background task that reports when it ends. A finished schedule exits
 uv run python scripts/schedule_status.py $HOME/.rest-gauntlet/runs/scored
 ```
 
-Check after about 15 minutes, then every hour, and whenever the task ends. The last line gives the reason for a stop. To
+Check after 2 minutes, then after 15, then every hour, and whenever the task ends. The last line gives the reason for a stop. To
 pause, which lets the runs in progress finish:
 
 ```powershell
@@ -133,8 +141,8 @@ If it refuses to resume, it names what changed. Put that back. Do not delete `ma
 Only when every scheduled run has a record. Give the start command again with `--replace-outages` before the `|`. It reruns the outages
 and nothing else, never a wrong answer.
 
-Repeat while outages are left, **at most three times**, as [analysis-plan.md](analysis-plan.md) says. A round that a provider failure stopped
-early counts only for the runs it tried: the status shows the most replacements any of them has had. What is still an outage then is reported as missing.
+Repeat while outages are left, and **stop as soon as the status shows 3 as the most replacements of one still failing**, since
+[analysis-plan.md](analysis-plan.md) allows three for each run. What is still an outage then is reported as missing.
 
 ## 8. Afterwards
 
