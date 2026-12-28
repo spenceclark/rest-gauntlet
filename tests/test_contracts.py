@@ -26,9 +26,9 @@ ROOT = Path(__file__).parents[1]
 NOW = datetime(2026, 1, 1, tzinfo=UTC)
 
 
-def test_limits_match_the_spec_except_tool_calls() -> None:
+def test_limits_match_the_spec_except_run_seconds_and_tool_calls() -> None:
     limits = Limits.load(ROOT / "config/limits.toml")
-    assert limits.run_seconds == 180
+    assert limits.run_seconds == 240
     assert limits.model_requests == 24
     assert limits.tool_calls == 60
     assert limits.target_requests == 100

@@ -53,7 +53,7 @@ The article has to disclose this. Versions are pinned in `worker/package-lock.js
 | A script read a shortened response | Our Worker adds a second text item to the tool result, saying so. |
 | Denied, failed or malformed request | Throws inside the script, which may catch it. |
 | A run limit runs out | The run ends at once, even if the script catches the error. |
-| Script time | Cloudflare's default of 60 s. This cannot stop code that never yields, such as `for (;;) {}`. That lasts until the run's 180 s limit. |
+| Script time | Cloudflare's default of 60 s. This cannot stop code that never yields, such as `for (;;) {}`. That lasts until the run's 240 s limit. |
 | Sandbox memory | 128 MB, Cloudflare's own limit. |
 
 ## To review in the pilot

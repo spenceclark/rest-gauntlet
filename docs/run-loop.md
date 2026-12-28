@@ -8,9 +8,10 @@ through a schedule of them.
 | Topic | Rule |
 |---|---|
 | Time limit | Starts just before the first model request. Opening a strategy is outside it, with its own 60 s limit. |
-| Model requests | Every attempt counts, including the retry and the format repair. |
+| Model requests | Every attempt counts, including retries and the format repair. |
 | Tool calls | Every call the model issues counts, including failed calls and unknown tools. A batch that passes the limit ends the run before any of it runs. |
-| Provider retry | One per run, only for a 429 or 5xx. Exhausted quota, or a requested wait over 30 s, is not retried. |
+| Provider retry | One per run, for a 429 or 5xx, or an error OpenRouter puts inside a 200. Exhausted quota, or a requested wait over 30 s, is not retried. |
+| Lost connection | One more retry per run, apart from the provider retry. It covers `httpx2.NetworkError` (such as the TLS errors in the pilots) and `RemoteProtocolError`. Time-outs are not retried. With no model request left, the run is an outage. |
 | Format repair | One per run. An empty reply counts as a format error. |
 | Outages | 429, 5xx, lost connections, bad keys and harness faults are `infrastructure_error`. A request the provider rejects as invalid, such as one over the context limit, is `model_error`. |
 
@@ -58,6 +59,10 @@ dearest input rate, plus `max_tokens` of output. A request that could pass the c
 and the schedule stops. If the provider leaves out a token count, the
 measured tokens are charged at the dearest rate. With no usage at all, the reservation stands. The schedule can
 therefore stop a little early, but not late. The interrupted runs are recorded as outages.
+
+A request that lost its connection may have been billed, so its reservation stands, whether or not the
+retry works. Each failed request keeps its own usage record, with `HTTP 503: …` for a provider error and
+`ReadError: …` or similar for a lost connection. The analysis report counts the two kinds of retry separately.
 
 ## Checked against live providers
 

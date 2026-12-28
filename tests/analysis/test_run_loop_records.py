@@ -118,3 +118,21 @@ async def test_a_lost_connection_leaves_the_cost_unknown() -> None:
     assert not cell.spend.complete
     assert not cell.outage_spend.requests
     assert "≥ 0.000250" in report
+
+
+async def test_the_two_kinds_of_retry_are_counted_apart() -> None:
+    def drop() -> httpx2.Response:
+        raise httpx2.ReadError("reset")
+
+    good = anthropic_reply(ANTHROPIC_TEXT, usage=CLAUDE_USAGE)
+    both = await run_provider(HAIKU, Provider(drop, busy(503), good))
+    cell, report = analyse(HAIKU, [both])
+    assert (cell.passes, cell.provider_retries, cell.transport_retries) == (1, 1, 1)
+    assert not cell.spend.complete
+    assert "retried after a provider error: 1." in report
+    assert "retried after a lost connection: 1." in report
+
+    # The last request of an outage was not retried.
+    outage = await run_provider(HAIKU, Provider(drop))
+    cell, _ = analyse(HAIKU, [outage])
+    assert (cell.outages, cell.provider_retries, cell.transport_retries) == (1, 0, 1)

@@ -1,7 +1,8 @@
-# Starting values from section 4 of the spec, except tool_calls. One shared set for every model and
+# Starting values from section 4 of the spec, except run_seconds and tool_calls. One shared set for every model and
 # strategy.
 # Revise globally after the pilot only. Frozen at gate G3.
-run_seconds = 180
+# The spec starts at 180. Raised after the pilot, as Spencer decided. See docs/pilot-hard.md.
+run_seconds = 240
 model_requests = 24
 # The spec starts at 40. Raised after the pilot, with Spencer's agreement. See docs/pilot-stage-2.md.
 tool_calls = 60

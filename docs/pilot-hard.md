@@ -84,6 +84,9 @@ it passed `hard-08` in C with 14 model requests, an ordinary route, and that too
 The two slowest passes, 148 and 165 seconds, were both `hard-02` in F. They used 20 and 23 model requests
 on a question that needs three API requests, so those runs wandered.
 
+**Decided after this review:** Spencer raised run seconds to 240, and asked for one automatic retry of lost
+connections. The Qwen repeat below was dropped, because the API is being expanded.
+
 Recommendation, for Spencer to decide before the freeze: raise run seconds from 180 to 240, by the same rule as
 for tool calls. One run would be repeated, Qwen in A on `dev-06`. Keep the other limits, including model
 requests, because only wandering runs came near 24. F has less room than the others, so say so when
@@ -121,7 +124,7 @@ the 40 questions would have to be that dear to reach $48.60. If OpenRouter's Mis
 Connections to Anthropic and OpenAI failed with the same encryption error 3 times in about 1,340 requests over
 the pilots, and never in about 2,470 to OpenRouter. At that rate the scored run would see about 20 such
 outages. They can be replaced, at almost no cost. The cause is not known.
-The automatic retry covers only 429 and 5xx responses, so it does not catch these.
+The automatic retry covers only 429 and 5xx responses, so it did not catch these. A lost connection is now retried once: see [run-loop.md](run-loop.md).
 
 ## Suggestions for the sealed questions
 

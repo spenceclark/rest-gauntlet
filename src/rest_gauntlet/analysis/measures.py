@@ -36,6 +36,7 @@ TOKEN_FIELDS = (
     "reasoning_tokens",
 )
 _REJECTED = re.compile(r"HTTP [45]\d\d: ")
+_PROVIDER_ERROR = re.compile(r"HTTP \d{3}: ")
 
 
 @dataclass(frozen=True)
@@ -110,6 +111,10 @@ class Cell:
     unanswered: int
     """Requests sent to InvenTree that got no response: timed out, lost or cancelled."""
     truncated: int
+    provider_retries: int
+    """Requests sent again after an error the provider returned, such as a 429 or 5xx."""
+    transport_retries: int
+    """Requests sent again after a lost connection."""
     tokens: dict[str, Total[int]]
     provider_cost: Total[Decimal]
     estimated_cost: Total[Decimal]
@@ -203,6 +208,9 @@ def _cell(
         per_question[run.record.key.case_id].append(run)
     unanswerable = sum(_category(study, r) is Category.UNANSWERABLE for r in scored)
     requests = [usage for run in runs for usage in run.record.usage]
+    # Any other failure ends the run, so a failed request with another after it was retried.
+    retried = [usage.error for run in runs for usage in run.record.usage[:-1] if usage.error]
+    provider_retries = sum(bool(_PROVIDER_ERROR.match(error)) for error in retried)
     price = study.prices[model]
     return Cell(
         model=model,
@@ -241,6 +249,8 @@ def _cell(
             for event in _sent(run.record)
         ),
         truncated=sum(event.truncated for run in scored for event in run.record.gateway_events),
+        provider_retries=provider_retries,
+        transport_retries=len(retried) - provider_retries,
         tokens={
             name: _total([getattr(usage, name) for usage in requests if not rejected(usage)], 0)
             for name in TOKEN_FIELDS
