@@ -68,6 +68,11 @@ forecast from. Every charge matched our own estimate. The real responses have th
 documentation-based samples assumed, plus some fields we do not use. Two of each model's are now
 test data. The Claude and GPT samples have not been compared with real responses.
 
+**Qwen's cache sometimes misses.** In 20 more runs of B and F ($0.0115), a request reused what the
+one before it had cached 43 times out of 46. All three misses were in B, on requests sent within
+0.1 s of the one before. A miss costs that request's full input, plus 25% to write it again. This
+looks like the provider's timing, not our cache markers, so nothing was changed.
+
 ## Models for pilot stage 1
 
 These are defaults, for Spencer to confirm. Changing one means a new entry, prices and preflight.
@@ -93,7 +98,9 @@ Another model may take more or fewer steps and count tokens differently, so this
 
 ## Pilot stage 1
 
-Once C and D are in, add them to `STRATEGIES` in `setup.py`, run `preflight` for all six, then:
+C and D are not in `STRATEGIES` in `setup.py` yet. Each entry names something that can be called with
+no arguments, and `DiscoveryStrategy` needs C's skill or D's document, so each needs a small function
+that supplies it. Then run `preflight` for C and D with both models, and start the pilot:
 
 ```
 uv run python -m rest_gauntlet.benchmark run ~/.rest-gauntlet/runs/pilot-stage-1 --cases cases/dev/cases.yaml --strategies A,B,C,D,E,F --models deepseek-v4.1-flash,qwen4-35b --attempts 1 --seed 20261228 --ceiling 5
