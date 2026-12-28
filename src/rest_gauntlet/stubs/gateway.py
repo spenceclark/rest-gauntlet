@@ -24,6 +24,7 @@ from rest_gauntlet.contracts import (
     RunKey,
     in_scope,
 )
+from rest_gauntlet.gateway.shorten import shorten
 
 from .api import ORIGIN, stub_api_transport
 
@@ -49,6 +50,8 @@ class StubGateway:
             reason = "only GET requests are allowed"
         elif not in_scope(path):
             reason = f"path not allowed: {path}"
+        elif "export" in (query or {}):
+            reason = "the query parameter export is not allowed"
         if reason is not None:
             self._events.append(
                 GatewayEvent(
@@ -71,7 +74,7 @@ class StubGateway:
         result = GatewayResponse(
             status_code=response.status_code,
             content_type=response.headers.get("content-type"),
-            text=response.text[:cap],
+            text=shorten(response.text, cap),
             truncated=len(response.text) > cap,
             body_bytes=len(response.content),
         )

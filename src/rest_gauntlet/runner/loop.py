@@ -53,7 +53,7 @@ from .providers import ModelFactory
 from .recorder import RecordedModel, RunRecorder, describe
 from .spend import SpendCeilingReached, SpendLedger
 
-# Starting a strategy, and closing it, are outside the run's own 180 seconds.
+# Starting a strategy, and closing it, are outside the run's own time limit.
 SETUP_SECONDS = 60.0
 
 
@@ -175,6 +175,12 @@ class BenchmarkRunLoop:
                 run.started_at = datetime.now(UTC)
                 try:
                     await self._ask(run, case, RecordedModel(model, recorder), bundle)
+                except Exception as error:
+                    # Settled here, because closing the strategy can raise an error of its own
+                    # that replaces this one.
+                    run.timed_out = clock.expired()
+                    _end_with_error(run, recorder, error)
+                    raise
                 finally:
                     run.finished_at = datetime.now(UTC)
                     run.timed_out = clock.expired()

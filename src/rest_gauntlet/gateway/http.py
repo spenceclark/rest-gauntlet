@@ -39,6 +39,7 @@ from rest_gauntlet.contracts import (
 )
 
 from .scope import Scope
+from .shorten import shorten
 
 MAX_REDIRECTS = 5
 
@@ -103,7 +104,7 @@ class HttpGateway:
                 for name, value in (query or {}).items()
             }
         )
-        if reason := self._scope.refusal(method, path):
+        if reason := self._scope.refusal(method, path) or self._scope.query_refusal(params):
             self._deny(method, path, str(params), reason)
         url = self._scope.origin.copy_with(path=path, params=params)
         for _ in range(MAX_REDIRECTS + 1):
@@ -263,14 +264,17 @@ class HttpGateway:
 
     def _result(self, response: httpx2.Response) -> GatewayResponse:
         text = self._redact(response.text)
-        cap = self._limits.response_chars
+        truncated = self._too_long(text)
         return GatewayResponse(
             status_code=response.status_code,
-            content_type=response.headers.get("content-type"),
-            text=text[:cap],
-            truncated=len(text) > cap,
+            content_type="application/json" if truncated else response.headers.get("content-type"),
+            text=shorten(text, self._limits.response_chars),
+            truncated=truncated,
             body_bytes=len(response.content),
         )
+
+    def _too_long(self, text: str) -> bool:
+        return len(text) > self._limits.response_chars
 
     def _log(
         self,
@@ -283,7 +287,6 @@ class HttpGateway:
         response: httpx2.Response | None = None,
         detail: str | None = None,
     ) -> GatewayEvent:
-        result = self._result(response) if response is not None else None
         event = GatewayEvent(
             outcome=outcome,
             method=method,
@@ -291,9 +294,9 @@ class HttpGateway:
             query=self._redact(query),
             started_at=started_at,
             seconds=seconds,
-            status_code=result.status_code if result else None,
-            body_bytes=result.body_bytes if result else None,
-            truncated=result.truncated if result else False,
+            status_code=response.status_code if response is not None else None,
+            body_bytes=len(response.content) if response is not None else None,
+            truncated=response is not None and self._too_long(self._redact(response.text)),
             detail=self._redact(detail) if detail else None,
         )
         self._events.append(event)

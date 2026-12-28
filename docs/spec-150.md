@@ -12,7 +12,8 @@ their token counts, costs and pass rates describe the smaller API.
 | Tools in strategy E | 74 | 150 |
 
 `cases/operation-labels.yaml` labels each operation relevant, lookalike or unrelated, for the analysis only.
-Nothing that serves an agent may load it.
+Nothing that serves an agent may load it. A schedule records its hash when it starts, and does not resume if the
+file has changed.
 
 ## Scope
 
@@ -21,6 +22,10 @@ Nothing that serves an agent may load it.
 
 - ID placeholders match digits only. Otherwise `/api/user/{id}/` would let `/api/user/me/` through, and that
   GET writes to the database.
+- `/api/generic/status/{statusmodel}/` accepts only the server's 11 status class names. Any other name makes the
+  server return a 500 and log a row. Invalid IDs and names were tried on every other path that takes one, and
+  none did this.
+- A query with an `export` parameter is refused, because it makes a list endpoint write a row and queue a job.
 - A path that matches no endpoint is now refused before it is sent, and does not use up a request. Before, a made-up
   path under one of the four prefixes reached the server and came back as a 404.
 
@@ -137,8 +142,9 @@ enforcing its documented limit, so preflight has to check this again. The other 
 
 - The fixture has no attachments, barcode scans, data outputs, import sessions, rows or column mappings,
   notifications, report assets or snippets. Their lists are empty and their detail endpoints return 404.
-- List endpoints accept an undocumented `export` parameter, which writes a row to the database. The path check
-  cannot see it.
+- The API user is not proven read-only. Of the 271 write requests that `verify` sends, 243 are refused and 28 are
+  answered with a 400 or 404, because the body is empty or there is no record. No request changed the data. The
+  gateway sends only GET, so runs cannot reach these.
 - `/api/user/me/roles/` and `/api/user/` show the API user's name, `gauntlet_reader`.
 - Regrading a stored pilot does not check which cases it ran on, so its old `dev-10` answers of "unavailable"
   would now be marked wrong.

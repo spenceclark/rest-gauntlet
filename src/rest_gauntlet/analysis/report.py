@@ -108,6 +108,13 @@ def _overview(study: Study, cells: Sequence[Cell], limits: Limits) -> str:
         notes.append(f"Attempts that ended in an outage and were not replaced: {outages}.")
     if replaced := sum(c.replaced for c in cells):
         notes.append(f"Outages that were replaced: {replaced}. Their cost still counts.")
+    if retries := sum(c.provider_retries for c in cells):
+        notes.append(f"Model requests retried after a provider error: {retries}.")
+    if retries := sum(c.transport_retries for c in cells):
+        notes.append(
+            f"Model requests retried after a lost connection: {retries}. What each failed request "
+            "cost is unknown."
+        )
     present = {(c.model, c.strategy) for c in cells}
     notes += [
         f"{model} with strategy {strategy} was never scheduled."
@@ -535,6 +542,8 @@ def _cell_values(cell: Cell) -> dict[str, object]:
         "denied_requests": cell.denied,
         "unanswered_requests": cell.unanswered,
         "truncated_responses": cell.truncated,
+        "provider_retries": cell.provider_retries,
+        "transport_retries": cell.transport_retries,
     }
     for name in Load.__dataclass_fields__:
         found = _spread_of(cell.loads, name)

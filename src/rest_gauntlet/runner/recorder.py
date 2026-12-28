@@ -1,7 +1,7 @@
 """Counts, retries and records every model request of one run.
 
 `RecordingTransport` sits below the provider SDK, so it sees each real HTTP exchange and the
-usage exactly as sent. `RecordedModel` sits above it and owns the limits and the one retry.
+usage exactly as sent. `RecordedModel` sits above it and owns the limits and the retries.
 """
 
 import asyncio
@@ -38,6 +38,11 @@ _RETRY_SECONDS = 1.0
 # A provider that asks for a longer wait is an outage, not a slow model.
 _MAX_RETRY_SECONDS = 30.0
 _ERROR_CHARS = 500
+# Per run, and apart from Limits.provider_retries: a lost connection says nothing about the provider
+# or the model.
+_TRANSPORT_RETRIES = 1
+# The connection broke. Time-outs, bad proxies and our own protocol mistakes are not here.
+_LOST_CONNECTION = (httpx2.NetworkError, httpx2.RemoteProtocolError)
 
 
 def redact(text: str) -> str:
@@ -70,14 +75,17 @@ class RunRecorder:
         self.usage: list[UsageRecord] = []
         self.tool_calls: list[ToolCallPart] = []
         self.spend_stop: SpendCeilingReached | None = None
+        self.lost_connection = False
         self._limits = limits
         self._requests = 0
         self._retries = 0
+        self._transport_retries = 0
 
     def count_request(self) -> None:
         if self._requests >= self._limits.model_requests:
             raise BudgetExceeded(LimitName.MODEL_REQUESTS)
         self._requests += 1
+        self.lost_connection = False
 
     def count_tool_calls(self, response: ModelResponse) -> None:
         """A batch that passes the limit ends the run before any of it executes."""
@@ -97,6 +105,21 @@ class RunRecorder:
         ):
             return False
         self._retries += 1
+        return True
+
+    def take_transport_retry(self) -> bool:
+        """One retry per run, if the last request lost its connection.
+
+        With no model request left there is no retry, so the run is an outage and not a model that
+        ran out.
+        """
+        if (
+            not self.lost_connection
+            or self._transport_retries >= _TRANSPORT_RETRIES
+            or self._requests >= self._limits.model_requests
+        ):
+            return False
+        self._transport_retries += 1
         return True
 
     def add_usage(self, *, started_at: datetime, **fields: Any) -> UsageRecord:
@@ -133,9 +156,12 @@ class RecordedModel(WrapperModel):
                 problem = describe(error)
                 if recorder.spend_stop:
                     raise SpendCeilingReached(str(recorder.spend_stop)) from error
-                if not recorder.take_retry(error):
+                if recorder.take_transport_retry():
+                    delay = _RETRY_SECONDS
+                elif recorder.take_retry(error):
+                    delay = _RETRY_SECONDS if error.retry_after is None else error.retry_after  # type: ignore[attr-defined]
+                else:
                     raise
-                delay = _RETRY_SECONDS if error.retry_after is None else error.retry_after  # type: ignore[attr-defined]
             else:
                 recorder.count_tool_calls(response)
                 if response.finish_reason == "error" and not (response.text or response.tool_calls):
@@ -174,6 +200,8 @@ class RecordingTransport(httpx2.AsyncBaseTransport):
             if status is not None:
                 detail = f"HTTP {status}, response not read. {detail}"
             self._recorder.add_usage(started_at=started, error=detail)
+            # The SDK wraps this error too, so RecordedModel reads the flag.
+            self._recorder.lost_connection = isinstance(error, _LOST_CONNECTION)
             settle(None, "worst_case")
             raise
         self._record(response, started, settle)

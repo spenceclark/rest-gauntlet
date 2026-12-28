@@ -19,7 +19,13 @@ Start the pilot with two contrasting models (120 runs), then complete the remain
 
 **Fixed scope.** Use a disposable local InvenTree instance, a fixed database snapshot and an API credential limited to read access. Target [schema 608](https://github.com/inventree/schema/blob/main/export/608/api.yaml) and the [matching demo export](https://github.com/inventree/demo-dataset/tree/d3f0a9b4c1b02d55db5f5d3e16fa3f228454d5ed). Confirm the served API version, migrations and representative responses before freezing. Pin the working application image digest, dataset revision, import steps, date, time zone and hashes. Exclude time-dependent questions unless the clock can be fixed.
 
-Keep GET operations under `/api/part/`, `/api/stock/`, `/api/order/` and `/api/company/`, including the roots. Retain path parameters, security definitions and transitively referenced components. Expected scope is 74 operations and roughly 54,400 Qwen 3.5 tokens as compact JSON. Verify the operation list and each model's actual input size. Keep the same scope throughout. No larger catalogue experiment.
+Keep GET operations under `/api/part/`, `/api/stock/`, `/api/order/` and `/api/company/`, including the roots. Retain path parameters, security definitions and transitively referenced components. Expected scope is 74 operations and roughly 54,400 Qwen 3.5 tokens as compact JSON. Verify the operation list and each model's actual input size. Keep the same scope throughout. ~~No larger catalogue experiment.~~
+
+> **Amendment, 28 December 2026, decided by Spencer.** The scope is 150 GET operations, not 74: the 74 relevant
+> ones above, plus 76 real InvenTree distractors, of which 40 resemble something in the original scope and 36 are
+> unrelated to it. The compact JSON is 87,508 Qwen 3.5 tokens. The scored questions do not change. This
+> replaces "Expected scope is 74 operations" and "No larger catalogue experiment", and where the rest of this
+> document says 74 tools, read 150. The pilots ran on the original 74. See [spec-150.md](spec-150.md).
 
 **Routes.** Use GPT via OpenAI and Claude via Anthropic. Use DeepSeek, Qwen, Mistral and Muse via OpenRouter. Select one exact model per family immediately before the benchmark. Record IDs, versions where exposed, upstream endpoint, settings, pricing date and region where relevant. Pin each OpenRouter upstream and disable fallbacks. Preflight context capacity, 74-tool acceptance, supported parameters, tool execution and final output formatting. If a combination is unsupported, report it explicitly. Never truncate the specification, drop tools or switch models silently.
 
