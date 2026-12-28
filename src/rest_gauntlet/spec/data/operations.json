@@ -1,0 +1,394 @@
+{
+  "source": {
+    "repository": "https://github.com/inventree/schema",
+    "commit": "e82a8f95d1d382458c5e342ccd29609ae718521f",
+    "path": "export/608/api.yaml",
+    "sha256": "12f3c1bb1ca31d6c2a45dc44612626d1150a7273aaaf6360a18752ded666ccd4"
+  },
+  "api_version": "608",
+  "sha256": "ed5f44e09f2f17b2591580c5455f8ac3b8e0d6b2036fc5dc7a0130be30850704",
+  "bytes": 233617,
+  "operation_count": 74,
+  "operations_by_tag": {
+    "company": 12,
+    "order": 33,
+    "part": 18,
+    "stock": 11
+  },
+  "component_counts": {
+    "schemas": 110,
+    "securitySchemes": 5
+  },
+  "operations": [
+    {
+      "operation_id": "company_list",
+      "path": "/api/company/",
+      "tag": "company"
+    },
+    {
+      "operation_id": "company_retrieve",
+      "path": "/api/company/{id}/",
+      "tag": "company"
+    },
+    {
+      "operation_id": "company_address_list",
+      "path": "/api/company/address/",
+      "tag": "company"
+    },
+    {
+      "operation_id": "company_address_retrieve",
+      "path": "/api/company/address/{id}/",
+      "tag": "company"
+    },
+    {
+      "operation_id": "company_contact_list",
+      "path": "/api/company/contact/",
+      "tag": "company"
+    },
+    {
+      "operation_id": "company_contact_retrieve",
+      "path": "/api/company/contact/{id}/",
+      "tag": "company"
+    },
+    {
+      "operation_id": "company_part_list",
+      "path": "/api/company/part/",
+      "tag": "company"
+    },
+    {
+      "operation_id": "company_part_retrieve",
+      "path": "/api/company/part/{id}/",
+      "tag": "company"
+    },
+    {
+      "operation_id": "company_part_manufacturer_list",
+      "path": "/api/company/part/manufacturer/",
+      "tag": "company"
+    },
+    {
+      "operation_id": "company_part_manufacturer_retrieve",
+      "path": "/api/company/part/manufacturer/{id}/",
+      "tag": "company"
+    },
+    {
+      "operation_id": "company_price_break_list",
+      "path": "/api/company/price-break/",
+      "tag": "company"
+    },
+    {
+      "operation_id": "company_price_break_retrieve",
+      "path": "/api/company/price-break/{id}/",
+      "tag": "company"
+    },
+    {
+      "operation_id": "order_po_list",
+      "path": "/api/order/po/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_po_extra_line_list",
+      "path": "/api/order/po-extra-line/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_po_extra_line_retrieve",
+      "path": "/api/order/po-extra-line/{id}/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_po_line_list",
+      "path": "/api/order/po-line/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_po_line_retrieve",
+      "path": "/api/order/po-line/{id}/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_po_retrieve",
+      "path": "/api/order/po/{id}/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_po__transitions_list",
+      "path": "/api/order/po/{id}/_transitions/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_po_status_retrieve",
+      "path": "/api/order/po/status/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_ro_list",
+      "path": "/api/order/ro/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_ro_extra_line_list",
+      "path": "/api/order/ro-extra-line/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_ro_extra_line_retrieve",
+      "path": "/api/order/ro-extra-line/{id}/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_ro_line_list",
+      "path": "/api/order/ro-line/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_ro_line_retrieve",
+      "path": "/api/order/ro-line/{id}/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_ro_line_status_retrieve",
+      "path": "/api/order/ro-line/status/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_ro_retrieve",
+      "path": "/api/order/ro/{id}/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_ro_status_retrieve",
+      "path": "/api/order/ro/status/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_so_list",
+      "path": "/api/order/so/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_so_allocation_list",
+      "path": "/api/order/so-allocation/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_so_allocation_retrieve",
+      "path": "/api/order/so-allocation/{id}/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_so_extra_line_list",
+      "path": "/api/order/so-extra-line/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_so_extra_line_retrieve",
+      "path": "/api/order/so-extra-line/{id}/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_so_line_list",
+      "path": "/api/order/so-line/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_so_line_retrieve",
+      "path": "/api/order/so-line/{id}/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_so_retrieve",
+      "path": "/api/order/so/{id}/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_so_shipment_list",
+      "path": "/api/order/so/shipment/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_so_shipment_retrieve",
+      "path": "/api/order/so/shipment/{id}/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_so_status_retrieve",
+      "path": "/api/order/so/status/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_transfer_order_list",
+      "path": "/api/order/transfer-order/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_transfer_order_allocation_list",
+      "path": "/api/order/transfer-order-allocation/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_transfer_order_allocation_retrieve",
+      "path": "/api/order/transfer-order-allocation/{id}/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_transfer_order_line_list",
+      "path": "/api/order/transfer-order-line/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_transfer_order_line_retrieve",
+      "path": "/api/order/transfer-order-line/{id}/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "order_transfer_order_retrieve",
+      "path": "/api/order/transfer-order/{id}/",
+      "tag": "order"
+    },
+    {
+      "operation_id": "part_list",
+      "path": "/api/part/",
+      "tag": "part"
+    },
+    {
+      "operation_id": "part_retrieve",
+      "path": "/api/part/{id}/",
+      "tag": "part"
+    },
+    {
+      "operation_id": "part_bom_validate_retrieve",
+      "path": "/api/part/{id}/bom-validate/",
+      "tag": "part"
+    },
+    {
+      "operation_id": "part_requirements_retrieve",
+      "path": "/api/part/{id}/requirements/",
+      "tag": "part"
+    },
+    {
+      "operation_id": "part_serial_numbers_retrieve",
+      "path": "/api/part/{id}/serial-numbers/",
+      "tag": "part"
+    },
+    {
+      "operation_id": "part_category_list",
+      "path": "/api/part/category/",
+      "tag": "part"
+    },
+    {
+      "operation_id": "part_category_retrieve",
+      "path": "/api/part/category/{id}/",
+      "tag": "part"
+    },
+    {
+      "operation_id": "part_category_parameters_list",
+      "path": "/api/part/category/parameters/",
+      "tag": "part"
+    },
+    {
+      "operation_id": "part_category_parameters_retrieve",
+      "path": "/api/part/category/parameters/{id}/",
+      "tag": "part"
+    },
+    {
+      "operation_id": "part_category_tree_list",
+      "path": "/api/part/category/tree/",
+      "tag": "part"
+    },
+    {
+      "operation_id": "part_related_list",
+      "path": "/api/part/related/",
+      "tag": "part"
+    },
+    {
+      "operation_id": "part_related_retrieve",
+      "path": "/api/part/related/{id}/",
+      "tag": "part"
+    },
+    {
+      "operation_id": "part_stocktake_list",
+      "path": "/api/part/stocktake/",
+      "tag": "part"
+    },
+    {
+      "operation_id": "part_stocktake_retrieve",
+      "path": "/api/part/stocktake/{id}/",
+      "tag": "part"
+    },
+    {
+      "operation_id": "part_test_template_list",
+      "path": "/api/part/test-template/",
+      "tag": "part"
+    },
+    {
+      "operation_id": "part_test_template_retrieve",
+      "path": "/api/part/test-template/{id}/",
+      "tag": "part"
+    },
+    {
+      "operation_id": "part_thumbs_list",
+      "path": "/api/part/thumbs/",
+      "tag": "part"
+    },
+    {
+      "operation_id": "part_thumbs_retrieve",
+      "path": "/api/part/thumbs/{id}/",
+      "tag": "part"
+    },
+    {
+      "operation_id": "stock_list",
+      "path": "/api/stock/",
+      "tag": "stock"
+    },
+    {
+      "operation_id": "stock_retrieve",
+      "path": "/api/stock/{id}/",
+      "tag": "stock"
+    },
+    {
+      "operation_id": "stock_serial_numbers_retrieve",
+      "path": "/api/stock/{id}/serial-numbers/",
+      "tag": "stock"
+    },
+    {
+      "operation_id": "stock_location_list",
+      "path": "/api/stock/location/",
+      "tag": "stock"
+    },
+    {
+      "operation_id": "stock_location_type_list",
+      "path": "/api/stock/location-type/",
+      "tag": "stock"
+    },
+    {
+      "operation_id": "stock_location_type_retrieve",
+      "path": "/api/stock/location-type/{id}/",
+      "tag": "stock"
+    },
+    {
+      "operation_id": "stock_location_retrieve",
+      "path": "/api/stock/location/{id}/",
+      "tag": "stock"
+    },
+    {
+      "operation_id": "stock_location_tree_list",
+      "path": "/api/stock/location/tree/",
+      "tag": "stock"
+    },
+    {
+      "operation_id": "stock_status_retrieve",
+      "path": "/api/stock/status/",
+      "tag": "stock"
+    },
+    {
+      "operation_id": "stock_test_list",
+      "path": "/api/stock/test/",
+      "tag": "stock"
+    },
+    {
+      "operation_id": "stock_test_retrieve",
+      "path": "/api/stock/test/{id}/",
+      "tag": "stock"
+    }
+  ]
+}
