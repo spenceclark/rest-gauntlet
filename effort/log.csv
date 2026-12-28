@@ -9,3 +9,4 @@ date,phase,bucket,hands_on_minutes,agent_minutes,changed_lines,manual_correction
 2026-12-28,6A,A,0,8,86,0,Strategy A and its test. Agent minutes are approximate.
 2026-12-28,6A,shared,0,4,129,0,Paid check script for any strategy. Agent minutes are approximate.
 2026-12-28,6B,B,0,10,534,0,Discovery tools and frozen search. C and D reuse them. Agent minutes are approximate.
+2026-12-28,6E,E,0,10,469,0,"Strategy E, tests and paid check. Agent minutes are approximate."
