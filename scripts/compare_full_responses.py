@@ -21,7 +21,6 @@ from rest_gauntlet.analysis.measures import (
 )
 from rest_gauntlet.benchmark.setup import load_models
 from rest_gauntlet.contracts import GatewayOutcome, LimitName, RunOutcome, RunRecord
-from rest_gauntlet.contracts.usage import RequestUsage
 from rest_gauntlet.evaluation.grading import Grade
 from rest_gauntlet.runner import PriceTable
 
@@ -144,9 +143,8 @@ def main() -> None:
     prices = PriceTable.load(Path("config/prices.toml"))
 
     def cost(record: RunRecord, uncached: bool) -> float:
-        usage: list[RequestUsage] = list(record.usage)
         how = uncached_equivalent if uncached else spend
-        return float(total_cost(usage, prices.find(models[record.key.model]), how).known)
+        return float(total_cost(record.usage, prices.find(models[record.key.model]), how).known)
 
     use = measures(cost)
     if args.grades:
