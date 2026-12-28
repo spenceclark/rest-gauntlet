@@ -53,7 +53,7 @@ from .providers import ModelFactory
 from .recorder import RecordedModel, RunRecorder, describe
 from .spend import SpendCeilingReached, SpendLedger
 
-# Starting a strategy, and closing it, are outside the run's own 180 seconds.
+# Starting a strategy, and closing it, are outside the run's own time limit.
 SETUP_SECONDS = 60.0
 
 
