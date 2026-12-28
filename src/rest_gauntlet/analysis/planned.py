@@ -4,7 +4,7 @@ Changing anything here changes the plan, so record it in the plan's last section
 """
 
 from collections import defaultdict
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence, Set
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
@@ -21,6 +21,7 @@ from .measures import (
     Load,
     Spread,
     Total,
+    rejected,
     retried_errors,
     spend,
     spread,
@@ -62,6 +63,11 @@ class Effect:
     high_95: Fraction
 
     @property
+    def uniform(self) -> bool:
+        """Every question gave the same difference, so resampling cannot show the uncertainty."""
+        return self.low_99 == self.high_99
+
+    @property
     def differs(self) -> bool:
         return self.low_99 > 0 or self.high_99 < 0
 
@@ -89,7 +95,7 @@ class Planned:
     @property
     def label(self) -> Label | None:
         margin = ACCURACY_MARGIN if self.outcome is Outcome.ACCURACY else RATIO_MARGIN
-        return self.effect.label(margin) if self.effect else None
+        return self.effect.label(margin) if self.effect and not self.effect.uniform else None
 
 
 @dataclass(frozen=True)
@@ -121,6 +127,8 @@ class PlannedAnalysis:
     rounds: tuple[int, ...]
     """Attempts that every question, strategy and model had. Only these are analysed."""
     unfinished: tuple[int, ...]
+    unsupported: tuple[Pair, ...]
+    """Left out on both sides, because the model could not run the strategy at all."""
     overview: tuple[Overview, ...]
     main: tuple[Planned, ...]
     missing_as_failures: tuple[Planned, ...]
@@ -139,7 +147,14 @@ def analyse(study: Study) -> PlannedAnalysis | None:
     if REFERENCE not in study.strategies or not others:
         return None
     rounds, unfinished = _rounds(study)
-    runs = [run for run in study.runs if run.record.key.attempt in rounds]
+    unsupported = _unsupported(study)
+    pairs = {(key.model, key.strategy) for key in study.schedule} - unsupported
+    runs = [
+        run
+        for run in study.runs
+        if run.record.key.attempt in rounds
+        and (run.record.key.model, run.record.key.strategy) in pairs
+    ]
     scored = [run for run in runs if run.scored]
 
     def cost(run: Run) -> Fraction | None:
@@ -155,13 +170,14 @@ def analyse(study: Study) -> PlannedAnalysis | None:
     steady = [run for run in scored if not retried_errors(run.record)]
 
     def compare(outcome: Outcome, values: Values) -> tuple[Planned, ...]:
-        return tuple(_planned(study, outcome, values, strategy) for strategy in others)
+        return tuple(_planned(study, pairs, outcome, values, strategy) for strategy in others)
 
-    counted = Counted.of(study, rounds, runs)
+    counted = Counted.of(study, pairs, rounds, runs)
     return PlannedAnalysis(
         rounds=rounds,
         unfinished=unfinished,
-        overview=tuple(_overview(study, runs, strategy) for strategy in study.strategies),
+        unsupported=tuple(sorted(unsupported)),
+        overview=tuple(_overview(study, pairs, runs, strategy) for strategy in study.strategies),
         main=tuple(p for outcome, values in planned for p in compare(outcome, values)),
         missing_as_failures=compare(Outcome.ACCURACY, counted.rates) if counted.missing else (),
         without_retries=compare(Outcome.TIME, _means(steady, _seconds)),
@@ -169,7 +185,7 @@ def analyse(study: Study) -> PlannedAnalysis | None:
         requests=tuple(
             found
             for strategy in others
-            if (found := _request_ratio(study, _means(scored, _requests), strategy))
+            if (found := _request_ratio(study, pairs, _means(scored, _requests), strategy))
         ),
     )
 
@@ -190,11 +206,17 @@ class Counted:
     missing: int
 
     @classmethod
-    def of(cls, study: Study, rounds: Sequence[int], runs: Sequence[Run]) -> Counted:
+    def of(
+        cls, study: Study, pairs: Set[Pair], rounds: Sequence[int], runs: Sequence[Run]
+    ) -> Counted:
         passed = {run.record.key for run in runs if run.scored and run.grade.passed}
         scored = {run.record.key for run in runs if run.scored}
         grouped: dict[Pair, dict[str, list[Fraction]]] = defaultdict(lambda: defaultdict(list))
-        keys = [key for key in study.schedule if key.attempt in rounds]
+        keys = [
+            key
+            for key in study.schedule
+            if key.attempt in rounds and (key.model, key.strategy) in pairs
+        ]
         for key in keys:
             grouped[key.model, key.strategy][key.case_id].append(Fraction(key in passed))
         return cls(_average(grouped), sum(key not in scored for key in keys))
@@ -229,11 +251,13 @@ def _average(grouped: Mapping[Pair, Mapping[str, Sequence[Fraction]]]) -> Values
     }
 
 
-def _planned(study: Study, outcome: Outcome, values: Values, strategy: StrategyId) -> Planned:
+def _planned(
+    study: Study, pairs: Set[Pair], outcome: Outcome, values: Values, strategy: StrategyId
+) -> Planned:
     ratio = outcome is not Outcome.ACCURACY
     by_question: dict[str, list[tuple[Fraction, Fraction]]] = defaultdict(list)
     models, left_out = [], 0
-    for model in _models_with(study, strategy):
+    for model in _models_with(study, pairs, strategy):
         new, old = values.get((model, strategy), {}), values.get((model, REFERENCE), {})
         used = 0
         for case_id in sorted({key.case_id for key in study.schedule}):
@@ -250,10 +274,22 @@ def _planned(study: Study, outcome: Outcome, values: Values, strategy: StrategyI
     return Planned(outcome, strategy, tuple(models), len(questions), left_out, effect)
 
 
-def _models_with(study: Study, strategy: StrategyId) -> list[str]:
-    """A model that cannot run a strategy is not scheduled for it."""
-    scheduled = {(key.model, key.strategy) for key in study.schedule}
-    return [m for m in study.model_keys if {(m, strategy), (m, REFERENCE)} <= scheduled]
+def _models_with(study: Study, pairs: Set[Pair], strategy: StrategyId) -> list[str]:
+    return [m for m in study.model_keys if {(m, strategy), (m, REFERENCE)} <= pairs]
+
+
+def _unsupported(study: Study) -> set[Pair]:
+    """Scheduled, but the provider refused every request of every run, as with too many tools.
+
+    One answered request is enough to count the pair, and then its refused runs are failures.
+    """
+    refused: dict[Pair, bool] = {}
+    for run in study.runs:
+        if run.scored:
+            pair = run.record.key.model, run.record.key.strategy
+            usage = run.record.usage
+            refused[pair] = refused.get(pair, True) and bool(usage) and all(map(rejected, usage))
+    return {pair for pair, every in refused.items() if every}
 
 
 def _difference_effect(questions: Sequence[Sequence[tuple[Fraction, Fraction]]]) -> Effect | None:
@@ -273,18 +309,20 @@ def _ratio_effect(questions: Sequence[Sequence[tuple[Fraction, Fraction]]]) -> E
     return Effect(*map(Fraction, (fmean(means), *wide, *narrow)))
 
 
-def _request_ratio(study: Study, values: Values, strategy: StrategyId) -> RequestRatio | None:
+def _request_ratio(
+    study: Study, pairs: Set[Pair], values: Values, strategy: StrategyId
+) -> RequestRatio | None:
     """Each model's ratio of totals, then their geometric mean."""
-    models = _models_with(study, strategy)
+    models = _models_with(study, pairs, strategy)
     questions = []
     for case_id in sorted({key.case_id for key in study.schedule}):
-        pairs = []
+        both_sides: list[float] = []
         for model in models:
             new = values.get((model, strategy), {}).get(case_id)
             old = values.get((model, REFERENCE), {}).get(case_id)
             both = new is not None and old is not None
-            pairs += [float(new or 0) if both else 0.0, float(old or 0) if both else 0.0]
-        questions.append(tuple(pairs))
+            both_sides += [float(new or 0) if both else 0.0, float(old or 0) if both else 0.0]
+        questions.append(tuple(both_sides))
 
     def ratio(drawn: Sequence[tuple[float, ...]]) -> float:
         totals = [sum(column) for column in zip(*drawn, strict=True)]
@@ -301,7 +339,9 @@ def _request_ratio(study: Study, values: Values, strategy: StrategyId) -> Reques
     return RequestRatio(strategy, exp(estimate), exp(low), exp(high))
 
 
-def _overview(study: Study, runs: Sequence[Run], strategy: StrategyId) -> Overview:
+def _overview(
+    study: Study, pairs: Set[Pair], runs: Sequence[Run], strategy: StrategyId
+) -> Overview:
     def spent(model: str, wanted: StrategyId) -> Total[Decimal]:
         """Outages too, as in every other total."""
         usages = [
@@ -317,9 +357,9 @@ def _overview(study: Study, runs: Sequence[Run], strategy: StrategyId) -> Overvi
     for run in mine:
         passes[run.record.key.model].append(run.grade.passed)
     totals = [spent(model, strategy) for model in study.model_keys]
-    pairs = [
+    spends = [
         (spent(model, strategy).known, spent(model, REFERENCE).known)
-        for model in _models_with(study, strategy)
+        for model in _models_with(study, pairs, strategy)
     ]
     loads = [Load.of(run.record) for run in mine]
     return Overview(
@@ -331,8 +371,8 @@ def _overview(study: Study, runs: Sequence[Run], strategy: StrategyId) -> Overvi
             sum(t.requests for t in totals),
             sum(t.of for t in totals),
         ),
-        spend_ratio=exp(fmean(log(new / old) for new, old in pairs))
-        if pairs and all(new and old for new, old in pairs)
+        spend_ratio=exp(fmean(log(new / old) for new, old in spends))
+        if spends and all(new and old for new, old in spends)
         else None,
         seconds=spread(load.run_seconds for load in loads),
         requests=fmean(load.target_requests for load in loads) if loads else None,
@@ -342,7 +382,7 @@ def _overview(study: Study, runs: Sequence[Run], strategy: StrategyId) -> Overvi
 def wording(saving: Planned, accuracy: Planned | None) -> str | None:
     """The sentence the plan allows for a strategy that is cheaper or faster than the reference."""
     effect = saving.effect
-    if effect is None or not effect.differs or effect.estimate >= 0:
+    if effect is None or effect.uniform or not effect.differs or effect.estimate >= 0:
         return None
     word = "cheaper" if saving.outcome is Outcome.COST else "faster"
     start = f"{1 - exp(effect.estimate):.0%} {word}"

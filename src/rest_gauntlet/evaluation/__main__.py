@@ -7,8 +7,9 @@ from collections import Counter
 from pathlib import Path
 
 from rest_gauntlet.analysis.distractors import Catalogue, needed_distractors
+from rest_gauntlet.runner import Manifest
 
-from .cases import case_problems, load_cases
+from .cases import case_problems, check_used, load_cases
 from .keys import digest, key_problems, load_keys
 from .regrade import read_records, regrade, to_jsonl
 
@@ -51,6 +52,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{len(cases)} cases, sha256 {digest(cases, keys)}")
         return 0
 
+    for path in args.records:
+        if (manifest := path.with_name("manifest.json")).exists():
+            check_used(cases, Manifest.model_validate_json(manifest.read_bytes()))
     grades = regrade(cases, keys, read_records(args.records))
     text = to_jsonl(grades)
     if args.verify:

@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -102,6 +103,13 @@ def test_needs_come_from_the_reference_route(catalogue: Catalogue) -> None:
 def test_only_dev_10_needs_one_among_the_development_questions(catalogue: Catalogue) -> None:
     keys = [k for name in ("dev", "dev-hard") for k in load_keys(ROOT / f"cases/{name}/keys.yaml")]
     assert needed_distractors(keys, catalogue) == {"dev-10": ["build_list"]}
+
+
+def test_labels_changed_after_the_runs_are_refused(catalogue: Catalogue) -> None:
+    data = study([case("q1")], [record("q1")])
+    distractor_use(replace(data, labels=frozenset({catalogue.sha256})), catalogue)
+    with pytest.raises(ValueError, match="fixed before these runs"):
+        distractor_use(replace(data, labels=frozenset({"other"})), catalogue)
 
 
 def test_use_is_counted_by_run_and_by_request(catalogue: Catalogue) -> None:

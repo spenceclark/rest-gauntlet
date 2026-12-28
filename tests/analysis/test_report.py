@@ -15,6 +15,7 @@ from rest_gauntlet.analysis.data import build_study, read_journal
 from rest_gauntlet.analysis.report import write_report
 from rest_gauntlet.contracts import Case, Category, RunOutcome, RunRecord, StrategyId
 from rest_gauntlet.evaluation.__main__ import main as evaluation
+from rest_gauntlet.evaluation.cases import cases_digest, check_used
 from rest_gauntlet.evaluation.regrade import regrade
 from rest_gauntlet.runner import Manifest, RunStore, SpendLedger
 
@@ -197,6 +198,37 @@ def test_the_journal_reader_leaves_a_cut_off_line_alone(tmp_path: Path) -> None:
     before = path.read_bytes()
     assert read_journal(path) == {"one": Decimal("3.5")}
     assert path.read_bytes() == before
+
+
+def test_changed_questions_are_refused_when_grading_and_reporting(tmp_path: Path) -> None:
+    """A question that became answerable must not regrade runs from before."""
+    before, after = case("none", Category.UNANSWERABLE), case("none")
+    records = [record("none")]
+    manifest = Manifest(
+        seed=1, inputs={"cases": cases_digest([before])}, schedule=(records[0].key,)
+    )
+    # Other questions in the file do not matter.
+    check_used([case("q1"), before], manifest)
+    with RunStore.open(tmp_path / "run", manifest) as store:
+        store.append(records[0])
+    rows = [{"name": "none", "inputs": after.model_dump(mode="json")}]
+    (tmp_path / "cases.yaml").write_text(yaml.safe_dump({"name": "made-up", "cases": rows}))
+    keys = [key_for(after).model_dump(mode="json")]
+    (tmp_path / "keys.yaml").write_text(yaml.safe_dump({"keys": keys}))
+    arguments = ["grade", str(tmp_path / "run/records.jsonl"), "--out", str(tmp_path / "grades")]
+    arguments += ["--cases", str(tmp_path / "cases.yaml"), "--keys", str(tmp_path / "keys.yaml")]
+    with pytest.raises(ValueError, match="different version of the questions"):
+        evaluation(arguments)
+    assert not (tmp_path / "grades").exists()
+    with pytest.raises(ValueError, match="different version of the questions"):
+        build_study(
+            manifests=[manifest],
+            records=records,
+            grades=regrade([after], [key_for(after)], records),
+            cases=[after],
+            models=MODELS,
+            prices=PRICES,
+        )
 
 
 class TestMismatchedInputs:

@@ -1,5 +1,6 @@
 """Use of the endpoints that were added to be ignored. Exploratory, see docs/analysis-plan.md."""
 
+import hashlib
 import json
 from collections import Counter, defaultdict
 from collections.abc import Collection, Iterable, Mapping, Sequence
@@ -39,6 +40,8 @@ class Catalogue:
 
     kinds: Mapping[str, Kind]
     operations: tuple[Operation, ...]
+    sha256: str
+    """Of the label file, as a schedule stores it."""
     needed: Mapping[str, frozenset[str]] = field(default_factory=dict)
     """The resources of the distractors that each question needs, by case ID."""
 
@@ -53,7 +56,7 @@ class Catalogue:
         operations = load_reduced_spec().operations
         if sorted(name for name, _ in listed) != sorted(op.operation_id for op in operations):
             raise ValueError(f"{path} must label each operation of the reduced spec once")
-        catalogue = cls(dict(listed), operations)
+        catalogue = cls(dict(listed), operations, hashlib.sha256(path.read_bytes()).hexdigest())
         if needed is None:
             return catalogue
         paths = {op.operation_id: op.path for op in operations}
@@ -145,6 +148,9 @@ class Group:
 
 
 def distractor_use(study: Study, catalogue: Catalogue) -> tuple[list[DistractorUse], list[Group]]:
+    """Raises ValueError if the labels changed after the runs."""
+    if study.labels - {catalogue.sha256}:
+        raise ValueError("the operation labels are not the ones fixed before these runs")
     cells: dict[tuple[str, StrategyId], list[Run]] = defaultdict(list)
     groups: dict[tuple[StrategyId, bool], list[Run]] = defaultdict(list)
     for run in study.runs:

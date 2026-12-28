@@ -26,8 +26,8 @@ adds any other correct route by hand and records the file's hash with the freeze
 only that the file exists, and its hash.
 
 Grade runs only with the case set they used. The pilots ran on 74 operations, when `dev-10` could not be
-answered, so use the cases and keys from commit a25b429 for them. Nothing checks this yet. Leave `dev-10`
-out of any comparison between 74 and 150 operations.
+answered, so use the cases and keys from commit a25b429 for them. Grading and the report stop if the questions differ from
+the ones the schedule recorded. They cannot see a change to a key alone. Leave `dev-10` out of any comparison between 74 and 150 operations.
 
 ## Files written
 

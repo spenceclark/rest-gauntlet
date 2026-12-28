@@ -123,7 +123,7 @@ def test_attempts_are_averaged_before_questions_are_compared() -> None:
     records.append(record("q1", RunOutcome.INFRASTRUCTURE_ERROR, attempt=3))
     found = run_analysis(records)
     assert ratio(result(found, Outcome.TIME)) == pytest.approx(1)
-    assert result(found, Outcome.TIME).label is Label.TIE
+    assert result(found, Outcome.TIME).label is None  # Uniform, so there is no interval.
 
 
 def test_a_typical_ratio_does_not_follow_the_biggest_question() -> None:
@@ -150,6 +150,35 @@ def test_a_model_that_cannot_run_a_strategy_is_left_out_of_that_comparison_only(
     assert result(found, Outcome.COST).models == ("direct",)
     assert result(found, Outcome.COST).left_out == 0
     assert result(found, Outcome.COST, C).models == ("direct", "routed")
+
+
+REFUSED = [failed_usage("HTTP 400: too many tools")]
+
+
+def test_a_strategy_the_provider_always_refuses_is_unsupported_and_not_a_fast_failure() -> None:
+    records = [record(q, strategy=s, model=m) for q in IDS for s in (A, B) for m in BOTH]
+    refused = [
+        record(r.key.case_id, RunOutcome.MODEL_ERROR, model="routed", usages=REFUSED, seconds=0.1)
+        if (r.key.model, r.key.strategy) == ("routed", A)
+        else r
+        for r in records
+    ]
+    found = run_analysis(refused)
+    assert found.unsupported == (("routed", A),)
+    for outcome in Outcome:
+        assert result(found, outcome).models == ("direct",)
+        assert result(found, outcome).left_out == 0
+        assert ratio(result(found, outcome)) == 1
+    assert found.overview[0].pass_rate == 1
+    assert found.missing_as_failures == ()
+
+    # One answered run shows that the model can run it, so the refusals are failures.
+    answered = [r for r in records if r.key.case_id == "q1"]
+    found = run_analysis(answered + [r for r in refused if r.key.case_id != "q1"])
+    assert found.unsupported == ()
+    accuracy = result(found, Outcome.ACCURACY).effect
+    assert accuracy is not None
+    assert accuracy.estimate == Fraction(-3, 8)
 
 
 def test_missing_attempts_are_repeated_as_failures() -> None:

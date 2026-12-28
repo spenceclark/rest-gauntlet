@@ -15,6 +15,7 @@ from pydantic import Field
 
 from rest_gauntlet.contracts import Case, ModelConfig, RunKey, RunRecord, StrategyId
 from rest_gauntlet.contracts._base import Contract
+from rest_gauntlet.evaluation.cases import check_used
 from rest_gauntlet.evaluation.grading import Grade, Verdict
 from rest_gauntlet.evaluation.regrade import read_records
 from rest_gauntlet.runner import Manifest, Price, PriceTable
@@ -57,6 +58,8 @@ class Study:
     prices: Mapping[str, Price]
     journal: Mapping[str, Decimal]
     """USD by record_id from the spend journals. Unsettled requests stand at their worst case."""
+    labels: frozenset[str] = frozenset()
+    """The hashes of the operation labels fixed before the runs. Older runs have none."""
 
     @property
     def model_keys(self) -> list[str]:
@@ -87,6 +90,8 @@ def build_study(
     journal: Mapping[str, Decimal] | None = None,
 ) -> Study:
     """Raises ValueError or LookupError if the inputs do not belong together."""
+    for manifest in manifests:
+        check_used(cases, manifest)
     schedule = tuple(key for manifest in manifests for key in manifest.schedule)
     _no_repeats("scheduled attempt", schedule)
     _no_repeats("record", [record.record_id for record in records])
@@ -113,6 +118,9 @@ def build_study(
             if any(key.model == name for key in schedule)
         },
         journal=journal or {},
+        labels=frozenset(
+            m.inputs["operation labels"] for m in manifests if "operation labels" in m.inputs
+        ),
     )
 
 

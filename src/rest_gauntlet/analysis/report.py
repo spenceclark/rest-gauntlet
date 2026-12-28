@@ -139,6 +139,12 @@ def _planned(study: Study, found: PlannedAnalysis | None) -> str:
     if found.unfinished:
         names = ", ".join(map(str, found.unfinished))
         lines.append(f"Attempt {names} was not finished, so this section leaves it out.")
+    lines += [
+        f"**Unsupported:** {model} could not run strategy {strategy}, because its provider refused "
+        "every request. The comparison leaves that model out on both sides. Other tables count "
+        "these runs as failures."
+        for model, strategy in found.unsupported
+    ]
     if not found.rounds:
         return "\n\n".join([*lines, "No attempt was finished, so there is nothing to compare."])
     savings = [
@@ -260,7 +266,7 @@ def _planned_table(study: Study, rows: Sequence[Planned]) -> str:
                 _words(p.outcome),
                 p.strategy,
                 *_effect(p),
-                p.label or "Too few questions",
+                p.label or ("No interval" if p.effect else "Too few questions"),
                 p.questions,
                 f"all {len(p.models)}"
                 if len(p.models) == len(study.model_keys)

@@ -1,7 +1,7 @@
 # Analysis plan for the scored run
 
-**Approved by Spencer on 28 December 2026.** It is tagged with the rest of the freeze at gate G3, before any
-scored run. Any change since approval is listed at the end with its date and reason. From the freeze on, the
+**Spencer approved the four choices under "Decisions" on 28 December 2026.** The rest of the plan was in the
+same draft. It is tagged with the rest of the freeze at gate G3, before any scored run. Any change since approval is listed at the end with its date and reason. From the freeze on, the
 article reports both versions.
 
 The scored run is 40 sealed questions, 6 strategies, 5 models and 3 attempts: 3,600 runs, or 600 for each
@@ -113,7 +113,8 @@ If the first two both hold, the wording is "cheaper, with a small loss of accura
 - **Missing attempts.** The question uses the attempts it has. If a strategy has none for a question and model,
   that question and model are left out of its comparison with B. If any attempts are missing, the accuracy results are
   repeated with them counted as failures.
-- **A model that cannot run a strategy**, such as one that refuses 150 tools, is reported as unsupported. It is
+- **A model that cannot run a strategy**, such as one that refuses 150 tools, is reported as unsupported. That means
+  its provider refused every request of every run. If it answered even one, the refused runs are failures. It is
   left out of that comparison on both sides, and the result names the models it covers.
 - **An unknown cost** is never counted as zero. A run with one is left out of the cost ratio, and marks total
   spend with ≥.
@@ -218,7 +219,7 @@ Spencer approved these on 28 December 2026, before any scored run:
 | Reference strategy | B, search |
 | Headline | The average of the five models |
 
-These defaults were in the draft that Spencer approved:
+These defaults were in the same draft, and Spencer did not comment on them:
 
 - API load is exploratory. Making it a fourth confirmatory outcome would add five tests.
 - C against D, skill against annotations, is exploratory. It is the spec's matched pair and the lookalike endpoints
@@ -228,14 +229,16 @@ These defaults were in the draft that Spencer approved:
 
 ## Changes after approval
 
-All on 28 December 2026, while building the report and before any run on 150 operations. None changes a comparison,
-a threshold or a label.
+All on 28 December 2026, while building the report and before any run on 150 operations. None changes a comparison
+or a threshold.
 
 | Change | Reason |
 |---|---|
 | Averages are taken over models within each question, then over questions | The draft did not give the order. It matters only when a question and model is left out |
 | Accuracy intervals are worked out exactly, not by redrawing | The existing method. Only ratios need random redraws |
 | A round counts as completed when every attempt in it has a record, even an outage | The draft did not define it |
+| "Cannot run a strategy" means that the provider refused every request of every run | The draft did not define it |
+| If every question gives exactly the same difference, no label is given | Redrawing cannot show how uncertain that is |
 | A distractor that a question needs counts as relevant for that question | `dev-10` is now answered by one. See "Use of the distractors" |
 
 The 20 development questions will be run once on the 150 operations before the scored run. Those results are
