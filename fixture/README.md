@@ -7,7 +7,8 @@ A local InvenTree server with a fixed database, at API 608. Everything is pinned
 |---|---|
 | API | `http://127.0.0.1:8608`, header `Authorization: Token <api_token>` |
 | SQL | `127.0.0.1:55432`, database `inventree`, user `gauntlet_sql` |
-| Credentials | `~/.rest-gauntlet/fixture/secrets.json`, as `api_token` and `sql_password` |
+| API token | `api_token` in `~/.rest-gauntlet/fixture/api.json` |
+| SQL password | `sql_password` in `~/.rest-gauntlet/fixture/database.json`. Never load this in a process that serves an agent |
 | Time zone | UTC |
 
 The credentials, source checkouts, image archive and snapshot are in `~/.rest-gauntlet/fixture`,
@@ -26,11 +27,21 @@ Run these from the repository root, each as `uv run python fixture/fixture.py <c
 | `verify` | Calls every operation in scope, reads and writes, and tests the SQL user |
 | `stop` | Stops the containers and keeps the data |
 
-For normal use, run `reset`. `build` and `import` are for a new computer. `import` refuses to
-replace a snapshot unless you pass `--replace`.
+For normal use, run `reset`.
 
-A new build has a different image ID, because InvenTree's Dockerfile installs unpinned system
-packages. To use the same image elsewhere, run `docker load -i image.tar`.
+**To move to another computer**, copy the whole `~/.rest-gauntlet/fixture` folder, run
+`docker load -i image.tar`, then `reset`. Uploaded files are not included, but the API token
+cannot open image links in any case. Keep a backup of the folder, because a rebuild cannot reproduce it exactly.
+
+**To rebuild from scratch**, run `build` and `import`. `import` refuses to replace a snapshot
+unless you pass `--replace`. Both rewrite `lock.json`:
+
+- The image ID changes, because InvenTree's Dockerfile installs unpinned system packages.
+- `content_sha256` changes, because password hashes and migration times are new.
+- `dataset_content_sha256` should not change. It leaves those tables out, so use it to show that a
+  rebuilt fixture holds the same data.
+
+Use `127.0.0.1`, not `localhost`, which the server refuses with a 400.
 
 ## Settings that differ from a normal install
 
@@ -44,5 +55,5 @@ packages. To use the same image elsewhere, run `docker load -i image.tar`.
 ## What is not hashed
 
 A few tables change whenever the server starts or a token is first used on a new day: the task
-queue, sessions, API tokens, site name, error log and global settings. They are listed as
-`VOLATILE` in `fixture.py`. Do not write a case that depends on them.
+queue, sessions, API tokens, site name and error log, plus InvenTree's own rows in the settings
+table. They are listed in `fixture.py`. Do not write a case that depends on them.

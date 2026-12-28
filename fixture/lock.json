@@ -11,9 +11,9 @@
     "demo-dataset": "d3f0a9b4c1b02d55db5f5d3e16fa3f228454d5ed"
   },
   "dataset_sha256": "35e68417e0d53ccfe253fb366f4a6cdcb0009f41a679a24a1362166c44085c1a",
-  "snapshot_sha256": "7d41b666758e9d4500790d000b70abe8988070eff1495c21f28fe40bf0bd283b",
+  "snapshot_sha256": "d34f3b6f510c579455627653637ce54ca9023f517ac394f2831df426e4ede3a4",
   "migrations": 827,
-  "content_sha256": "258717baa5527a7ce3a5cee09bdc80fc23a7e91d88f4bcab94020d86d3be8d7b",
+  "content_sha256": "5faefa9fc8c8452c688c8e7703dc44ce1d71e7ac07383d45b85a50cd58915032",
   "tables": {
     "company_company": "53 3e41c0fe9c895c79842a7d53ec97df84a65cb9ea8729aa1fc70a6c4e5bb9f08a",
     "common_note": "68 e50a0617e2fe49e377213782325d7d833c9c2899f34a5e60bf7d269e5f21afea",
@@ -39,7 +39,7 @@
     "oauth2_provider_application": "1 80cf6b775bcf1617e2d2605abfbe926182de27d6ffa39f586144ba10a01b48eb",
     "django_mailbox_message": "0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "common_attachment": "0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "auth_user": "10 b33a16c08670a1c57fd1469cf24186d694ff14cc485c0afb53acdab6c212d353",
+    "auth_user": "10 9f919c5736a3290ed3ec78170154272dc3f200be5cda86eeff4cff831ad49b99",
     "plugin_pluginconfig": "22 7064ad8612dbac303076a27c9c1763ca67a76daa86b62adb43f8ff9b7b44441a",
     "part_partparametertemplate": "26 1d341a655016c240b4cbac761d690eb430043a55c2345d0a30d01385fc4e7c07",
     "order_transferorderlineitem": "9 4e0ac70ba182621a513942a1a296321e82457e92e4f913c776c0605b08e21d63",
@@ -54,6 +54,7 @@
     "common_webhookmessage": "0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "common_notificationentry": "0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "common_barcodescanresult": "0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "common_inventreesetting": "182 63beecd7abbcc59043bed142fa7c2c1e9012f69fc92ae0ed8ff30524acfd78ea",
     "company_manufacturerpart": "189 2105770193799fdb94d93c5ae7a0f61b3dddb3e3c6755b05949520dbceb4fd93",
     "stock_stocklocationtype": "5 f6ae9e4a00a0648ad953280ee234a75181fa3c6086e85402c374e87934eaf23d",
     "socialaccount_socialaccount": "0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -108,7 +109,7 @@
     "part_supplierpart": "780 ab75f76e669d310dfa72b2ad7032111a0009aeaa19cfcc1e3bf6007f72ca472c",
     "build_buildline": "882 a75748d0b7efc61b111eaa53e60f70431a3c3a57a52c396296667d76a68258ad",
     "part_partstocktake": "849 555551a80b8e9113b5f78c471aaf71b48fab723974fa5bafbc6f4ae94aa50036",
-    "django_migrations": "827 06d3c6ed4f510bd03d150a9472d98fc89d3667d848809a450fb1578dacefcb47",
+    "django_migrations": "827 e7dca54a52e11fcca9b8ca66ccf93aaaa4a5f074e9c8dd9d0226839119d47403",
     "otp_static_statictoken": "0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "part_supplierpricebreak": "1004 5528a9a2a6e9fe592a40553e393ca09b4eccaac2ca82cd8cda8b484d10f887c0",
     "part_bomitemsubstitute": "4 0c4a48fd8b6f26bc4804152a229135c616c0306f7703841e0418711ef2c184da",
@@ -121,10 +122,12 @@
     "part_partcategorystar": "0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "auth_user_user_permissions": "0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "auth_user_groups": "9 d7d41cdc9c3d1569766b96183a836fd2ba972e1c3477b0d59d94e17f37dbf381",
-    "auth_group_permissions": "354 bd0c87cc72516c9f5f1dce058e135b7726971dc9b3ecf98c4a0e951b137bb055",
+    "auth_group_permissions": "354 2158ae8acdf53dc878a1c38dbc576c714b687cf8a44a39d28fae6f8ead239369",
+    "stock_stockitemtestresult": "1893 aa5a907e87e4c4aa483517c4b4139d049fab7b106ae7db614e4d2e32699761c1",
     "stock_stockitem": "4853 a919b7f50b9509ca8864f3baf7e98dabffe3bbf6e0b373297829514f8e3aacaf",
     "order_salesorderallocation": "2204 04bd11794ea83be1dd622fbbf9643356835f3e102fb238c7b7111e2fec65e067",
-    "stock_stockitemtestresult": "1893 aa5a907e87e4c4aa483517c4b4139d049fab7b106ae7db614e4d2e32699761c1",
     "audit_auditlogentry": "4268 742f51718b2234e28f9f0ac7f75c2577032c2887842c039aa0715bc37a108990"
-  }
+  },
+  "imported_at": "2026-12-28T01:17:46+00:00",
+  "dataset_content_sha256": "228724010984d5007e658c2fbdc1719a0df0acec0010dbb8ca81eb56fd6987f8"
 }

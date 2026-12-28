@@ -11,6 +11,7 @@ import sys
 import time
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -22,7 +23,9 @@ LOCK = HERE / "lock.json"
 HOME = Path(
     os.environ.get("REST_GAUNTLET_FIXTURE_HOME", Path.home() / ".rest-gauntlet" / "fixture")
 )
-SECRETS = HOME / "secrets.json"
+# Separate files, so that a process serving an agent never has to read a database password.
+API_SECRETS = HOME / "api.json"
+DATABASE_SECRETS = HOME / "database.json"
 SNAPSHOT = HOME / "snapshot" / "inventree.dump"
 
 API_PORT = 8608
@@ -45,7 +48,6 @@ IMAGE_TAG = "rest-gauntlet/inventree:0c74e31"
 
 # Rows here change when the server starts or a token is used, so they are not hashed.
 VOLATILE = {
-    "common_inventreesetting",
     "django_q_ormq",
     "django_q_schedule",
     "django_q_task",
@@ -53,6 +55,16 @@ VOLATILE = {
     "django_site",
     "error_report_error",
     "users_apitoken",
+}
+# InvenTree's own bookkeeping, such as plugin lock times, has keys starting with an underscore.
+ROW_FILTERS = {"common_inventreesetting": r"WHERE key NOT LIKE '\_%'"}
+# These hold password hashes, import times or generated row IDs, so they differ in each import.
+PER_IMPORT = {
+    "auth_group_permissions",
+    "auth_user",
+    "auth_user_groups",
+    "django_migrations",
+    "users_userprofile",
 }
 # Credentials. The SQL user cannot read these.
 PRIVATE_PREFIXES = ("account_", "auth_user", "django_session", "mfa_", "oauth2_", "socialaccount_")
@@ -92,7 +104,7 @@ def write_json(path: Path, data: dict[str, Any]) -> None:
 
 
 def compose(*args: str, stdin: str | None = None) -> str:
-    keys = read_json(SECRETS)
+    keys = read_json(DATABASE_SECRETS)
     env = os.environ | {
         "INVENTREE_IMAGE": read_json(LOCK)["image"]["id"],
         "POSTGRES_IMAGE": POSTGRES,
@@ -161,7 +173,7 @@ def table_hashes(include_volatile: bool = False) -> dict[str, str]:
     selects = (
         f"SELECT '{name}', count(*), encode(sha256(convert_to(coalesce(string_agg("
         f"t::text, E'\\n' ORDER BY t::text COLLATE \"C\"), ''), 'UTF8')), 'hex') "
-        f'FROM public."{name}" t'
+        f'FROM public."{name}" t {ROW_FILTERS.get(name, "")}'
         for name in names
     )
     rows = psql("SET TIME ZONE 'UTC';\n" + "\nUNION ALL\n".join(selects)).splitlines()
@@ -175,7 +187,7 @@ def combined(hashes: dict[str, str]) -> str:
 
 def create_database() -> None:
     """An empty database, plus the SQL user. Roles live outside the dump."""
-    password = read_json(SECRETS)["sql_password"]
+    password = read_json(DATABASE_SECRETS)["sql_password"]
     psql(
         f"""
         DROP DATABASE IF EXISTS inventree WITH (FORCE);
@@ -199,6 +211,8 @@ def grant_sql_access() -> None:
         if name not in PRIVATE and not name.startswith(PRIVATE_PREFIXES)
     ]
     psql(f"GRANT SELECT ON {', '.join(allowed)} TO gauntlet_sql;")
+    # API responses show who created an order, so expected answers may need user names.
+    psql("GRANT SELECT (id, username, first_name, last_name) ON auth_user TO gauntlet_sql;")
 
 
 def import_dataset(replace: bool) -> None:
@@ -208,9 +222,9 @@ def import_dataset(replace: bool) -> None:
     SNAPSHOT.parent.mkdir(parents=True, exist_ok=True)
     keys = {name: secrets.token_urlsafe(36) for name in ("db_password", "sql_password")}
     keys["secret_key"] = secrets.token_urlsafe(48)
-    if SECRETS.exists():
+    if DATABASE_SECRETS.exists():
         compose("--profile", "import", "down", "--volumes")
-    write_json(SECRETS, keys)
+    write_json(DATABASE_SECRETS, keys)
 
     compose("up", "-d", "--wait", "db")
     create_database()
@@ -227,7 +241,7 @@ def import_dataset(replace: bool) -> None:
         stdin=(HERE / "create_reader.py").read_text(encoding="utf-8"),
     )
     token = next(line for line in output.splitlines() if line.startswith("TOKEN="))
-    write_json(SECRETS, keys | {"api_token": token.removeprefix("TOKEN=").strip()})
+    write_json(API_SECRETS, {"api_token": token.removeprefix("TOKEN=").strip()})
     settle()
     grant_sql_access()
     compose(
@@ -239,6 +253,7 @@ def import_dataset(replace: bool) -> None:
     lock = read_json(LOCK)
     lock |= {
         "api_version": API_VERSION,
+        "imported_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "time_zone": "UTC",
         "postgres_image": POSTGRES,
         "sources": {name: commit for name, (_, commit) in SOURCES.items()},
@@ -246,6 +261,9 @@ def import_dataset(replace: bool) -> None:
         "snapshot_sha256": sha256(SNAPSHOT),
         "migrations": int(psql("SELECT count(*) FROM django_migrations")),
         "content_sha256": combined(hashes),
+        "dataset_content_sha256": combined(
+            {name: value for name, value in hashes.items() if name not in PER_IMPORT}
+        ),
         "tables": hashes,
     }
     write_json(LOCK, lock)
@@ -302,7 +320,7 @@ def check_content() -> None:
 
 
 def client() -> httpx2.Client:
-    token = read_json(SECRETS)["api_token"]
+    token = read_json(API_SECRETS)["api_token"]
     return httpx2.Client(base_url=ORIGIN, headers={"Authorization": f"Token {token}"}, timeout=60)
 
 
@@ -376,8 +394,12 @@ def verify() -> None:
 
 def check_sql_user() -> list[str]:
     """Connects as the SQL user and tries what it must and must not be able to do."""
-    password = read_json(SECRETS)["sql_password"]
-    allowed = {"SELECT count(*) FROM part_part": True, "SELECT count(*) FROM stock_stockitem": True}
+    password = read_json(DATABASE_SECRETS)["sql_password"]
+    allowed = {
+        "SELECT count(*) FROM part_part": True,
+        "SELECT count(*) FROM stock_stockitem": True,
+        "SELECT username FROM auth_user": True,
+    }
     refused = {
         # Turning read-only mode off must not help, because the role has no write grants.
         "SET default_transaction_read_only = off; DELETE FROM part_partstar": False,
