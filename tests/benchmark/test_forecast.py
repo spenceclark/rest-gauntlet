@@ -17,7 +17,7 @@ from rest_gauntlet.runner import PriceTable
 
 MODELS = load_models(ROOT / "config/models.toml")
 PRICES = PriceTable.load(ROOT / "config/prices.toml")
-QWEN, HAIKU = "qwen4-35b", "haiku-5.5"
+QWEN, HAIKU, MISTRAL = "qwen4-35b", "haiku-5.5", "mistral-5-flash"
 NOW = datetime(2026, 1, 1, tzinfo=UTC)
 SIZE = Size(questions=40, attempts=3, concurrency=4)
 
@@ -89,6 +89,17 @@ def test_an_unrun_model_is_priced_on_the_measured_tokens() -> None:
     assert item.high == (50_000 * Decimal("0.125") + output + second) / 1_000_000 * 120
     assert (item.long_context_requests, item.requests) == (1, 2)
     assert "| 1 of 2 |" in render(found)
+
+
+def test_new_input_costs_the_regular_rate_where_there_is_no_cache_write_rate() -> None:
+    found = forecast(record("a", usage(1000), usage(3000), usage(9, output=None)), also=(MISTRAL,))
+    (item,) = found.projections
+    # Mistral: 0.105 in, 0.30 out, 0.0125 read.
+    second = 1000 * Decimal("0.0125") + 2000 * Decimal("0.105")
+    output = 200 * Decimal("0.30")
+    assert item.low == (1000 * Decimal("0.0125") + second + output) / 1_000_000 * 120
+    assert item.high == (1000 * Decimal("0.105") + second + output) / 1_000_000 * 120
+    assert item.requests == 2
 
 
 def test_a_model_that_ran_is_not_projected_and_an_unknown_one_is_refused() -> None:

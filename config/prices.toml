@@ -1,6 +1,6 @@
 # Standard rates in USD per million tokens. A snapshot, so check again at gate G2 when the
 # exact models are chosen. OpenRouter prices are for one pinned upstream, and preflight compares
-# them with OpenRouter's own list. Mistral is still to be chosen.
+# them with OpenRouter's own list.
 
 [[price]]
 route = "openai"
@@ -54,3 +54,12 @@ upstream = "alibaba"
 source = "https://openrouter.ai/api/v1/models/qwen/qwen4-35b-a3b/endpoints"
 checked = 2026-12-28
 rates = { input = 0.06, output = 0.36, cache_read = 0.003, cache_write_5m = 0.075 }
+
+[[price]]
+route = "openrouter"
+model_id = "mistralai/mistral-5-flash"
+upstream = "mistral/zdr"
+# OpenRouter lists these as 50% off, with no end date. Mistral's own prices are double.
+source = "https://openrouter.ai/api/v1/models/mistralai/mistral-5-flash/endpoints"
+checked = 2026-12-28
+rates = { input = 0.105, output = 0.30, cache_read = 0.0125 }

@@ -191,13 +191,15 @@ def _project(
     low = high = Decimal(0)
     long_context = requests = 0
     for record in finished:
-        usages = [usage for usage in record.usage if input_tokens(usage)]
+        usages = [
+            usage
+            for usage in record.usage
+            if input_tokens(usage) and usage.output_tokens is not None
+        ]
         requests += len(usages)
-        warm, cold = _cached(usages, model.route)
-        for usage in warm:
-            low += estimated_cost(usage, price) or Decimal(0)
-        for usage in cold:
-            high += estimated_cost(usage, price) or Decimal(0)
+        warm, cold = _cached(usages, model.route, price)
+        low += sum((_known_cost(usage, price) for usage in warm), Decimal(0))
+        high += sum((_known_cost(usage, price) for usage in cold), Decimal(0))
         if price.long_context:
             limit = price.long_context.above_input_tokens
             long_context += sum((input_tokens(usage) or 0) > limit for usage in usages)
@@ -215,15 +217,25 @@ def _project(
     )
 
 
+def _known_cost(usage: UsageRecord, price: Price) -> Decimal:
+    cost = estimated_cost(usage, price)
+    if cost is None:
+        raise ValueError(f"no rate or token count to price a request to {price.model_id}")
+    return cost
+
+
 def _cached(
-    usages: Sequence[UsageRecord], route: Route
+    usages: Sequence[UsageRecord], route: Route, price: Price
 ) -> tuple[list[UsageRecord], list[UsageRecord]]:
     """The same requests as a provider that caches the whole prompt each turn would count them.
 
     Each request reads what the one before it sent, and writes the rest. The first reads all of
     its input when warm and none when cold. The question is a small part of it, so warm is
-    slightly too cheap.
+    slightly too cheap. Without a rate for cache writes, new input is at the regular rate.
     """
+    write = _WRITE_FIELD[route]
+    if getattr(price.rates, write.removesuffix("_tokens")) is None:
+        write = "uncached_input_tokens"
 
     def split(usage: UsageRecord, read: int) -> UsageRecord:
         total = input_tokens(usage) or 0
@@ -236,7 +248,7 @@ def _cached(
             "provider_cost": None,
             "provider_cost_currency": None,
         }
-        counts[_WRITE_FIELD[route]] = max(total - read, 0)
+        counts[write] = max(total - read, 0)
         return usage.model_copy(update=counts)
 
     if not usages:
