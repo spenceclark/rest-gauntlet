@@ -22,6 +22,7 @@ from runner.helpers import LIMITS
 from scripted_agent import ScriptedAgent, answered, run_schedule
 
 from rest_gauntlet.contracts import (
+    STATUS_CLASSES,
     ApiGateway,
     CaseKey,
     GatewayFactory,
@@ -218,6 +219,11 @@ def leaves(error: Any) -> Iterator[Any]:
         yield error
     for item in inner:
         yield from leaves(item)
+
+
+async def test_the_status_classes_are_the_ones_the_server_has(gateway: ApiGateway) -> None:
+    listed = json.loads((await gateway.get("/api/generic/status/")).text)
+    assert sorted(listed) == sorted(STATUS_CLASSES)
 
 
 async def test_limit_is_optional_and_changes_the_shape(gateway: ApiGateway) -> None:

@@ -10,6 +10,7 @@ import pytest
 from runner.helpers import CASE, GOOD, KEYS, LIMITS, STOCK, FixedModel, scripted
 
 from rest_gauntlet.benchmark import run as run_module
+from rest_gauntlet.benchmark import setup
 from rest_gauntlet.benchmark.run import STOP_FILE, Plan, run_plan
 from rest_gauntlet.benchmark.setup import (
     ROOT,
@@ -115,7 +116,7 @@ class _Slow(StubStrategy):
         return Opened()
 
 
-async def test_resume_names_what_changed(tmp_path: Path) -> None:
+async def test_resume_names_what_changed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     await go(plan(), tmp_path)
     changed = MODELS[DEEPSEEK].model_copy(update={"settings": {"max_tokens": 1}})
     with pytest.raises(ValueError, match=f"these changed: model {DEEPSEEK}$"):
@@ -125,6 +126,11 @@ async def test_resume_names_what_changed(tmp_path: Path) -> None:
     reworded = [case.model_copy(update={"question": "Other?"}) for case in plan().cases]
     with pytest.raises(ValueError, match=r"these changed: cases$"):
         await go(plan(cases=reworded), tmp_path)
+    labels = tmp_path / "labels.yaml"
+    labels.write_text("relevant: []")
+    monkeypatch.setattr(setup, "LABELS", labels)
+    with pytest.raises(ValueError, match=r"these changed: operation labels$"):
+        await go(plan(), tmp_path)
 
 
 async def test_a_strategy_that_cannot_open_stops_before_any_run(tmp_path: Path) -> None:

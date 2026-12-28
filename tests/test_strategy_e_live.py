@@ -11,7 +11,6 @@ from live_paths import LivePaths, required_query
 from pydantic_ai import RunContext
 from pydantic_ai.models.test import TestModel
 from pydantic_ai.usage import RunUsage
-from runner.helpers import LIMITS
 from test_live import EMPTY, KEY, SPEC, WIDE, gateways
 
 from rest_gauntlet.contracts import StrategyContext
@@ -63,5 +62,5 @@ async def test_the_response_cap_leaves_a_readable_result(
         (toolset,) = bundle.toolsets
         tools = await toolset.get_tools(context)
         result = await toolset.call_tool(name, arguments, context, tools[name])
-    assert (result["status"], result["truncated"]) == (200, True)
-    assert len(result["body"]) == LIMITS.response_chars
+    assert "response_incomplete" in result
+    assert len(result.get("results") or result["items"]) > 5

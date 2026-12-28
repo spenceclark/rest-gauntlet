@@ -56,8 +56,23 @@ These are candidates for the fact register in Phase 7. Each still needs its seco
 
 ## Response cap and case design
 
-The shared cap of 24,000 characters cuts a long page in the middle, which leaves invalid JSON. These
-are the average numbers of default rows that fit:
+The gateway shortens a response over the shared cap of 24,000 characters. It drops whole items from the
+end of the longest list, so what is left is valid JSON. It then adds one key at the front:
+
+```json
+{"response_incomplete":"This response was too long, so it is incomplete: `results` has only the first 16 of the 100 items the API sent. ...","count":4853,"next":"...","results":[...]}
+```
+
+- The rest of the message says to make smaller requests, and that other fields ignore the missing
+  items. It is the same for every endpoint and strategy, and names no parameters.
+- Every other field is as the API sent it, including `count` and `next`.
+- A bare list goes under a key, `items`. A body that is not JSON keeps its start, under `text`. If not
+  even one item fits, only the message is sent.
+
+Before 28 December 2026, after the pilots, the cap cut the text at 24,000 characters, which left invalid
+JSON. The pilot results are from that version.
+
+These are the average numbers of default rows that fit:
 
 | List | Rows in total | Rows that fit in one response |
 |---|---:|---:|

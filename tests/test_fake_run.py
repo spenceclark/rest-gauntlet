@@ -96,4 +96,5 @@ async def test_timeout_is_a_budget_failure() -> None:
 async def test_long_responses_are_truncated_and_flagged() -> None:
     record = await run(STOCK, GOOD, response_chars=20)
     assert record.gateway_events[0].truncated
+    assert "response_incomplete" in (record.tool_calls[0].result or "")
     assert '"truncated":true' in (record.tool_calls[0].result or "").replace(" ", "")

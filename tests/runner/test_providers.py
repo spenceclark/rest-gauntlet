@@ -1,4 +1,5 @@
 import asyncio
+from collections.abc import AsyncIterator, Callable
 from decimal import Decimal
 from typing import Any
 
@@ -15,6 +16,7 @@ from rest_gauntlet.runner import (
     uncached_equivalent,
 )
 from rest_gauntlet.runner import recorder as recorder_module
+from rest_gauntlet.runner.pricing import worst_case
 from rest_gauntlet.stubs import StubStrategy, stub_gateway_factory, stub_spec
 
 from .helpers import (
@@ -331,19 +333,105 @@ async def test_exhausted_quota_is_not_retried() -> None:
     assert (record.outcome, len(provider.requests)) == (RunOutcome.INFRASTRUCTURE_ERROR, 1)
 
 
-async def test_lost_connection_is_an_outage_with_unknown_usage() -> None:
-    def drop() -> httpx2.Response:
-        raise httpx2.ReadError("reset")
+def lost(error: Exception) -> Callable[[], httpx2.Response]:
+    def reply() -> httpx2.Response:
+        raise error
 
+    return reply
+
+
+DROP = lost(httpx2.ReadError("[SSL: SSLV3_ALERT_BAD_RECORD_MAC] bad record mac"))
+
+
+async def test_a_second_lost_connection_is_an_outage_with_unknown_usage() -> None:
     ledger = SpendLedger(Decimal(1000))
-    provider = Provider(drop)
+    provider = Provider(DROP)
     record = await run_provider(LUNA, provider, ledger=ledger)
+    assert (record.outcome, len(provider.requests)) == (RunOutcome.INFRASTRUCTURE_ERROR, 2)
+    assert len(record.usage) == 2
+    for usage in record.usage:
+        assert (usage.error or "").startswith("ReadError: ")
+        assert usage.output_tokens is None
+    # Either may have been billed, so both reservations stand: at least all the output allowed.
+    assert ledger.total > 2 * Decimal("0.002")
+
+
+@pytest.mark.parametrize(("config", "answer"), ANSWERS)
+async def test_one_retry_after_a_lost_connection_keeps_its_possible_cost(
+    config: ModelConfig, answer: httpx2.Response
+) -> None:
+    clean, ledger = SpendLedger(Decimal(1000)), SpendLedger(Decimal(1000))
+    await run_provider(config, Provider(answer), ledger=clean)
+    provider = Provider(DROP, answer)
+    record = await run_provider(config, provider, ledger=ledger)
+    assert record.outcome is RunOutcome.COMPLETED
+    failed, good = record.usage
+    assert (failed.error or "").startswith("ReadError: ")
+    assert good.error is None
+    assert provider.bodies[0] == provider.bodies[1]
+    price = PRICES.find(config)
+    bound = worst_case(price, body_bytes=len(provider.requests[0].content), max_tokens=4000)
+    assert ledger.total == clean.total + bound
+
+
+async def test_a_reply_lost_part_way_is_retried() -> None:
+    class Broken(httpx2.AsyncByteStream):
+        async def __aiter__(self) -> AsyncIterator[bytes]:
+            yield b"{"
+            raise httpx2.RemoteProtocolError("closed early")
+
+    answer = anthropic_reply(ANTHROPIC_TEXT, usage=ANTHROPIC_READ)
+    record = await run_provider(
+        HAIKU, Provider(lambda: httpx2.Response(200, stream=Broken()), answer)
+    )
+    assert record.outcome is RunOutcome.COMPLETED
+    assert (record.usage[0].error or "").startswith("HTTP 200, response not read. RemoteProtocol")
+
+
+async def test_the_two_kinds_of_retry_are_separate_and_each_is_per_run() -> None:
+    tool, text = (
+        anthropic_reply(ANTHROPIC_TOOL, usage=ANTHROPIC_READ),
+        anthropic_reply(ANTHROPIC_TEXT, usage=ANTHROPIC_READ),
+    )
+    record = await run_provider(HAIKU, Provider(http_error(500), DROP, text))
+    assert record.outcome is RunOutcome.COMPLETED
+    record = await run_provider(HAIKU, Provider(DROP, http_error(500), text))
+    assert record.outcome is RunOutcome.COMPLETED
+    record = await run_provider(HAIKU, Provider(DROP, tool, DROP, text))
+    assert (record.outcome, len(record.usage)) == (RunOutcome.INFRASTRUCTURE_ERROR, 3)
+
+
+async def test_a_transport_retry_uses_the_model_request_limit() -> None:
+    tool, text = (
+        anthropic_reply(ANTHROPIC_TOOL, usage=ANTHROPIC_READ),
+        anthropic_reply(ANTHROPIC_TEXT, usage=ANTHROPIC_READ),
+    )
+    record = await run_provider(HAIKU, Provider(DROP, tool, text), model_requests=2)
+    assert record.exhausted_limit is LimitName.MODEL_REQUESTS
+    # Lost on the last request allowed: the network's fault, not the model's.
+    provider = Provider(DROP, text)
+    record = await run_provider(HAIKU, provider, model_requests=1)
     assert (record.outcome, len(provider.requests)) == (RunOutcome.INFRASTRUCTURE_ERROR, 1)
-    (usage,) = record.usage
-    assert usage.error
-    assert usage.output_tokens is None
-    # It may have been billed, so the reservation stands: at least all the output allowed.
-    assert ledger.total > Decimal("0.002")
+
+
+async def test_a_transport_retry_cannot_pass_the_spend_ceiling() -> None:
+    probe = SpendLedger(Decimal(1000))
+    await run_provider(HAIKU, Provider(DROP), ledger=probe)
+    ledger = SpendLedger(probe.total * Decimal("0.75"))
+    provider = Provider(DROP, anthropic_reply(ANTHROPIC_TEXT, usage=ANTHROPIC_READ))
+    record = await run_provider(HAIKU, provider, ledger=ledger)
+    assert (record.outcome, len(provider.requests)) == (RunOutcome.INFRASTRUCTURE_ERROR, 1)
+    assert "spend ceiling" in (record.error or "")
+    assert ledger.total == probe.total / 2
+
+
+@pytest.mark.parametrize(
+    "error", [httpx2.ReadTimeout("slow"), httpx2.LocalProtocolError("ours"), RuntimeError("bug")]
+)
+async def test_other_transport_failures_are_not_retried(error: Exception) -> None:
+    provider = Provider(lost(error))
+    record = await run_provider(HAIKU, provider)
+    assert (record.outcome, len(provider.requests)) == (RunOutcome.INFRASTRUCTURE_ERROR, 1)
 
 
 async def test_request_cut_off_by_the_time_limit_is_recorded() -> None:

@@ -2,5 +2,6 @@
 
 from .http import HttpGateway, http_gateway_factory
 from .scope import Scope
+from .shorten import NOTICE, shorten
 
-__all__ = ["HttpGateway", "Scope", "http_gateway_factory"]
+__all__ = ["NOTICE", "HttpGateway", "Scope", "http_gateway_factory", "shorten"]
