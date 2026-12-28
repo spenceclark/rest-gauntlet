@@ -1,0 +1,54 @@
+"""python -m rest_gauntlet.evaluation check|grade. See docs/cases.md."""
+
+import argparse
+import sys
+from collections import Counter
+from pathlib import Path
+
+from .cases import case_problems, load_cases
+from .keys import digest, key_problems, load_keys
+from .regrade import read_records, regrade, to_jsonl
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m rest_gauntlet.evaluation")
+    commands = parser.add_subparsers(dest="command", required=True)
+    check = commands.add_parser("check", help="check a complete case set and print its hash")
+    check.add_argument("--other-templates", type=Path, help="the other split's IDs, one per line")
+    again = commands.add_parser("grade", help="grade stored run records")
+    again.add_argument("records", type=Path, nargs="+", help="JSON Lines files of run records")
+    again.add_argument("--out", type=Path, required=True)
+    again.add_argument(
+        "--verify", action="store_true", help="compare with --out instead of writing it"
+    )
+    for command in (check, again):
+        command.add_argument("--cases", type=Path, required=True)
+        command.add_argument("--keys", type=Path, required=True)
+    args = parser.parse_args(argv)
+
+    cases, keys = load_cases(args.cases), load_keys(args.keys)
+    if args.command == "check":
+        lines = args.other_templates.read_text("utf-8").split("\n") if args.other_templates else []
+        templates = [line.strip() for line in lines if line.strip()]
+        problems = case_problems(cases, templates) + key_problems(cases, keys)
+        for problem in problems:
+            print(problem, file=sys.stderr)
+        if problems:
+            return 1
+        print(f"{len(cases)} cases, sha256 {digest(cases, keys)}")
+        return 0
+
+    grades = regrade(cases, keys, read_records(args.records))
+    text = to_jsonl(grades)
+    if args.verify:
+        same = args.out.read_text("utf-8") == text
+        print("scores reproduce" if same else "scores differ", file=sys.stderr)
+        return 0 if same else 1
+    args.out.write_text(text, encoding="utf-8", newline="\n")
+    for verdict, count in sorted(Counter(item.verdict for item in grades).items()):
+        print(f"{count:6}  {verdict}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

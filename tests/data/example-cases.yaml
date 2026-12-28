@@ -1,0 +1,35 @@
+# An example of the public case file, over the stub API. Not a benchmark case set.
+name: example
+cases:
+  - name: example-count
+    inputs:
+      id: example-count
+      split: dev
+      category: aggregation_units_and_inventory
+      template_id: example-stock-count
+      question: How many units of part W-1 are physically in stock?
+      answer_format: {shape: scalar, kind: integer}
+  - name: example-ranking
+    inputs:
+      id: example-ranking
+      split: dev
+      category: pagination_and_fan_out
+      template_id: example-stock-ranking
+      question: Which stock items hold the most units?
+      answer_format:
+        shape: list
+        ordered: true
+        fields:
+          - {name: stock_item_id, kind: integer}
+          - {name: quantity, kind: decimal}
+        note: >-
+          Give the top two, largest quantity first. Break ties by lower stock item ID.
+          Give quantities exactly, without rounding.
+  - name: example-ambiguous
+    inputs:
+      id: example-ambiguous
+      split: dev
+      category: cannot_be_answered
+      template_id: example-shared-name
+      question: What is the IPN of the part named Widget?
+      answer_format: {shape: scalar, kind: string}
