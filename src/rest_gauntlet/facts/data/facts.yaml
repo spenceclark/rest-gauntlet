@@ -972,8 +972,8 @@ facts:
       path: src/backend/InvenTree/part/models.py
       quote: "required = self.quantity * self.piece_count * build_quantity"
     verification: >-
-      For each bill of materials line, the newest open build order's quantity equals its quantity
-      times the number to make, plus the allowances.
+      On open build orders, all lines but one equal the bill of materials quantity times the number
+      to make, plus the allowances.
     affects:
       - schema: BomItem
         properties: [quantity]
@@ -1164,8 +1164,8 @@ facts:
       path: src/backend/InvenTree/common/api.py
       quote: "response['exchange_rates'][rate.currency] = rate.value"
     verification: >-
-      Prices in other currencies divided by their rate match the amounts that the server converted
-      to the base currency, and multiplied by it they do not.
+      Prices in other currencies divided by their rate are within 7% of the amounts that the server
+      converted to the base currency, and multiplied by it they are not.
     affects:
       - schema: CurrencyExchange
         properties: [exchange_rates]

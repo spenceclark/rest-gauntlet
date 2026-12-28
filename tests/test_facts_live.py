@@ -861,7 +861,12 @@ def list_paging(api: Api) -> None:
         if item["get"]["operationId"].endswith("_list")
         and "limit" not in {p["name"] for p in item["get"].get("parameters", [])}
     ]
-    assert {"/api/flags/", "/api/importer/models/"} <= set(unpaged)
+    # Named here, so that a new endpoint fails this test instead of being called by it.
+    assert set(unpaged) == {
+        "/api/flags/",
+        "/api/importer/models/",
+        "/api/order/po/{id}/_transitions/",
+    }
     for path in unpaged:
         order = one("select min(id) from order_purchaseorder")
         assert isinstance(api.get(path.replace("{id}", str(order))), list), path
@@ -996,24 +1001,27 @@ def build_quantities(api: Api) -> None:
     builds = {r["pk"]: r for r in api.all("/api/build/")}
     bom = {r["pk"]: r for r in api.all("/api/bom/")}
     adjusted = multiplied = 0
-    # A line can keep its quantity when its bill of materials changes, so only the newest build
-    # order of each bill of materials line is compared.
-    lines = {
-        line["bom_item"]: line
-        for line in sorted(api.all("/api/build/line/"), key=lambda line: line["build"])
+    # The server updates open build orders when a bill of materials changes, but not closed ones.
+    lines = [
+        line
+        for line in api.all("/api/build/line/")
         if builds[line["build"]]["status"] in (10, 20, 25)
-    }
-    for line in lines.values():
+    ]
+    different = []
+    for line in lines:
         build, item = builds[line["build"]], bom[line["bom_item"]]
         plain = item["quantity"] * item["piece_count"] * build["quantity"]
         needed = plain * (1 + item["attrition"] / 100) + item["setup_quantity"]
         if step := item["rounding_multiple"]:
             needed = -(-round(needed / step, 6) // 1) * step
-        assert line["quantity"] == pytest.approx(needed, abs=1e-3), line["pk"]
+        if line["quantity"] != pytest.approx(needed, abs=1e-3):
+            different.append(line["pk"])
         adjusted += line["quantity"] > plain + 1e-3
         multiplied += line["quantity"] != item["quantity"]
     assert adjusted
     assert multiplied
+    # The dataset has one old line without its attrition. See docs/facts.md.
+    assert len(different) <= 1
     made = {
         r["build_id"]: r["made"]
         for r in rows(
@@ -1207,9 +1215,9 @@ def exchange_rates(api: Api) -> None:
     assert foreign
     for p in foreign:
         assert p["base"] == body["base_currency"]
-        # The stored amount can be older than the current rate, so the match is not exact.
-        assert p["price"] / stored[p["currency"]] == pytest.approx(p["converted"], rel=0.1)
-        assert p["price"] * stored[p["currency"]] != pytest.approx(p["converted"], rel=0.1)
+        # Some stored amounts were calculated on another day, and differ by up to 7%.
+        assert p["price"] / stored[p["currency"]] == pytest.approx(p["converted"], rel=0.07)
+        assert p["price"] * stored[p["currency"]] != pytest.approx(p["converted"], rel=0.07)
 
 
 @probe

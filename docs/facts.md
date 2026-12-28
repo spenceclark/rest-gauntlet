@@ -40,6 +40,13 @@ fact has a behaviour test.
 One clause has only the source behind it: no location in the dataset has `exclude_from_stock` set,
 so the test cannot show that such stock is left out.
 
+Two behaviour tests allow for exceptions in the dataset:
+
+- `build-quantities`: one old line of an open build order lacks its attrition allowance. For orders
+  that are partly made, `completed` equals the finished stock on most but not all of them.
+- `exchange-rates`: some prices that the server converted differ from today's rate by up to 7%.
+  Nearly all of those were calculated on an earlier day.
+
 ## Endpoints that look like others
 
 The last section of the register was added when the API grew from 74 to 150 operations. An added
@@ -80,6 +87,7 @@ for a particular question. These candidates were dropped or narrowed:
 | Internal prices are per unit, not per pack | No part with internal prices has a pack size other than 1 |
 | `project_code` on stock items | No stock item in the dataset has one |
 | Build order dates, variants and exact status filters | They work as on other orders |
-| Audit log filters and record counts | The spec already describes them |
+| Audit log filters | The spec already describes them |
+| Record counts for one record, and note images | Nothing in the original 74 has a similar field |
 | Unknown status class names | The server answers with an error and records it in its database |
 | Response size cap and request limits | Part of the benchmark, not of InvenTree |
