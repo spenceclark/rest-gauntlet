@@ -12,7 +12,7 @@ type Tokens = Annotated[int, Field(ge=0)] | None
 class UsageRecord(Contract):
     """One model request, including failed ones. Unknown values stay None, never zero.
 
-    The four input counts do not overlap: a provider that reports cached tokens inside its
+    The five input counts do not overlap: a provider that reports cached tokens inside its
     input total must be mapped before this record is built. `reasoning_tokens` is a subset
     of `output_tokens`, so never add the two.
     """
@@ -27,6 +27,7 @@ class UsageRecord(Contract):
     uncached_input_tokens: Tokens = None
     cache_read_tokens: Tokens = None
     cache_write_5m_tokens: Tokens = None
+    cache_write_30m_tokens: Tokens = None
     cache_write_1h_tokens: Tokens = None
     output_tokens: Tokens = None
     reasoning_tokens: Tokens = None

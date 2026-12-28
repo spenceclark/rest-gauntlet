@@ -43,7 +43,7 @@ Each track adds its own package and does not edit another track's. Phase 4 does 
 
 **Usage**
 - Unknown values are `None`, never 0.
-- The four input counts do not overlap. `reasoning_tokens` is part of `output_tokens`.
+- The five input counts do not overlap. `reasoning_tokens` is part of `output_tokens`.
 
 **Run records**
 - Every ending produces a `RunRecord`, including failures.
