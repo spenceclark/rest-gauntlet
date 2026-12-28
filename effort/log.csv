@@ -23,3 +23,4 @@ date,phase,bucket,hands_on_minutes,agent_minutes,changed_lines,manual_correction
 2026-12-28,9,shared,0,20,90,0,"Idle connection fix, Mistral suggestion and forecast fix after stage 1. Agent minutes are approximate."
 2026-12-28,G1,shared,0,6,1,0,"Merge of 6C, 6D and 7. Agent minutes are approximate."
 2026-12-28,11,shared,0,12,85,0,Postman AI Readiness scores. Agent minutes are approximate.
+2026-12-28,G1,shared,0,6,1,0,"Merge of 9, 10 and 11 after pilot stage 1. Agent minutes are approximate."
