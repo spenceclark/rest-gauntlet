@@ -63,6 +63,7 @@ PER_IMPORT = {
     "auth_group_permissions",
     "auth_user",
     "auth_user_groups",
+    "common_inventreesetting",
     "django_migrations",
     "users_userprofile",
 }
