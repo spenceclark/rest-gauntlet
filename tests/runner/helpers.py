@@ -114,7 +114,7 @@ PRICES = PriceTable(
 )
 
 
-def anthropic_reply(content: dict[str, Any], usage: dict[str, Any]) -> httpx2.Response:
+def anthropic_reply(*content: dict[str, Any], usage: dict[str, Any]) -> httpx2.Response:
     return httpx2.Response(
         200,
         headers={"request-id": "req_1"},
@@ -123,15 +123,15 @@ def anthropic_reply(content: dict[str, Any], usage: dict[str, Any]) -> httpx2.Re
             "type": "message",
             "role": "assistant",
             "model": "claude-haiku-5-5",
-            "content": [content],
-            "stop_reason": "tool_use" if content["type"] == "tool_use" else "end_turn",
+            "content": list(content),
+            "stop_reason": "tool_use" if content[-1]["type"] == "tool_use" else "end_turn",
             "stop_sequence": None,
             "usage": usage,
         },
     )
 
 
-def openai_reply(item: dict[str, Any], usage: dict[str, Any]) -> httpx2.Response:
+def openai_reply(*items: dict[str, Any], usage: dict[str, Any]) -> httpx2.Response:
     return httpx2.Response(
         200,
         headers={"x-request-id": "req_1"},
@@ -143,7 +143,7 @@ def openai_reply(item: dict[str, Any], usage: dict[str, Any]) -> httpx2.Response
             "error": None,
             "incomplete_details": None,
             "model": "gpt-6-luna-2026-10-01",
-            "output": [item],
+            "output": list(items),
             "parallel_tool_calls": True,
             "tool_choice": "auto",
             "tools": [],
@@ -226,12 +226,22 @@ class Provider:
         return httpx2.MockTransport(handle)
 
 
-def scripted(turns: Sequence[str | ToolCallPart]) -> ModelFactory:
-    @asynccontextmanager
-    async def open_model(config: ModelConfig, recorder: RunRecorder) -> AsyncIterator[Model]:
-        yield scripted_model(turns)
+class FixedModel:
+    """A ModelFactory that always gives the same model."""
 
-    return open_model
+    def __init__(self, model: Model) -> None:
+        self._model = model
+
+    def check(self, config: ModelConfig) -> None:
+        pass
+
+    @asynccontextmanager
+    async def __call__(self, config: ModelConfig, recorder: RunRecorder) -> AsyncIterator[Model]:
+        yield self._model
+
+
+def scripted(turns: Sequence[str | ToolCallPart]) -> ModelFactory:
+    return FixedModel(scripted_model(turns))
 
 
 async def run_scripted(

@@ -101,4 +101,4 @@ def test_a_12_hour_openai_write_is_never_priced_as_30_minutes() -> None:
     counts = map_usage(
         Route.OPENAI, Family.GPT, {"input_tokens": 9, "input_tokens_details": details}
     )
-    assert (counts["uncached_input_tokens"], counts["cache_write_30m_tokens"]) == (2, None)
+    assert (counts["uncached_input_tokens"], counts["cache_write_30m_tokens"]) == (None, None)

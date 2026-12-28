@@ -112,9 +112,23 @@ def uncached_equivalent(usage: UsageRecord, price: Price) -> Decimal | None:
     return costs and costs[1]
 
 
+def cost_bound(usage: UsageRecord, price: Price) -> Decimal | None:
+    """An upper bound for spending when the provider left out how much input it cached."""
+    if usage.uncached_input_tokens is None or usage.output_tokens is None:
+        return None
+    counts = (usage.uncached_input_tokens, usage.cache_read_tokens)
+    writes = (getattr(usage, f"{name}_tokens") for name in _WRITES)
+    tokens = sum(count or 0 for count in (*counts, *writes))
+    return _at_dearest(price, tokens, usage.output_tokens)
+
+
 def worst_case(price: Price, *, body_bytes: int, max_tokens: int) -> Decimal:
     """An upper bound before sending: no more tokens than bytes, at the dearest input rate."""
     tokens = body_bytes + _HIDDEN_INPUT_TOKENS
-    rates = price.rates_for(tokens)
+    return _at_dearest(price, tokens, max_tokens)
+
+
+def _at_dearest(price: Price, input_tokens: int, output_tokens: int) -> Decimal:
+    rates = price.rates_for(input_tokens)
     dearest = max(rates.input, rates.cache_read, *(getattr(rates, n) or 0 for n in _WRITES))
-    return (tokens * dearest + max_tokens * rates.output) / _MILLION
+    return (input_tokens * dearest + output_tokens * rates.output) / _MILLION

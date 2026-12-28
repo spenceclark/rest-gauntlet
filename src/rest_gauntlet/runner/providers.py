@@ -75,6 +75,10 @@ class ModelFactory(Protocol):
         self, config: ModelConfig, recorder: RunRecorder
     ) -> AbstractAsyncContextManager[Model]: ...
 
+    def check(self, config: ModelConfig) -> None:
+        """Raises if this model could not run, without sending anything."""
+        ...
+
 
 def check_config(config: ModelConfig) -> int:
     """Raises ValueError for settings the benchmark cannot allow. Returns max_tokens."""
@@ -120,15 +124,23 @@ class ProviderModels:
     async def __aexit__(self, *_: object) -> None:
         await self._transport.aclose()
 
-    @asynccontextmanager
-    async def __call__(self, config: ModelConfig, recorder: RunRecorder) -> AsyncIterator[Model]:
-        max_tokens = check_config(config)
-        key = self._environ.get(config.route.api_key_env, "").strip()
-        if not key:
-            raise ValueError(f"{config.route.api_key_env} is not set in this environment")
+    def check(self, config: ModelConfig) -> None:
+        check_config(config)
+        self._key(config)
+
+    def _key(self, config: ModelConfig) -> str:
         for name in ("ANTHROPIC_CUSTOM_HEADERS", "OPENAI_CUSTOM_HEADERS"):
             if self._environ.get(name):
                 raise ValueError(f"{name} is set and would change requests. Unset it first")
+        key = self._environ.get(config.route.api_key_env, "").strip()
+        if not key:
+            raise ValueError(f"{config.route.api_key_env} is not set in this environment")
+        return key
+
+    @asynccontextmanager
+    async def __call__(self, config: ModelConfig, recorder: RunRecorder) -> AsyncIterator[Model]:
+        max_tokens = check_config(config)
+        key = self._key(config)
         transport = RecordingTransport(self._transport, recorder, max_tokens)
         async with httpx2.AsyncClient(transport=transport, timeout=REQUEST_SECONDS) as client:
             yield _model(config, key, client)

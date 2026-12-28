@@ -10,12 +10,13 @@ spending stays in the journal. Outages are only run again when asked, as replace
 
 import asyncio
 import sys
+from collections import Counter
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from decimal import Decimal
 from enum import StrEnum
 from pathlib import Path
-from typing import IO
+from typing import IO, Protocol
 
 from pydantic import Field
 
@@ -46,7 +47,11 @@ class StopReason(StrEnum):
     FINISHED = "finished"
     REQUESTED = "requested"
     SPEND_CEILING = "spend_ceiling"
-    OUTAGES = "outages"
+    PROVIDER_FAILURES = "provider_failures"
+
+
+class CheckedRunLoop(RunLoop, Protocol):
+    def preflight(self, model: ModelConfig) -> None: ...
 
 
 class RunStore:
@@ -101,7 +106,7 @@ class RunStore:
 
 async def execute(
     store: RunStore,
-    loop: RunLoop,
+    loop: CheckedRunLoop,
     *,
     cases: Mapping[str, Case],
     strategies: Mapping[StrategyId, Strategy],
@@ -110,24 +115,29 @@ async def execute(
     ledger: SpendLedger | None = None,
     stop: asyncio.Event | None = None,
     replace_outages: bool = False,
-    max_outages_in_a_row: int = 5,
+    max_failures_in_a_row: int = 5,
 ) -> StopReason:
     """Work through the schedule with a constant number of runs in progress.
 
     Setting `stop` lets runs in progress finish. With `replace_outages`, runs only the
     replacements for recorded outages, each linked to the record it replaces.
+
+    Stops when any one model's provider fails or rejects several runs in a row, since a bad key
+    or setting would otherwise use up that model's whole schedule.
     """
     work: Sequence[tuple[RunKey, str | None]]
     work = store.outages() if replace_outages else [(key, None) for key in store.pending()]
     for key, _ in work:
         if key.case_id not in cases or key.strategy not in strategies or key.model not in models:
             raise LookupError(f"nothing supplied to run {key}")
+    for name in sorted({key.model for key, _ in work}):
+        loop.preflight(models[name])
     queue = iter(work)
     reason = StopReason.FINISHED
-    outages = 0
+    streak: Counter[str] = Counter()
 
     async def worker() -> None:
-        nonlocal reason, outages
+        nonlocal reason
         while reason is StopReason.FINISHED:
             if stop and stop.is_set():
                 reason = StopReason.REQUESTED
@@ -145,17 +155,24 @@ async def execute(
             if record.key != key:
                 raise ValueError(f"asked for {key} but got a record for {record.key}")
             store.append(record.model_copy(update={"replaces": replaces}))
-            failed = record.outcome is RunOutcome.INFRASTRUCTURE_ERROR
-            outages = outages + 1 if failed else 0
+            streak[key.model] = streak[key.model] + 1 if _provider_failed(record) else 0
             if ledger and ledger.reached:
                 reason = StopReason.SPEND_CEILING
-            elif outages >= max_outages_in_a_row:
-                reason = StopReason.OUTAGES
+            elif streak[key.model] >= max_failures_in_a_row:
+                reason = StopReason.PROVIDER_FAILURES
 
     async with asyncio.TaskGroup() as group:
         for _ in range(concurrency):
             group.create_task(worker())
     return reason
+
+
+def _provider_failed(record: RunRecord) -> bool:
+    """An outage, or a run that ended because the provider refused its last request."""
+    refused = bool(record.usage) and record.usage[-1].error is not None
+    return record.outcome is RunOutcome.INFRASTRUCTURE_ERROR or (
+        record.outcome is RunOutcome.MODEL_ERROR and refused
+    )
 
 
 def _check_same(saved: Manifest, wanted: Manifest) -> None:

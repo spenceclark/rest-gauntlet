@@ -25,6 +25,7 @@ from .helpers import (
     CHAT_TOOL,
     DEEPSEEK,
     HAIKU,
+    KEYS,
     LIMITS,
     LUNA,
     OPENAI_TEXT,
@@ -86,8 +87,8 @@ def check_answered(record: RunRecord) -> None:
 
 async def test_anthropic_route() -> None:
     provider = Provider(
-        anthropic_reply(ANTHROPIC_TOOL, ANTHROPIC_WRITE),
-        anthropic_reply(ANTHROPIC_TEXT, ANTHROPIC_READ),
+        anthropic_reply(ANTHROPIC_TOOL, usage=ANTHROPIC_WRITE),
+        anthropic_reply(ANTHROPIC_TEXT, usage=ANTHROPIC_READ),
     )
     record = await run_provider(HAIKU, provider)
     check_answered(record)
@@ -115,7 +116,7 @@ async def test_anthropic_route() -> None:
 
 async def test_openai_route() -> None:
     provider = Provider(
-        openai_reply(OPENAI_TOOL, OPENAI_USAGE), openai_reply(OPENAI_TEXT, OPENAI_USAGE)
+        openai_reply(OPENAI_TOOL, usage=OPENAI_USAGE), openai_reply(OPENAI_TEXT, usage=OPENAI_USAGE)
     )
     record = await run_provider(LUNA, provider)
     check_answered(record)
@@ -183,14 +184,88 @@ async def test_byok_cost_includes_the_upstream_bill() -> None:
     assert record.usage[0].provider_cost == Decimal("0.0001123")
 
 
+async def test_reasoning_is_sent_back_on_the_next_turn() -> None:
+    """Reasoning models are rejected, or lose their place, if this goes missing."""
+    thinking = {"type": "thinking", "thinking": "hmm", "signature": "sig"}
+    provider = Provider(
+        anthropic_reply(thinking, ANTHROPIC_TOOL, usage=ANTHROPIC_READ),
+        anthropic_reply(ANTHROPIC_TEXT, usage=ANTHROPIC_READ),
+    )
+    check_answered(await run_provider(HAIKU, provider))
+    assert provider.bodies[1]["messages"][1]["content"][0] == thinking
+
+    reasoning = {"type": "reasoning", "id": "rs_1", "summary": [], "encrypted_content": "enc"}
+    provider = Provider(
+        openai_reply(reasoning, OPENAI_TOOL, usage=OPENAI_USAGE),
+        openai_reply(OPENAI_TEXT, usage=OPENAI_USAGE),
+    )
+    check_answered(await run_provider(LUNA, provider))
+    # Nothing is stored at OpenAI, so the encrypted text must be asked for and returned.
+    assert "reasoning.encrypted_content" in provider.bodies[0]["include"]
+    (sent,) = [i for i in provider.bodies[1]["input"] if i.get("type") == "reasoning"]
+    assert sent["encrypted_content"] == "enc"
+
+    details = [{"type": "reasoning.text", "text": "hmm", "format": "unknown", "index": 0}]
+    turn = CHAT_TOOL | {"reasoning": "hmm", "reasoning_details": details}
+    for config in (DEEPSEEK, QWEN):
+        provider = Provider(
+            openrouter_reply(turn, OPENROUTER_USAGE), openrouter_reply(CHAT_TEXT, OPENROUTER_USAGE)
+        )
+        check_answered(await run_provider(config, provider))
+        (assistant,) = [m for m in provider.bodies[1]["messages"] if m["role"] == "assistant"]
+        assert assistant["reasoning_details"][0]["text"] == "hmm"
+
+
+async def test_omitted_usage_fields_give_an_upper_bound_not_the_full_reservation() -> None:
+    usage = {
+        "input_tokens": 1000,
+        "input_tokens_details": {"cached_tokens": 400},
+        "output_tokens": 100,
+        "total_tokens": 1100,
+    }
+    ledger = SpendLedger(Decimal(1000))
+    provider = Provider(openai_reply(OPENAI_TEXT, usage=usage))
+    record = await run_provider(LUNA, provider, ledger=ledger)
+    assert record.outcome is RunOutcome.COMPLETED
+    assert record.usage[0].cache_write_30m_tokens is None
+    assert estimated_cost(record.usage[0], PRICES.find(LUNA)) is None
+    # (1000 x 0.125 + 100 x 0.50) / 1M
+    assert ledger.total == Decimal("0.000175")
+
+
+async def test_a_long_requested_wait_is_an_outage() -> None:
+    provider = Provider(http_error(429, **{"retry-after": "60"}))
+    record = await run_provider(HAIKU, provider)
+    assert (record.outcome, len(provider.requests)) == (RunOutcome.INFRASTRUCTURE_ERROR, 1)
+
+
+async def test_a_missing_price_is_caught_before_and_during_a_run() -> None:
+    config = QWEN.model_copy(update={"upstream": "other"})
+    provider = Provider(openrouter_reply(CHAT_TEXT, OPENROUTER_USAGE))
+    record = await run_provider(config, provider)
+    assert (record.outcome, provider.requests) == (RunOutcome.INFRASTRUCTURE_ERROR, [])
+    async with ProviderModels(transport=provider.transport, environ=KEYS) as models:
+        loop = BenchmarkRunLoop(
+            models=models,
+            gateways=stub_gateway_factory(LIMITS),
+            spec=stub_spec(),
+            limits=LIMITS,
+            prices=PRICES,
+            ledger=SpendLedger(Decimal(1)),
+        )
+        loop.preflight(QWEN)
+        with pytest.raises(LookupError, match="price"):
+            loop.preflight(config)
+
+
 def http_error(status: int, message: str = "busy", **headers: str) -> httpx2.Response:
     body = {"type": "error", "error": {"type": "api_error", "message": message}}
     return httpx2.Response(status, json=body, headers=headers)
 
 
 ANSWERS = [
-    (HAIKU, anthropic_reply(ANTHROPIC_TEXT, ANTHROPIC_READ)),
-    (LUNA, openai_reply(OPENAI_TEXT, OPENAI_USAGE)),
+    (HAIKU, anthropic_reply(ANTHROPIC_TEXT, usage=ANTHROPIC_READ)),
+    (LUNA, openai_reply(OPENAI_TEXT, usage=OPENAI_USAGE)),
     (QWEN, openrouter_reply(CHAT_TEXT, OPENROUTER_USAGE)),
 ]
 
@@ -216,8 +291,8 @@ async def test_one_retry_on_a_transient_error(
 
 async def test_the_retry_is_per_run_and_counts_as_a_model_request() -> None:
     tool, text = (
-        anthropic_reply(ANTHROPIC_TOOL, ANTHROPIC_READ),
-        anthropic_reply(ANTHROPIC_TEXT, ANTHROPIC_READ),
+        anthropic_reply(ANTHROPIC_TOOL, usage=ANTHROPIC_READ),
+        anthropic_reply(ANTHROPIC_TEXT, usage=ANTHROPIC_READ),
     )
     record = await run_provider(HAIKU, Provider(http_error(500), tool, http_error(500), text))
     assert record.outcome is RunOutcome.INFRASTRUCTURE_ERROR
@@ -288,7 +363,7 @@ async def test_request_cut_off_by_the_time_limit_is_recorded() -> None:
 
 
 async def test_spend_ceiling_stops_the_request_before_it_is_sent() -> None:
-    provider = Provider(anthropic_reply(ANTHROPIC_TEXT, ANTHROPIC_READ))
+    provider = Provider(anthropic_reply(ANTHROPIC_TEXT, usage=ANTHROPIC_READ))
     ledger = SpendLedger(Decimal("0.0001"))
     record = await run_provider(HAIKU, provider, ledger=ledger)
     assert record.outcome is RunOutcome.INFRASTRUCTURE_ERROR
@@ -303,7 +378,7 @@ async def test_ledger_settles_at_provider_cost_or_the_estimate() -> None:
     await run_provider(QWEN, Provider(openrouter_reply(CHAT_TEXT, OPENROUTER_USAGE)), ledger=ledger)
     assert ledger.total == Decimal("0.0000123")
     await run_provider(
-        HAIKU, Provider(anthropic_reply(ANTHROPIC_TEXT, ANTHROPIC_READ)), ledger=ledger
+        HAIKU, Provider(anthropic_reply(ANTHROPIC_TEXT, usage=ANTHROPIC_READ)), ledger=ledger
     )
     assert ledger.total == Decimal("0.0000473")
 
@@ -328,7 +403,7 @@ async def test_the_address_and_credentials_ignore_the_environment(
     for name in ("ANTHROPIC_BASE_URL", "OPENAI_BASE_URL"):
         monkeypatch.setenv(name, "https://elsewhere.test")
     monkeypatch.setenv("ANTHROPIC_AUTH_TOKEN", "other")
-    provider = Provider(anthropic_reply(ANTHROPIC_TEXT, ANTHROPIC_READ))
+    provider = Provider(anthropic_reply(ANTHROPIC_TEXT, usage=ANTHROPIC_READ))
     await run_provider(HAIKU, provider)
     (request,) = provider.requests
     assert request.url.host == "api.anthropic.com"

@@ -29,12 +29,14 @@ from rest_gauntlet.contracts import (
     UsageRecord,
 )
 
-from .pricing import Price, estimated_cost, worst_case
+from .pricing import Price, cost_bound, estimated_cost, worst_case
 from .spend import SpendCeilingReached, SpendLedger
 from .usage import map_usage
 
 _SECRET = re.compile(r"\b(?:sk-[\w*-]{4,}|Bearer\s+\S+)", re.IGNORECASE)
 _RETRY_SECONDS = 1.0
+# A provider that asks for a longer wait is an outage, not a slow model.
+_MAX_RETRY_SECONDS = 30.0
 _ERROR_CHARS = 500
 
 
@@ -90,6 +92,7 @@ class RunRecorder:
             or isinstance(error, ModelQuotaExceededError)
             or not (error.status_code == 429 or error.status_code >= 500)
             or error.provider_retry_hint is False
+            or (error.retry_after or 0) > _MAX_RETRY_SECONDS
             or self._retries >= self._limits.provider_retries
         ):
             return False
@@ -178,7 +181,7 @@ class RecordingTransport(httpx2.AsyncBaseTransport):
 
     def _reserve(self, body_bytes: int) -> Callable[[Decimal | None, str], None]:
         recorder = self._recorder
-        if recorder.ledger is None or recorder.price is None:
+        if recorder.ledger is None or recorder.price is None:  # Only ever both or neither.
             return lambda amount, basis: None
         bound = worst_case(recorder.price, body_bytes=body_bytes, max_tokens=self._max_tokens)
         try:
@@ -220,8 +223,12 @@ class RecordingTransport(httpx2.AsyncBaseTransport):
         elif response.is_error and not usage:
             settle(Decimal(0), "rejected")
         else:
-            estimate = estimated_cost(record, recorder.price) if recorder.price else None
-            settle(estimate, "estimated")
+            price = recorder.price
+            estimate = estimated_cost(record, price) if price else None
+            if price and estimate is None:
+                settle(cost_bound(record, price), "upper_bound")
+            else:
+                settle(estimate, "estimated")
 
 
 def _json_object(content: bytes, **options: Any) -> dict[str, Any]:

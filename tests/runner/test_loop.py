@@ -15,14 +15,12 @@ from pydantic_ai.messages import (
     ToolCallPart,
     UserPromptPart,
 )
-from pydantic_ai.models import Model
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from rest_gauntlet.contracts import (
     Answered,
     BudgetExceeded,
     LimitName,
-    ModelConfig,
     RunLoop,
     RunOutcome,
     StrategyBundle,
@@ -31,10 +29,9 @@ from rest_gauntlet.contracts import (
 )
 from rest_gauntlet.runner import BenchmarkRunLoop
 from rest_gauntlet.runner import loop as loop_module
-from rest_gauntlet.runner.recorder import RunRecorder
 from rest_gauntlet.stubs import STUB_MODEL, StubStrategy, stub_gateway_factory, stub_spec
 
-from .helpers import CASE, GOOD, LIMITS, STOCK, run_scripted, scripted
+from .helpers import CASE, GOOD, LIMITS, STOCK, FixedModel, run_scripted, scripted
 
 
 class ToolStrategy:
@@ -92,12 +89,11 @@ async def test_the_repair_message_has_only_the_validation_error() -> None:
         prompts[:] = [str(p.content) for p in parts if isinstance(p, UserPromptPart)]
         return ModelResponse(parts=[TextPart(GOOD if len(prompts) > 1 else '{"status": "x"}')])
 
-    @asynccontextmanager
-    async def model(config: ModelConfig, recorder: RunRecorder) -> AsyncIterator[Model]:
-        yield FunctionModel(reply)
-
     loop = BenchmarkRunLoop(
-        models=model, gateways=stub_gateway_factory(LIMITS), spec=stub_spec(), limits=LIMITS
+        models=FixedModel(FunctionModel(reply)),
+        gateways=stub_gateway_factory(LIMITS),
+        spec=stub_spec(),
+        limits=LIMITS,
     )
     await loop.run(case=CASE, strategy=StubStrategy(), model=STUB_MODEL, attempt=1)
     assert prompts == [
@@ -134,13 +130,12 @@ async def test_a_batch_over_the_limit_runs_none_of_its_calls() -> None:
     def reply(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         return ModelResponse(parts=[ToolCallPart("api_get", STOCK.args) for _ in range(3)])
 
-    @asynccontextmanager
-    async def model(config: ModelConfig, recorder: RunRecorder) -> AsyncIterator[Model]:
-        yield FunctionModel(reply)
-
     limits = LIMITS.model_copy(update={"tool_calls": 5})
     loop = BenchmarkRunLoop(
-        models=model, gateways=stub_gateway_factory(limits), spec=stub_spec(), limits=limits
+        models=FixedModel(FunctionModel(reply)),
+        gateways=stub_gateway_factory(limits),
+        spec=stub_spec(),
+        limits=limits,
     )
     record = await loop.run(case=CASE, strategy=StubStrategy(), model=STUB_MODEL, attempt=1)
     assert record.exhausted_limit is LimitName.TOOL_CALLS

@@ -106,6 +106,12 @@ class BenchmarkRunLoop:
             include_model_request_parameters=False,
         )
 
+    def preflight(self, model: ModelConfig) -> None:
+        """Raises if the model has bad settings, no key or no price. Sends nothing."""
+        self._models.check(model)
+        if self._prices:
+            self._prices.find(model)
+
     async def run(
         self, *, case: Case, strategy: Strategy, model: ModelConfig, attempt: int
     ) -> RunRecord:
@@ -114,7 +120,6 @@ class BenchmarkRunLoop:
             run=uuid4().hex,
             model=model,
             limits=self._limits,
-            price=self._prices.find(model) if self._prices else None,
             ledger=self._ledger,
         )
         run = _Run()
@@ -157,6 +162,8 @@ class BenchmarkRunLoop:
     async def _attempt(
         self, run: _Run, recorder: RunRecorder, key: RunKey, case: Case, strategy: Strategy
     ) -> None:
+        if self._prices:
+            recorder.price = self._prices.find(recorder.model)
         now = asyncio.get_running_loop().time
         async with asyncio.timeout(SETUP_SECONDS) as clock, self._gateways(key) as gateway:
             run.gateway = gateway

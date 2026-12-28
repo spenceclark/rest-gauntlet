@@ -15,6 +15,7 @@ from rest_gauntlet.contracts import (
     RunRecord,
     Strategy,
     StrategyId,
+    UsageRecord,
 )
 from rest_gauntlet.runner import (
     Manifest,
@@ -79,7 +80,11 @@ class FakeLoop:
         self.active = self.peak = 0
         self._outcomes = outcomes or {}
         self._hang_at = hang_at
+        self.checked: list[str] = []
         self.hanging = asyncio.Event()
+
+    def preflight(self, model: ModelConfig) -> None:
+        self.checked.append(model.key)
 
     async def run(
         self, *, case: Case, strategy: Strategy, model: ModelConfig, attempt: int
@@ -152,8 +157,8 @@ async def test_concurrency_is_constant_and_capped(tmp_path: Path) -> None:
 async def test_outages_stop_the_schedule_and_are_replaced_only_on_request(tmp_path: Path) -> None:
     down = RunOutcome.INFRASTRUCTURE_ERROR
     with RunStore.open(tmp_path, manifest()) as store:
-        reason = await go(store, FakeLoop({1: down, 3: down, 4: down}), max_outages_in_a_row=2)
-        assert (reason, len(store.records)) == (StopReason.OUTAGES, 4)
+        reason = await go(store, FakeLoop({1: down, 3: down, 4: down}), max_failures_in_a_row=2)
+        assert (reason, len(store.records)) == (StopReason.PROVIDER_FAILURES, 4)
         lost = [store.records[i] for i in (0, 2, 3)]
         await go(store, FakeLoop())
         assert len(store.records) == len(SMALL)
@@ -164,6 +169,42 @@ async def test_outages_stop_the_schedule_and_are_replaced_only_on_request(tmp_pa
             (str(r.key), r.record_id) for r in lost
         )
         assert store.outages() == []
+
+
+async def test_one_failing_model_stops_the_schedule_despite_healthy_ones(tmp_path: Path) -> None:
+    schedule = build_schedule(
+        case_ids=["x"], strategies=[StrategyId.A], models=["bad", "good"], attempts=9, seed=1
+    )
+
+    class HalfDown(FakeLoop):
+        async def run(
+            self, *, case: Case, strategy: Strategy, model: ModelConfig, attempt: int
+        ) -> RunRecord:
+            record = await super().run(case=case, strategy=strategy, model=model, attempt=attempt)
+            if model.key == "good":
+                return record
+            # A rejected request, such as a setting the provider does not accept.
+            refused = UsageRecord(
+                route="x", model_id="x", started_at=NOW, finished_at=NOW, error="HTTP 400"
+            )
+            return record.model_copy(
+                update={"outcome": RunOutcome.MODEL_ERROR, "usage": (refused,)}
+            )
+
+    loop = HalfDown()
+    models = {name: STUB_MODEL.model_copy(update={"key": name}) for name in ("bad", "good")}
+    with RunStore.open(tmp_path, Manifest(seed=1, inputs={}, schedule=schedule)) as store:
+        reason = await execute(
+            store,
+            loop,
+            cases=CASES,
+            strategies={StrategyId.A: StubStrategy()},
+            models=models,
+            concurrency=1,
+        )
+        assert reason is StopReason.PROVIDER_FAILURES
+        assert sum(r.key.model == "bad" for r in store.records) == 5
+    assert loop.checked == ["bad", "good"]
 
 
 async def test_stop_request_lets_the_current_run_finish(tmp_path: Path) -> None:

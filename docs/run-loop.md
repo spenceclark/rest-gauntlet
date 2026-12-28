@@ -10,7 +10,7 @@ through a schedule of them.
 | Time limit | Starts just before the first model request. Opening a strategy is outside it, with its own 60 s limit. |
 | Model requests | Every attempt counts, including the retry and the format repair. |
 | Tool calls | Every call the model issues counts, including failed calls and unknown tools. A batch that passes the limit ends the run before any of it runs. |
-| Provider retry | One per run, only for a 429 or 5xx. Exhausted quota is not retried. |
+| Provider retry | One per run, only for a 429 or 5xx. Exhausted quota, or a requested wait over 30 s, is not retried. |
 | Format repair | One per run. An empty reply counts as a format error. |
 | Outages | 429, 5xx, lost connections, bad keys and harness faults are `infrastructure_error`. A request the provider rejects as invalid, such as one over the context limit, is `model_error`. |
 
@@ -47,13 +47,16 @@ One directory per schedule:
 
 A run is done once its record is written, so a wrong answer is never run again. If the process
 dies, runs in progress have no record and run again, but their cost stays in `spend.jsonl`.
-Outages run again only with `replace_outages=True`, and the new record names the one it replaces.
+Before the first run, `execute` checks every model's settings, key and price. It stops when one
+model's provider fails or rejects five runs in a row. Outages run again only with `replace_outages=True`, and the new record has
+the same key and names the one it replaces, so grade the latest.
 
 ## Spend ceiling
 
 Before each request, its worst possible cost is reserved: one token per byte of input at the
 dearest input rate, plus `max_tokens` of output. A request that could pass the ceiling is not sent,
-and the schedule stops. Requests with an unknown cost keep their reservation. The schedule can
+and the schedule stops. If the provider leaves out a token count, the
+measured tokens are charged at the dearest rate. With no usage at all, the reservation stands. The schedule can
 therefore stop a little early, but not late. The interrupted runs are recorded as outages.
 
 ## Not yet checked against live providers
