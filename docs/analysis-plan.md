@@ -26,12 +26,13 @@ strategy. The API has 150 operations: the 74 from the pilots and 76 distractors.
 | Time | Seconds from start to final answer, retries included | Ratio for a typical question | Confirmatory |
 | API load | Requests sent to InvenTree | Ratio of totals | Main table, but exploratory |
 
-**Ratio for a typical question.** For each question and model, divide one strategy's total over its attempts
-by B's. Then take the geometric mean over questions and models. A ratio of 0.80 means 20% cheaper or faster.
+**Ratio for a typical question.** For each question and model, divide one strategy's mean over its scored
+attempts by B's. Then take the geometric mean over questions and models. A ratio of 0.80 means 20% cheaper or faster.
 
 It treats every question alike, so it does not say what the whole run cost. **Total spend, median and p95
 time are always shown beside it.** They can disagree. In the pilots C was 7% cheaper than B on a typical
-question, but 14% dearer in total, because one question made Haiku read very long lists. If the two point in
+question, but 14% dearer by total spend, averaged over
+models, because one question made Haiku read very long lists. If the two point in
 different directions, the headline must give both.
 
 API load stays exploratory to keep the number of tests down. F's higher load was already plain in the pilots.
@@ -69,6 +70,10 @@ settle much.
 
 Each interval for a difference is at 99%. With five comparisons, that keeps the chance of any false difference
 to about 5% **within each outcome**. Over all 15 tests it could reach about 15%, and the report says so.
+
+"Tie" and "no meaningful loss" use 95% intervals, without adjustment. If every strategy were truly just past
+the margin, the chance of wrongly clearing at least one of the five would be up to about 12%. The report says that too.
+
 Exploratory intervals are at 95% without adjustment. Some will leave out "no difference" by chance, so
 they may suggest something to test, not support a headline.
 
@@ -110,7 +115,8 @@ If the first two both hold, the wording is "cheaper, with a small loss of accura
   repeated with them counted as failures.
 - **A model that cannot run a strategy**, such as one that refuses 150 tools, is reported as unsupported. It is
   left out of that comparison on both sides, and the result names the models it covers.
-- **An unknown cost** is left out and marked ≥, never counted as zero.
+- **An unknown cost** is never counted as zero. A run with one is left out of the cost ratio, and marks total
+  spend with ≥.
 - **A faulty question or answer key** is corrected and regraded, or dropped, for every strategy at once. The
   decision is made without looking at results by strategy, and results are given with and without it.
 
@@ -127,18 +133,25 @@ notifications). The report matches each request's path to an operation, then giv
 
 | Measure | What it shows |
 |---|---|
-| Runs that sent at least one request to a distractor, for lookalikes and unrelated separately | The main measure of picking the wrong endpoint |
-| Share of all requests that went to a distractor | How much load it adds |
+| Runs that tried at least one distractor, for lookalikes and unrelated separately | The main measure of picking the wrong endpoint |
+| Share of all requests that were for a distractor | How much effort goes to them |
 | Runs that opened a distractor's definition, in B, C and D | Being drawn to it before calling it |
 | Requests to a path that is in no operation | Invented endpoints |
-| Pass rate, cost and time of runs with and without a distractor request | Whether it goes with failure. This does not show cause, because hard questions may prompt both |
+| Pass rate, cost and time of runs that did and did not try a distractor | Whether it goes with failure. This does not show cause, because hard questions may prompt both |
 
+- **A try counts whether the gateway sent it or refused it.** Today it would refuse every distractor, because all
+  76 are outside the four allowed path prefixes. It should allow the 150 operations instead. A refusal names the
+  valid prefixes, which would tell the model where to look and spoil the test.
+- **Opening the gateway can change answer keys.** A question that cannot be answered because, say, build orders are
+  out of reach may become answerable. Each such question must be checked again against the 150 operations.
 - A call to a distractor is not always a mistake. It may be a sensible check, so the report says "distractor
   request", not "error".
 - **Choosing wrongly among the 74 is not measured.** It would need a list of acceptable operations for each question,
   and a reference route is only one correct way.
 - In A and E every definition is in view from the start, and in F a script may read many at once. So only their
   requests can be compared, not what they looked at.
+- The pilots give only a hint. Refused requests there were nearly all for build orders, in the question that asks
+  about one.
 
 **No new record fields are needed.** Records already hold each request's method and path, each tool call with its
 arguments, and each failed model request with its error. Labelling a retry as rate limit, server error or
@@ -166,8 +179,10 @@ cannot say by how much.
 So a tie on accuracy is uncertain. If two strategies were truly equal, a 5-point margin would show a tie
 somewhere between 17% and 93% of the time, and "no meaningful loss" between 59% and 97%. The low figures
 assume that extra attempts add nothing, and the high ones that they remove as much noise as possible.
+They assume a normal distribution and a 95% interval of ±4.5 points, or ±2.6 with the noise removed.
 
-`uv run python scripts/check_plan_precision.py ~/.rest-gauntlet/runs` reproduces the ranges, and also tests the intervals.
+`uv run python scripts/check_plan_precision.py ~/.rest-gauntlet/runs` reproduces the ranges and
+those chances, and also tests the intervals.
 For the measures chosen here, the 99% intervals contained the right value in 97% to 100% of simulated
 studies. So a few may be slightly too narrow.
 
@@ -202,6 +217,7 @@ None of these are built. They wait for approval.
 | Report | A first section with the 15 confirmatory results, their labels and the wording rule |
 | Report | Intervals averaged over models, for ratios as well as differences, at 99% and 95% |
 | Report | Total spend, median and p95 beside each ratio, and the fixed checks above |
+| Gateway | Allow exactly the 150 operations, not four path prefixes |
 | Report | Distractor tables, and retries by kind |
 | Report | A clear "exploratory" label on every existing comparison table |
 | New file | The label of each of the 150 operations, with its hash in the freeze |
@@ -215,6 +231,14 @@ None of these are built. They wait for approval.
 | Smallest cost or time gap that matters | 20% | 10% would call more gaps meaningful, but ties would be rare |
 | Reference strategy | B, search | A, the whole spec, if the article's baseline is "just give it the spec". That changes all five comparisons |
 | What the headline describes | The average of five models | Each model separately, which gives 75 comparisons for each outcome and much weaker evidence |
+
+These are defaults I chose. They stand unless Spencer objects:
+
+- API load is exploratory. Making it a fourth confirmatory outcome would add five tests.
+- C against D, skill against annotations, is exploratory. It is the spec's matched pair and the lookalike endpoints
+  may suit it, so it is the first one to add. A sixth comparison would raise the chance of a false
+  difference within each outcome from 5% to 6%.
+- Differences use 99% intervals, and an outage is replaced at most three times.
 
 ## Changes after approval
 

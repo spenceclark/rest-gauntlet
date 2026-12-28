@@ -16,6 +16,7 @@ from concurrent.futures import ProcessPoolExecutor
 from itertools import product
 from math import exp, log
 from pathlib import Path
+from statistics import NormalDist
 
 from rest_gauntlet.analysis.data import ModelTable
 from rest_gauntlet.contracts import GatewayOutcome
@@ -27,6 +28,8 @@ PILOTS = ("pilot-stage-1", "pilot-stage-2", "pilot-hard")
 REFERENCE, OTHERS = "B", "ACDEF"
 OUTCOMES = ("accuracy", "cost", "time", "requests")
 QUESTIONS, STUDIES, RESAMPLES = 40, 400, 1_000
+MARGIN, HALF_WIDTH = 5, 4.5
+"""Points of accuracy. The half width is that of the 95% ranges for A and E."""
 
 type Pair = tuple[float, float]
 type Question = tuple[Pair, ...]
@@ -105,6 +108,14 @@ def check(
     return outcome, other, statistic, values, [100 * hit / STUDIES for hit in hits]
 
 
+def print_chances() -> None:
+    """If two strategies were truly equal, how often a study would say so."""
+    for attempts, label in ((1, "attempts add nothing"), (3, "attempts remove all they can")):
+        error = HALF_WIDTH / attempts**0.5 / NormalDist().inv_cdf(0.975)
+        clear = NormalDist().cdf((MARGIN - HALF_WIDTH / attempts**0.5) / error)
+        print(f"{label}: tie {2 * clear - 1:.0%}, no meaningful loss {clear:.0%}")
+
+
 def main() -> None:
     values = load(Path(sys.argv[1]).expanduser())
     models = sorted({key[1] for key in values})
@@ -133,6 +144,7 @@ def main() -> None:
                 f"| {low99} to {high99} | {low95} to {high95} "
                 f"| {coverage[0]:.1f}% / {coverage[1]:.1f}% |"
             )
+    print_chances()
 
 
 if __name__ == "__main__":
