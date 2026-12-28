@@ -225,6 +225,23 @@ async def test_pydantic_evals_gives_the_same_scores(tmp_path: Path) -> None:
         assert row.labels["verdict"].value == grades[row.name].verdict
 
 
+@pytest.mark.parametrize(("value", "passed"), [("10.01", True), ("10.02", False)])
+async def test_a_saved_dataset_keeps_the_tolerance(
+    tmp_path: Path, value: str, passed: bool
+) -> None:
+    case, key = answerable("10.00", DECIMAL, tolerance="0.01")
+    path = tmp_path / "graded.yaml"
+    build_dataset("example", [case], [key]).to_file(path, custom_evaluator_types=[MatchesKey])
+    dataset = Dataset[Case, Output, None].from_file(path, custom_evaluator_types=[MatchesKey])
+
+    async def replay(case: Case) -> Output:
+        return record(case.id, Answered(value=value), "r")
+
+    (row,) = (await dataset.evaluate(replay, progress=False)).cases
+    assert not row.evaluator_failures
+    assert row.assertions["passed"].value is passed
+
+
 def test_command_line(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     files = ["--cases", str(CASES_PATH), "--keys", str(KEYS_PATH)]
     records, out = tmp_path / "records.jsonl", tmp_path / "grades.jsonl"
