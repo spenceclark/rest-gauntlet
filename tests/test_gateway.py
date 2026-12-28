@@ -33,6 +33,7 @@ from rest_gauntlet.contracts import (
     StrategyId,
     TargetRequestFailed,
 )
+from rest_gauntlet.contracts.gateway import QueryScalar
 from rest_gauntlet.gateway import NOTICE, HttpGateway, Scope, http_gateway_factory
 from rest_gauntlet.stubs import (
     STUB_MODEL,
@@ -253,6 +254,25 @@ async def test_other_methods_are_denied(open_gateway: GatewayFactory, method: st
     assert sent.outcome is GatewayOutcome.RESPONSE
 
 
+@pytest.mark.parametrize("value", [True, False, "", "csv", ["true", "false"]])
+@pytest.mark.parametrize("open_gateway", [factory(), stub_gateway_factory(LIMITS)])
+async def test_exports_are_denied(open_gateway: GatewayFactory, value: QueryScalar) -> None:
+    async with open_gateway(KEY) as gateway:
+        with pytest.raises(RequestDenied, match="export is not allowed"):
+            await gateway.get("/api/part/", {"limit": 1, "export": value})
+        await gateway.get("/api/part/", {"limit": 1, "search": "export"})
+    assert outcomes(gateway) == [GatewayOutcome.DENIED, GatewayOutcome.RESPONSE]
+
+
+async def test_a_denied_export_is_never_sent_and_is_logged_with_its_query() -> None:
+    gate = Gate()
+    async with opened(gate) as gateway:
+        with pytest.raises(RequestDenied):
+            await gateway.get("/api/part/", {"export": True})
+    assert gate.entered == 0
+    assert gateway.events[0].query == "export=true"
+
+
 @pytest.mark.parametrize(
     "origin", ["ftp://host", "host:8000", "http://host/api", "http://a:b@host", "http://", ""]
 )
@@ -297,6 +317,8 @@ async def test_redirects_inside_the_scope_are_followed_and_counted(location: str
         "/api/user/",
         "/api/part/../user/",
         "/api/part/%2e%2e/user/",
+        "/api/part/1/?export=true",
+        "/api/part/1/?%65xport=true",
         "http://[bad/",
     ],
 )

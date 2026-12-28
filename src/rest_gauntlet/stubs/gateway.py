@@ -52,6 +52,8 @@ class StubGateway:
             not path.startswith(ALLOWED_PREFIXES) or any(c in path for c in "?#\\%") or ".." in path
         ):
             reason = f"path not allowed: {path}"
+        elif "export" in (query or {}):
+            reason = "the query parameter export is not allowed"
         if reason is not None:
             self._events.append(
                 GatewayEvent(

@@ -104,7 +104,7 @@ class HttpGateway:
                 for name, value in (query or {}).items()
             }
         )
-        if reason := self._scope.refusal(method, path):
+        if reason := self._scope.refusal(method, path) or self._scope.query_refusal(params):
             self._deny(method, path, str(params), reason)
         url = self._scope.origin.copy_with(path=path, params=params)
         for _ in range(MAX_REDIRECTS + 1):

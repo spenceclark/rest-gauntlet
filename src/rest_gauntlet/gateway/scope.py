@@ -9,6 +9,9 @@ from rest_gauntlet.contracts import ALLOWED_PREFIXES
 # Percent-encoding is refused, so what is checked here is what the server sees.
 _PATH = re.compile(r"/(?:[A-Za-z0-9_.~-]+/)*[A-Za-z0-9_.~-]*")
 
+# On a list endpoint this makes InvenTree create a DataOutput row and queue a job, even for a GET.
+EXPORT = "export"
+
 
 class Scope:
     """One origin, GET only, under the four allowed prefixes."""
@@ -35,6 +38,10 @@ class Scope:
             return "the path contains characters or segments that are not allowed"
         return None
 
+    def query_refusal(self, params: httpx2.QueryParams) -> str | None:
+        """Like `refusal`, for the query. Any value counts, even `false`."""
+        return f"the query parameter {EXPORT} is not allowed" if EXPORT in params else None
+
     def allows_redirect(self, target: httpx2.URL) -> bool:
         here = (self.origin.scheme, self.origin.host, self.origin.port)
         path = target.raw_path.decode("ascii").partition("?")[0]
@@ -42,4 +49,5 @@ class Scope:
             (target.scheme, target.host, target.port) == here
             and not target.userinfo
             and self.refusal("GET", path) is None
+            and self.query_refusal(target.params) is None
         )
