@@ -188,7 +188,7 @@ facts:
           of the internal part.
       - schema: PurchaseOrderLineItem
         properties: [purchase_price]
-        note: The price of one supplier pack, not of one unit of the internal part.
+        note: This is the price of one supplier pack, not of one unit of the internal part.
       - schema: SupplierPart
         properties: [pack_quantity_native]
         note: Units of the internal part in one supplier pack.
@@ -275,8 +275,8 @@ facts:
       - schema: StockItem
         properties: [status]
         note: >-
-          Only OK, Attention needed, Damaged and Returned count as in stock. Destroyed, Rejected,
-          Lost and Quarantined do not.
+          Stock with status OK, Attention needed, Damaged or Returned counts as in stock. Stock that
+          is Destroyed, Rejected, Lost or Quarantined does not.
 
   - id: part-stock-totals
     statement: >-
@@ -514,8 +514,8 @@ facts:
       - schema: PurchaseOrder
         properties: [status]
         note: &built_in >-
-          The built-in code. If the record has a custom status, this is the code it is based on, and
-          `status_custom_key` has the custom code.
+          This field is always a built-in code. If the record has a custom status, this is the code
+          that the custom one is based on, and `status_custom_key` has the custom code.
       - schema: SalesOrder
         properties: [status]
         note: *built_in
@@ -645,11 +645,11 @@ facts:
       - operations: [order_po_list, order_so_list, order_ro_list, order_transfer_order_list]
         parameters: [created_before, target_date_before, start_date_before, completed_before]
         note: >-
-          Leaves out the date you send. To include it, send the day after.
+          This filter leaves out the date you send. To include it, send the day after.
       - operations: [order_po_list, order_so_list, order_ro_list, order_transfer_order_list]
         parameters: [created_after, target_date_after, start_date_after, completed_after]
         note: >-
-          Leaves out the date you send. To include it, send the day before.
+          This filter leaves out the date you send. To include it, send the day before.
 
   - id: sales-completed-date
     statement: >-
@@ -662,10 +662,10 @@ facts:
     affects:
       - operations: [order_so_list]
         parameters: [completed_before, completed_after]
-        note: Uses the sales order's `shipment_date`.
+        note: This filter compares the sales order's `shipment_date`.
       - operations: [order_po_list]
         parameters: [completed_before, completed_after]
-        note: Uses the purchase order's `complete_date`.
+        note: This filter compares the purchase order's `complete_date`.
 
   - id: line-prices-before-discount
     statement: >-
@@ -681,13 +681,13 @@ facts:
     affects:
       - schema: PurchaseOrderLineItem
         properties: [purchase_price]
-        note: Before the line's `discount`, which is a percentage.
+        note: This price is before the line's `discount`, which is a percentage.
       - schema: PurchaseOrderLineItem
         properties: [total_price]
         note: Quantity times `purchase_price`, after the line's percentage `discount`.
       - schema: SalesOrderLineItem
         properties: [sale_price]
-        note: Before the line's `discount`, which is a percentage.
+        note: This price is before the line's `discount`, which is a percentage.
       - schema: PurchaseOrderLineItem
         properties: [discount]
         note: A percentage. `purchase_price` is before it and `total_price` is after it.
@@ -725,25 +725,26 @@ facts:
 
   - id: sales-line-allocated
     statement: >-
-      On a sales order line, `allocated` is all stock ever allocated to the line, including stock
-      already shipped. Do not add `shipped` to it. The quantity left to ship is `quantity` minus
-      `shipped`.
+      On a sales order line, `allocated` is all stock ever allocated to the line. Stock stays in it
+      after it is shipped, so `allocated` and `shipped` overlap. Lines for virtual parts never have
+      an allocation, even when shipped. The quantity left to ship is `quantity` minus `shipped`.
     source:
       path: src/backend/InvenTree/order/serializers.py
       quote: "SubquerySum('allocations__quantity'),"
     verification: >-
-      Every line's value equals all its allocations in SQL, and lines shipped in full still have an
-      allocated quantity.
+      Every line's value equals all its allocations in SQL. It is never below the shipped quantity,
+      except on lines for virtual parts, where it is 0.
     affects:
       - schema: SalesOrderLineItem
         properties: [allocated]
         note: >-
-          All stock ever allocated to the line, including stock already shipped. Do not add
-          `shipped` to it.
+          All stock ever allocated to the line. Stock stays in it after it is shipped, so it overlaps
+          with `shipped`. It is always 0 for virtual parts, even when shipped.
       - schema: SalesOrderLineItem
         properties: [shipped]
         note: >-
-          Already part of `allocated`. The quantity left to ship is `quantity` minus `shipped`.
+          Shipped stock also stays in `allocated`, so the two overlap. The quantity left to ship is
+          `quantity` minus `shipped`.
 
   - id: shipment-fields
     statement: >-

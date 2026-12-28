@@ -770,10 +770,17 @@ def sales_line_allocated(api: Api) -> None:
             " from order_salesorderallocation group by 1"
         )
     }
-    lines = api.all("/api/order/so-line/")
-    for line in lines:
+    virtual = {part["pk"] for part in api.all("/api/part/") if part["virtual"]}
+    shipped = {True: 0, False: 0}
+    for line in api.all("/api/order/so-line/"):
         assert line["allocated"] == pytest.approx(allocated.get(line["pk"], 0))
-    assert any(line["shipped"] >= line["quantity"] and line["allocated"] > 0 for line in lines)
+        is_virtual = line["part"] in virtual
+        if is_virtual:
+            assert line["allocated"] == 0
+        else:
+            assert line["allocated"] >= line["shipped"]
+        shipped[is_virtual] += line["shipped"] > 0
+    assert all(shipped.values())
 
 
 @probe

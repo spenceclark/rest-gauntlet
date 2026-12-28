@@ -37,6 +37,9 @@ uv run pytest -m live tests/test_facts_live.py
 The default test run checks the lock, that every location is in the reduced spec, and that every
 fact has a behaviour test.
 
+One clause has only the source behind it: no location in the dataset has `exclude_from_stock` set,
+so the test cannot show that such stock is left out.
+
 ## Changing a fact
 
 Edit the file, run the live tests, then lock it with `uv run python -m rest_gauntlet.facts`. After
@@ -54,7 +57,7 @@ for a particular question. These candidates were dropped or narrowed:
 | `total_price` of an order with several currencies | Depends on stored exchange rates, so the fact covers one currency only in its test |
 | `include_variants` on purchase order lines and transfer allocations | The dataset has nothing that shows a difference |
 | `item` filter on sales order allocations | The server rejects the ID of stock that was already shipped |
-| A part's purchase cost range as proof of pack prices | It also counts stock prices. The line total is used instead |
+| A part's purchase cost range as proof of pack prices | The server's range did not equal line price divided by pack size for every part. The line total is used instead |
 | Unknown parameters and unknown `ordering` values are ignored | Belongs to no field in the spec, so it could not reach D |
 | Decimals arrive as numbers although the spec says strings | Obvious from any response |
 | Detail fields that need an undocumented parameter | The parameter is not in the reduced spec, so D has nowhere to put it |
