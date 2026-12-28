@@ -55,7 +55,7 @@ def test_a_fixed_path_beats_a_placeholder(catalogue: Catalogue) -> None:
 
 
 def test_every_operation_finds_itself(catalogue: Catalogue) -> None:
-    fill = {"id": "1", "entrypk": "2", "key": "k", "plugin": "p", "statusmodel": "s"}
+    fill = {"id": "1", "entrypk": "2", "key": "k", "plugin": "p", "statusmodel": "StockStatus"}
     for operation in catalogue.operations:
         assert catalogue.operation_at(operation.path.format(**fill)) == operation
 
