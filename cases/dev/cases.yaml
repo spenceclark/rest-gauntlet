@@ -1,0 +1,130 @@
+# The ten development questions. See README.md in this folder. Answers are in keys.yaml.
+name: dev
+cases:
+  - name: dev-01
+    inputs:
+      id: dev-01
+      split: dev
+      category: lookup_and_filtering
+      template_id: dev-orders-completed-in-range
+      question: >-
+        Which purchase orders from the supplier LCSC were completed between 1 March 2026 and
+        31 May 2026, including both days?
+      answer_format:
+        shape: list
+        kind: string
+        note: Give each order's reference exactly as recorded.
+  - name: dev-02
+    inputs:
+      id: dev-02
+      split: dev
+      category: ambiguous_identifiers_and_terms
+      template_id: dev-orders-containing-internal-part
+      question: >-
+        Which purchase orders, whatever their status, include our internal part with ID 912?
+      answer_format:
+        shape: list
+        kind: string
+        note: Give each order's reference once, exactly as recorded.
+  - name: dev-03
+    inputs:
+      id: dev-03
+      split: dev
+      category: relationships
+      template_id: dev-shipment-of-serial
+      question: >-
+        The Lyrebird Probe Sensor with serial number 1057 was sent to a customer. What is the
+        tracking number of the shipment that carried it?
+      answer_format:
+        shape: scalar
+        kind: string
+        note: Give the tracking number exactly as recorded.
+  - name: dev-04
+    inputs:
+      id: dev-04
+      split: dev
+      category: relationships
+      template_id: dev-makers-on-purchase-order
+      question: Which manufacturers make the parts ordered on purchase order PO0061?
+      answer_format:
+        shape: list
+        kind: integer
+        note: Give each manufacturer's company ID once.
+  - name: dev-05
+    inputs:
+      id: dev-05
+      split: dev
+      category: pagination_and_fan_out
+      template_id: dev-batch-ranking
+      question: >-
+        Which four batches of the Cockatoo LoRaWAN Gateway have the most units? Count every unit on
+        record, including units already sent to customers.
+      answer_format:
+        shape: list
+        ordered: true
+        fields:
+          - {name: batch, kind: string}
+          - {name: units, kind: integer}
+        note: >-
+          Give exactly four batches, most units first. Break ties by batch code in ascending
+          alphabetical order. Give batch codes exactly as recorded.
+  - name: dev-06
+    inputs:
+      id: dev-06
+      split: dev
+      category: aggregation_units_and_inventory
+      template_id: dev-outstanding-in-base-units
+      question: >-
+        How many metres of Silicon Wire 10AWG Black are still to be received on purchase orders that
+        are pending or placed?
+      answer_format:
+        shape: scalar
+        kind: decimal
+        note: Give the exact length in metres, without rounding.
+  - name: dev-07
+    inputs:
+      id: dev-07
+      split: dev
+      category: aggregation_units_and_inventory
+      template_id: dev-order-goods-value
+      question: >-
+        What is the total value of the part lines on sales order SO0083 after line discounts? Leave
+        out any extra charges on the order.
+      answer_format:
+        shape: scalar
+        kind: money
+        note: >-
+          Use the currency of the lines. Add up the exact line values, then round the total to two
+          decimal places, with halves rounded up.
+  - name: dev-08
+    inputs:
+      id: dev-08
+      split: dev
+      category: mixed_multi_step
+      template_id: dev-pending-order-shortfall
+      question: >-
+        The customer Hoshizora Design Studio has one sales order with the status Pending. Which parts
+        on it cannot be fully supplied from stock that is in hand and not allocated to any order, and
+        how many units short is each? Do not count units that are still being built.
+      answer_format:
+        shape: list
+        fields:
+          - {name: part_id, kind: integer}
+          - {name: units_short, kind: decimal}
+        note: List only parts with a shortfall. Give quantities exactly, without rounding.
+  - name: dev-09
+    inputs:
+      id: dev-09
+      split: dev
+      category: cannot_be_answered
+      template_id: dev-bare-order-date
+      question: What is the date of purchase order PO0049?
+      answer_format: {shape: scalar, kind: date}
+  - name: dev-10
+    inputs:
+      id: dev-10
+      split: dev
+      category: cannot_be_answered
+      template_id: dev-build-target-date
+      question: What is the target completion date of build order BO0031?
+      answer_format: {shape: scalar, kind: date}

@@ -27,3 +27,22 @@ written is taken. Other questions about the same records or fields are free.
 | `smoke-line-price` | Integration test | What is the unit price on purchase order line N? |
 | `smoke-stock-items` | Integration test | Which stock items hold part N, and what quantity is in each? |
 | `smoke-ambiguous` | Integration test | What is the IPN of the part named X, where several parts have that name? |
+
+## Files
+
+| File | Holds |
+|---|---|
+| [cases.yaml](cases.yaml) | The ten questions |
+| [keys.yaml](keys.yaml) | Answers, SQL and reference routes. Never load it in a process that serves an agent |
+
+The two spare templates have no case, but stay reserved.
+
+## Check
+
+```
+uv run python -m rest_gauntlet.evaluation check --cases cases/dev/cases.yaml --keys cases/dev/keys.yaml
+uv run pytest -m live tests/test_dev_cases.py   # needs the fixture, about 15 seconds
+```
+
+The live tests run each query against the database. They also send each reference route through the
+gateway with the default limits, and work out the answer from the responses alone.
