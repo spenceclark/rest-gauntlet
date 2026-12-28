@@ -158,6 +158,20 @@ ALLOWED_PATHS = (
 
 # These would match `/api/plugins/{plugin}/`, but are other endpoints, all out of scope.
 _NOT_PLUGINS = ("install", "reload", "settings", "status")
+# Any other name makes the server fail with a 500 and log a row in the database.
+STATUS_CLASSES = (
+    "BuildStatus",
+    "DataImportStatusCode",
+    "LabelPrinterStatus",
+    "MachineStatus",
+    "PurchaseOrderStatus",
+    "ReturnOrderLineStatus",
+    "ReturnOrderStatus",
+    "SalesOrderStatus",
+    "StockHistoryCode",
+    "StockStatus",
+    "TransferOrderStatus",
+)
 # Integers match digits only. Otherwise `/api/user/{id}/` would let `/api/user/me/` through, and
 # that writes to the database.
 _PLACEHOLDERS = {
@@ -165,7 +179,7 @@ _PLACEHOLDERS = {
     "entrypk": "[0-9]+",
     "key": "[A-Za-z0-9_][A-Za-z0-9_.-]*",
     "plugin": f"(?!(?:{'|'.join(_NOT_PLUGINS)})/?$)[A-Za-z0-9_][A-Za-z0-9_.-]*",
-    "statusmodel": "[A-Za-z0-9_][A-Za-z0-9_.-]*",
+    "statusmodel": f"(?:{'|'.join(STATUS_CLASSES)})",
 }
 
 

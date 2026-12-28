@@ -84,6 +84,7 @@ def test_the_scope_is_exact_for_every_path_in_the_source(source: dict[str, Any])
         for p in parameters:
             if p.get("in") == "path":
                 value = "7" if p["schema"]["type"] == "integer" else "some-key"
+                value = "StockStatus" if p["name"] == "statusmodel" else value
                 path = path.replace(f"{{{p['name']}}}", value)
         return path
 
@@ -99,6 +100,9 @@ def test_the_scope_is_exact_for_every_path_in_the_source(source: dict[str, Any])
         "/api/user/me/profile/",
         "/api/plugins/settings",
         "/api/bom/x/",
+        "/api/generic/status/PartStatus/",
+        "/api/generic/status/stockstatus/",
+        "/api/generic/status/StockStatusCode/",
     ],
 )
 def test_a_word_does_not_pass_for_a_record(path: str) -> None:

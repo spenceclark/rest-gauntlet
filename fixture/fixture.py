@@ -36,6 +36,24 @@ ORIGIN = f"http://127.0.0.1:{API_PORT}"
 API_VERSION = 608
 # Detail paths that take a part, because their own collection has no key or does not exist.
 PART_KEYED = {"/api/part/thumbs/": "/api/part/", "/api/pricing/part/": "/api/part/"}
+# These check the body before the user's permission on the record it names, or have no such check.
+# An empty body fails with a 400, which does not show that a complete one would be refused. The
+# gateway sends only GET, so no run can reach them.
+VALIDATED_FIRST = {
+    ("POST", "/api/attachment/"),
+    ("DELETE", "/api/attachment/"),
+    ("DELETE", "/api/data-output/"),
+    ("DELETE", "/api/importer/row/"),
+    ("POST", "/api/importer/session/"),
+    ("DELETE", "/api/importer/session/"),
+    ("POST", "/api/note/"),
+    ("PUT", "/api/note/{id}/"),
+    ("POST", "/api/note/image/"),
+    ("DELETE", "/api/notifications/"),
+    ("POST", "/api/parameter/"),
+    ("DELETE", "/api/parameter/"),
+    ("PUT", "/api/parameter/{id}/"),
+}
 POSTGRES = "postgres:17@sha256:0027bef26712baaee437a4ea48fdf3d2d2e2bc5f0d81615374408ca320f3c7e3"
 SOURCES = {
     "inventree": (
@@ -408,7 +426,11 @@ def verify(*, writes: bool = True) -> None:
         for m, path, status in reads
         if status != (404 if path in empty else 200)
     ]
-    unproven = [f"{m} {path}" for m, path, status in refused if status == 404 and path in empty]
+    unproven = [
+        f"{m} {path}"
+        for m, path, status in refused
+        if (status == 404 and path in empty) or (status == 400 and (m, path) in VALIDATED_FIRST)
+    ]
     problems += [
         f"{m} {path} returned {status}"
         for m, path, status in refused
@@ -417,7 +439,7 @@ def verify(*, writes: bool = True) -> None:
     print(f"API {version}: {len(reads)} GET operations, {len(refused)} write operations")
     print(f"no record to read, so 404 is expected: {', '.join(empty)}")
     if unproven:
-        print(f"not refused, only not found, so not proven read-only: {', '.join(unproven)}")
+        print(f"answered 404 or 400, so not proven to be refused: {', '.join(unproven)}")
 
     problems += check_sql_user()
     if problems:
