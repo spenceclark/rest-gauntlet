@@ -22,7 +22,7 @@ A plain `uv run pytest` leaves the live checks out. It runs the same chain over 
 | Smoke answers against SQL | All 5 match |
 | Manifest paths against the gateway's scope | All 74 allowed |
 | Schema exported from the fixture's build against the reduced spec | Same 74 operations, with every path and parameter identical. 24 small differences in components |
-| One live response for each operation against the reduced spec | All 74 return 200 with data. 67 fit the spec, apart from decimals |
+| One live response for each operation against the reduced spec | All 74 return 200 with data. 66 fit the spec, apart from decimals. This covers up to 100 rows of each list and one record for each detail path, with default parameters |
 | Fixture data after the tests | Unchanged |
 
 ## Schema differences
@@ -46,10 +46,12 @@ These are candidates for the fact register in Phase 7. Each still needs its seco
 - Prices and other decimals are documented as strings, but often arrive as JSON numbers.
 - `limit` is documented as required on list endpoints, but the server accepts requests without it.
   The purchase order list then comes back as a bare array, not a page with `count` and `results`.
-- `location` can be null in sales order allocations.
+- `location` can be null in sales order allocations, and `IPN` can be null in the part list.
 - Transfer orders leave `items` and `sublocations` out of their location details.
 - Transfer order lines leave out `available_variant_stock`.
 - `next` and `previous` can be null in a stock item's serial numbers.
+- With `template_detail` on, stock test results leave `results` out of the template. This came from a
+  one-off pass over five rows with the optional detail flags on, which the live test does not repeat.
 
 ## Response cap and case design
 

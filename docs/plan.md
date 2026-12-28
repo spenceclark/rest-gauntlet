@@ -147,7 +147,7 @@ Each strategy is an adapter only: no calculations, automatic pagination, joins o
 
 ### 8D. Development cases
 - Write 10 cases covering all seven categories, with SQL and a verified REST route for each.
-- Publish the list of development templates first, before writing the cases, so 8S can start straight away and avoid them.
+- Publish the list of development templates first, before writing the cases, so 8S can start straight away and avoid them. Include the five `smoke-` templates in `tests/data/smoke-cases.yaml`, whose answers every build thread can read.
 
 ### 8S. Sealed cases (isolated thread)
 - Give the thread only the fixture, reduced spec, case format, category counts, abstention list and development template list. It must not see strategy code or the fact register, and must not work on either.

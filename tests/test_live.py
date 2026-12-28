@@ -61,6 +61,7 @@ ENDPOINTS = {
     for name in ("items", "sublocations")
 }
 KNOWN_MISMATCHES = {
+    "/api/part/": {"IPN: None is not of type 'string'"},
     "/api/order/so-allocation/": LOCATION,
     "/api/order/so-allocation/{id}/": LOCATION,
     "/api/order/transfer-order/": ENDPOINTS,
@@ -164,7 +165,7 @@ async def test_every_operation_answers_as_the_spec_says(gateway: ApiGateway) -> 
         item = SPEC.document["paths"][operation.path]["get"]
         query: dict[str, int] = {}
         if any(p["name"] == "limit" for p in item.get("parameters", [])):
-            query["limit"] = 5
+            query["limit"] = 100
         path = operation.path
         if "{id}" in path:
             collection = path.partition("{id}")[0]
