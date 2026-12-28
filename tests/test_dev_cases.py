@@ -46,6 +46,13 @@ def exact(value: Any) -> Decimal:
     return Decimal(str(value))
 
 
+def tracking_number(bodies: list[Any]) -> Any:
+    (item,) = bodies[1]["results"]
+    (allocation,) = bodies[2]["results"]
+    assert allocation["item"] == item["pk"]
+    return allocation["shipment_detail"]["tracking_number"]
+
+
 def batch_ranking(bodies: list[Any]) -> Any:
     items = [item for body in bodies[1:] for item in body["results"]]
     assert len({item["pk"] for item in items}) == bodies[1]["count"]
@@ -92,7 +99,7 @@ def shortfall(bodies: list[Any]) -> Any:
 SOLVERS: dict[str, Solve] = {
     "dev-01": lambda b: [order["reference"] for order in b[1]["results"]],
     "dev-02": lambda b: sorted({line["order_detail"]["reference"] for line in b[0]["results"]}),
-    "dev-03": lambda b: b[2]["results"][0]["shipment_detail"]["tracking_number"],
+    "dev-03": tracking_number,
     "dev-04": lambda b: sorted({part["manufacturer_detail"]["pk"] for part in b[2:]}),
     "dev-05": batch_ranking,
     "dev-06": metres_outstanding,

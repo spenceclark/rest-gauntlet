@@ -45,7 +45,9 @@ cases:
       split: dev
       category: relationships
       template_id: dev-makers-on-purchase-order
-      question: Which manufacturers make the parts ordered on purchase order PO0061?
+      question: >-
+        Purchase order PO0061 orders specific supplier parts. Which manufacturers make those exact
+        items? Leave out manufacturers that only make alternatives to them.
       answer_format:
         shape: list
         kind: integer
@@ -104,8 +106,9 @@ cases:
       template_id: dev-pending-order-shortfall
       question: >-
         The customer Hoshizora Design Studio has one sales order with the status Pending. Which parts
-        on it cannot be fully supplied from stock that is in hand and not allocated to any order, and
-        how many units short is each? Do not count units that are still being built.
+        on it cannot be fully supplied from stock that is not allocated to any order, and how many
+        units short is each? Count stock at every location, including external ones, but not units
+        that are still being built.
       answer_format:
         shape: list
         fields:

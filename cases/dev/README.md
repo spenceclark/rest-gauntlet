@@ -46,3 +46,8 @@ uv run pytest -m live tests/test_dev_cases.py   # needs the fixture, about 15 se
 
 The live tests run each query against the database. They also send each reference route through the
 gateway with the default limits, and work out the answer from the responses alone.
+
+## Worth knowing in the pilot
+
+`dev-06` has a shortcut. The `ordering` field on the part's own record already gives the converted
+total, so a right answer does not show that the agent converted the packs itself.
