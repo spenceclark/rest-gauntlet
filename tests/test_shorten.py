@@ -32,6 +32,7 @@ def test_a_page_keeps_whole_items_and_every_other_field(cap: int) -> None:
     assert kept == ROWS[: len(kept)]
     assert f"`results` has only the first {len(kept)} of the 300 items" in body.pop(NOTICE)
     assert body == {**page, "results": kept}
+    assert "link" not in text.partition('"count"')[0]
     # As many as fit, allowing for the comma and the digits in the notice.
     assert len(text) + len(dump(ROWS[len(kept)])) + 5 > cap
 
@@ -41,6 +42,7 @@ def test_a_bare_list_goes_under_a_key() -> None:
     assert list(body) == [NOTICE, "items"]
     assert body["items"] == ROWS[: len(body["items"])]
     assert "`items` has only the first" in body[NOTICE]
+    assert "Other fields" not in body[NOTICE]
 
 
 def test_the_longest_list_is_the_one_shortened() -> None:

@@ -41,9 +41,10 @@ def _shorten_list(whole: dict[str, Any], name: str, cap: int) -> str | None:
     def build(kept: int) -> str:
         notice = (
             f"This response was too long, so it is incomplete: `{name}` has only the first {kept}"
-            f" of the {len(items)} items the API sent. {_ADVICE} Other fields are unchanged, so a"
-            " link to the next page skips the missing items."
+            f" of the {len(items)} items the API sent. {_ADVICE}"
         )
+        if len(whole) > 1:
+            notice += " Other fields are as the API sent them and ignore the missing items."
         return _dump({NOTICE: notice, **whole, name: items[:kept]})
 
     # Allows for the longest notice, so the result fits whatever number is kept.

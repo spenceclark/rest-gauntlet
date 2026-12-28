@@ -62,8 +62,8 @@ end of the longest list, so what is left is valid JSON. It then adds one key at 
 {"response_incomplete":"This response was too long, so it is incomplete: `results` has only the first 16 of the 100 items the API sent. ...","count":4853,"next":"...","results":[...]}
 ```
 
-- The rest of the message says to make smaller requests, and that a link to the next page skips the
-  missing items. It is the same for every endpoint and strategy, and names no parameters.
+- The rest of the message says to make smaller requests, and that other fields ignore the missing
+  items. It is the same for every endpoint and strategy, and names no parameters.
 - Every other field is as the API sent it, including `count` and `next`.
 - A bare list goes under a key, `items`. A body that is not JSON keeps its start, under `text`. If not
   even one item fits, only the message is sent.
