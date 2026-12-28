@@ -3,12 +3,86 @@ info:
   title: InvenTree API annotations
   version: '1'
 actions:
+- target: $.components.schemas['AllUnitListResponse'].properties['available_units']
+  update:
+    x-note: Every unit that the server knows, including those that users added.
+- target: $.components.schemas['BomItem'].properties['part']
+  update:
+    x-semantic-type: InternalPartId
+    x-note: The assembly. The component is `sub_part`.
+- target: $.components.schemas['BomItem'].properties['quantity']
+  update:
+    x-note: What one assembly needs, before any allowance for setup and attrition.
+- target: $.components.schemas['BomItem'].properties['sub_part']
+  update:
+    x-semantic-type: InternalPartId
+    x-note: The component. The assembly is `part`.
+- target: $.components.schemas['BomItemSubstitute'].properties['part']
+  update:
+    x-semantic-type: InternalPartId
+    x-note: The substitute, not the component it replaces.
+- target: $.components.schemas['Build'].properties['completed']
+  update:
+    x-note: The number of assemblies made so far, not a yes or no value.
+- target: $.components.schemas['Build'].properties['part']
+  update:
+    x-semantic-type: InternalPartId
+    x-note: The part being made, not a component.
+- target: $.components.schemas['Build'].properties['project_code']
+  update:
+    x-note: The ID of a project code record. The code that people read is in `project_code_label`.
+- target: $.components.schemas['Build'].properties['quantity']
+  update:
+    x-note: The number of assemblies to make.
+- target: $.components.schemas['Build'].properties['status']
+  update:
+    x-note: Code 20 is Production, 30 is Cancelled and 40 is Complete. On other order types, 30 is Complete
+      and 40 is Cancelled.
+- target: $.components.schemas['BuildItem'].properties['stock_item']
+  update:
+    x-semantic-type: StockItemId
+    x-note: The ID of the stock item allocated to a build order. Allocations to sales orders and transfer
+      orders are in their own lists, where this ID is `item`.
+- target: $.components.schemas['BuildLine'].properties['allocated']
+  update:
+    x-note: Leaves out stock that the build has already used, which is in `consumed`. The quantity still
+      to allocate is `quantity` minus `consumed` minus `allocated`.
+- target: $.components.schemas['BuildLine'].properties['consumed']
+  update:
+    x-note: Stock that the build has already used. It is no longer in `allocated`.
+- target: $.components.schemas['BuildLine'].properties['part']
+  update:
+    x-semantic-type: InternalPartId
+    x-note: A component that the build needs, not the part being made.
+- target: $.components.schemas['BuildLine'].properties['quantity']
+  update:
+    x-note: The total that the whole build order needs, not what one assembly needs. Any allowance for
+      setup and attrition is already added.
 - target: $.components.schemas['Category'].properties['part_count']
   update:
     x-note: Includes parts in every category below this one.
 - target: $.components.schemas['Category'].properties['subcategories']
   update:
     x-note: Counts categories at every level below, not only direct children.
+- target: $.components.schemas['CategoryParameterTemplate'].properties['default_value']
+  update:
+    x-note: A default for the category, not the value on any part. Values are in the parameter list.
+- target: $.components.schemas['CurrencyExchange'].properties['exchange_rates']
+  update:
+    x-note: Each number is how much of that currency equals one unit of `base_currency`. To convert an
+      amount to the base currency, divide it by the rate.
+- target: $.components.schemas['CustomState'].properties['key']
+  update:
+    x-note: The code of a status that users added. Built-in statuses are not in this list.
+- target: $.components.schemas['CustomState'].properties['logical_key']
+  update:
+    x-note: The built-in code that this custom status is based on.
+- target: $.components.schemas['CustomUnit'].properties['name']
+  update:
+    x-note: A unit that users added. Standard units are not in this list.
+- target: $.components.schemas['GenericStateClass'].properties['status_class']
+  update:
+    x-note: The generic status endpoint takes this name.
 - target: $.components.schemas['Location'].properties['items']
   update:
     x-note: Counts stock item records, not quantity. Includes every location below this one, and records
@@ -16,6 +90,23 @@ actions:
 - target: $.components.schemas['Location'].properties['sublocations']
   update:
     x-note: Counts locations at every level below, not only direct children.
+- target: $.components.schemas['Note'].properties['model_id']
+  update:
+    x-note: The ID of a record of the type in `model_type`. Other types can have the same ID.
+- target: $.components.schemas['Parameter'].properties['data']
+  update:
+    x-note: The value as text, as someone entered it.
+- target: $.components.schemas['Parameter'].properties['data_numeric']
+  update:
+    x-note: The value of `data` as a number, converted to the `units` of the parameter template. Empty
+      if the text is not a number.
+- target: $.components.schemas['Parameter'].properties['model_id']
+  update:
+    x-note: The ID of a record of the type in `model_type`. Other types can have the same ID.
+- target: $.components.schemas['ParameterTemplate'].properties['units']
+  update:
+    x-note: '`data_numeric` on this template''s parameters is in these units. The template itself has
+      no value.'
 - target: $.components.schemas['Part'].properties['IPN']
   update:
     x-note: Not unique, and can be empty. Only `pk` identifies one part.
@@ -32,6 +123,14 @@ actions:
   update:
     x-note: Quantity still to be received on open purchase orders, in units of the internal part, not
       supplier packs.
+- target: $.components.schemas['Part'].properties['pricing_max']
+  update:
+    x-note: One end of the range of what the part costs, not what it sells for. Same as `overall_min`
+      and `overall_max` in part pricing.
+- target: $.components.schemas['Part'].properties['pricing_min']
+  update:
+    x-note: One end of the range of what the part costs, not what it sells for. Same as `overall_min`
+      and `overall_max` in part pricing.
 - target: $.components.schemas['Part'].properties['total_in_stock']
   update:
     x-note: '`in_stock` plus `variant_stock`.'
@@ -43,21 +142,66 @@ actions:
 - target: $.components.schemas['Part'].properties['variant_stock']
   update:
     x-note: Stock of all variants of this part, at any depth, without the part itself.
+- target: $.components.schemas['PartInternalPrice'].properties['part']
+  update:
+    x-semantic-type: InternalPartId
+    x-note: An internal part ID. On supplier price breaks, `part` is a supplier part ID.
+- target: $.components.schemas['PartInternalPrice'].properties['price']
+  update:
+    x-note: What the part costs within the company, not what a supplier or customer pays.
+- target: $.components.schemas['PartPricing'].properties['currency']
+  update:
+    x-note: All calculated amounts in this record are converted to this currency.
+- target: $.components.schemas['PartPricing'].properties['overall_max']
+  update:
+    x-note: One end of the range of what the part costs. Leaves out what it sells for. Same as `pricing_min`
+      and `pricing_max` on the part.
+- target: $.components.schemas['PartPricing'].properties['overall_min']
+  update:
+    x-note: One end of the range of what the part costs. Leaves out what it sells for. Same as `pricing_min`
+      and `pricing_max` on the part.
+- target: $.components.schemas['PartPricing'].properties['sale_history_max']
+  update:
+    x-note: What the part sells for. Not included in `overall_min` and `overall_max`.
+- target: $.components.schemas['PartPricing'].properties['sale_history_min']
+  update:
+    x-note: What the part sells for. Not included in `overall_min` and `overall_max`.
+- target: $.components.schemas['PartPricing'].properties['sale_price_max']
+  update:
+    x-note: What the part sells for. Not included in `overall_min` and `overall_max`.
+- target: $.components.schemas['PartPricing'].properties['sale_price_min']
+  update:
+    x-note: What the part sells for. Not included in `overall_min` and `overall_max`.
 - target: $.components.schemas['PartRequirements'].properties['unallocated_stock']
   update:
     x-note: Also subtracts allocations of variants, so it can differ from the part record's field with
       the same name.
+- target: $.components.schemas['PartSalePrice'].properties['part']
+  update:
+    x-semantic-type: InternalPartId
+    x-note: An internal part ID. On supplier price breaks, `part` is a supplier part ID.
+- target: $.components.schemas['PartSalePrice'].properties['price']
+  update:
+    x-note: What customers are charged for the part, not what it costs.
+- target: $.components.schemas['ProjectCode'].properties['code']
+  update:
+    x-note: The code that people read. Other records hold this record's `pk` in `project_code` and this
+      text in `project_code_label`.
 - target: $.components.schemas['PurchaseOrder'].properties['completed_lines']
   update:
     x-note: Counts regular lines only. Extra lines, such as freight or fees, have their own list endpoint.
 - target: $.components.schemas['PurchaseOrder'].properties['line_items']
   update:
     x-note: Counts regular lines only. Extra lines, such as freight or fees, have their own list endpoint.
+- target: $.components.schemas['PurchaseOrder'].properties['project_code']
+  update:
+    x-note: The ID of a project code record. The code that people read is in `project_code_label`.
 - target: $.components.schemas['PurchaseOrder'].properties['status']
   update:
     x-note: This field is always a built-in code. If the record has a custom status, this is the code
       that the custom one is based on, and `status_custom_key` has the custom code. Code 20 is Placed.
-      It has other meanings for other order types.
+      It has other meanings for other order types. Code 30 is Complete and 40 is Cancelled. Build orders
+      have these the other way round.
 - target: $.components.schemas['PurchaseOrder'].properties['status_custom_key']
   update:
     x-note: The custom status code, if the record has one. The status endpoint for this record type lists
@@ -94,9 +238,13 @@ actions:
 - target: $.components.schemas['PurchaseOrderLineItem'].properties['total_price']
   update:
     x-note: Quantity times `purchase_price`, after the line's percentage `discount`.
+- target: $.components.schemas['ReturnOrder'].properties['project_code']
+  update:
+    x-note: The ID of a project code record. The code that people read is in `project_code_label`.
 - target: $.components.schemas['ReturnOrder'].properties['status']
   update:
-    x-note: Code 20 is In Progress. It has other meanings for other order types.
+    x-note: Code 20 is In Progress. It has other meanings for other order types. Code 30 is Complete and
+      40 is Cancelled. Build orders have these the other way round.
 - target: $.components.schemas['ReturnOrderLineItem'].properties['item']
   update:
     x-semantic-type: StockItemId
@@ -108,11 +256,15 @@ actions:
 - target: $.components.schemas['SalesOrder'].properties['line_items']
   update:
     x-note: Counts regular lines only. Extra lines, such as freight or fees, have their own list endpoint.
+- target: $.components.schemas['SalesOrder'].properties['project_code']
+  update:
+    x-note: The ID of a project code record. The code that people read is in `project_code_label`.
 - target: $.components.schemas['SalesOrder'].properties['status']
   update:
     x-note: This field is always a built-in code. If the record has a custom status, this is the code
       that the custom one is based on, and `status_custom_key` has the custom code. Code 15 is In Progress
-      and code 20 is Shipped. Code 20 has other meanings for other order types.
+      and code 20 is Shipped. Code 20 has other meanings for other order types. Code 30 is Complete and
+      40 is Cancelled. Build orders have these the other way round.
 - target: $.components.schemas['SalesOrder'].properties['status_custom_key']
   update:
     x-note: The custom status code, if the record has one. The status endpoint for this record type lists
@@ -126,7 +278,8 @@ actions:
 - target: $.components.schemas['SalesOrderAllocation'].properties['item']
   update:
     x-semantic-type: StockItemId
-    x-note: A stock item ID, not a part ID.
+    x-note: A stock item ID, not a part ID. Allocations to build orders and transfer orders are in their
+      own lists.
 - target: $.components.schemas['SalesOrderAllocation'].properties['part']
   update:
     x-semantic-type: InternalPartId
@@ -134,7 +287,8 @@ actions:
 - target: $.components.schemas['SalesOrderLineItem'].properties['allocated']
   update:
     x-note: All stock ever allocated to the line. Stock stays in it after it is shipped, so it overlaps
-      with `shipped`. It is always 0 for virtual parts, even when shipped.
+      with `shipped`. It is always 0 for virtual parts, even when shipped. Build order lines differ, because
+      their `allocated` leaves out stock already used.
 - target: $.components.schemas['SalesOrderLineItem'].properties['discount']
   update:
     x-note: A percentage. `sale_price` is before it.
@@ -175,6 +329,9 @@ actions:
   update:
     x-semantic-type: InternalPartId
     x-note: An internal part ID.
+- target: $.components.schemas['StockItem'].properties['project_code']
+  update:
+    x-note: The ID of a project code record. The code that people read is in `project_code_label`.
 - target: $.components.schemas['StockItem'].properties['serial']
   update:
     x-note: Not unique. The same value can appear on stock of different parts. Only `pk` identifies one
@@ -214,14 +371,107 @@ actions:
 - target: $.components.schemas['SupplierPriceBreak'].properties['price']
   update:
     x-note: The price of one supplier pack. Divide by the supplier part's `pack_quantity_native` to get
-      the price per unit of the internal part.
+      the price per unit of the internal part. This is what the supplier charges. Internal prices and
+      sale prices are in their own lists.
+- target: $.components.schemas['TransferOrder'].properties['project_code']
+  update:
+    x-note: The ID of a project code record. The code that people read is in `project_code_label`.
 - target: $.components.schemas['TransferOrder'].properties['status']
   update:
-    x-note: Code 20 is Issued. It has other meanings for other order types.
+    x-note: Code 20 is Issued. It has other meanings for other order types. Code 30 is Complete and 40
+      is Cancelled. Build orders have these the other way round.
 - target: $.components.schemas['TransferOrderAllocation'].properties['item']
   update:
     x-semantic-type: StockItemId
-    x-note: A stock item ID, not a part ID.
+    x-note: A stock item ID, not a part ID. Allocations to build orders and sales orders are in their
+      own lists.
+- target: $.paths['/api/audit/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/audit/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.
+- target: $.paths['/api/bom/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/bom/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.
+- target: $.paths['/api/bom/'].get.parameters[?@.name=='part']
+  update:
+    x-semantic-type: InternalPartId
+    x-note: Takes the assembly and returns its component lines, including lines inherited from the part
+      it is a variant of. To find where a part is used, use `uses`.
+- target: $.paths['/api/bom/'].get.parameters[?@.name=='uses']
+  update:
+    x-semantic-type: InternalPartId
+    x-note: Takes a component and returns the lines where it can be used, including as an allowed variant
+      or a substitute.
+- target: $.paths['/api/bom/substitute/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/bom/substitute/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.
+- target: $.paths['/api/bom/substitute/'].get.parameters[?@.name=='part']
+  update:
+    x-semantic-type: InternalPartId
+    x-note: Takes the substitute, not the component it replaces.
+- target: $.paths['/api/build/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/build/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.
+- target: $.paths['/api/build/'].get.parameters[?@.name=='outstanding']
+  update:
+    x-note: '`true` returns build orders that are Pending, On Hold or in Production.'
+- target: $.paths['/api/build/'].get.parameters[?@.name=='part']
+  update:
+    x-semantic-type: InternalPartId
+    x-note: Finds build orders that make this part, not those that use it. For those, filter build order
+      lines by `part`.
+- target: $.paths['/api/build/'].get.parameters[?@.name=='project_code']
+  update:
+    x-note: Takes the ID of a project code record, not the code that people read.
+- target: $.paths['/api/build/'].get.parameters[?@.name=='status']
+  update:
+    x-note: Code 20 is Production, 30 is Cancelled and 40 is Complete.
+- target: $.paths['/api/build/item/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/build/item/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.
+- target: $.paths['/api/build/item/'].get.parameters[?@.name=='part']
+  update:
+    x-semantic-type: InternalPartId
+    x-note: Compares the part of the allocated stock item, which can be a variant of the component or
+      a substitute for it.
+- target: $.paths['/api/build/item/'].get.parameters[?@.name=='stock_item']
+  update:
+    x-semantic-type: StockItemId
+    x-note: Takes a stock item ID. This list has allocations to build orders only, not to sales orders
+      or transfer orders.
+- target: $.paths['/api/build/line/'].get.parameters[?@.name=='allocated']
+  update:
+    x-note: '`true` finds lines with nothing left to allocate, not lines with any allocation.'
+- target: $.paths['/api/build/line/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/build/line/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.
+- target: $.paths['/api/build/line/'].get.parameters[?@.name=='part']
+  update:
+    x-semantic-type: InternalPartId
+    x-note: Finds lines that need this part as a component, not builds that make it.
 - target: $.paths['/api/company/'].get.parameters[?@.name=='limit']
   update:
     x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
@@ -267,6 +517,26 @@ actions:
   update:
     x-semantic-type: SupplierPartId
     x-note: Takes a supplier part ID. For an internal part ID, use `base_part`.
+- target: $.paths['/api/generic/status/custom/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/generic/status/custom/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.
+- target: $.paths['/api/generic/status/{statusmodel}/'].get.parameters[?@.name=='statusmodel']
+  update:
+    x-note: Takes a status class name such as StockStatus or BuildStatus, not the name of a record type.
+- target: $.paths['/api/note/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/note/'].get.parameters[?@.name=='model_id']
+  update:
+    x-note: Send `model_type` too, because records of other types can have the same ID.
+- target: $.paths['/api/note/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.
 - target: $.paths['/api/order/po-line/'].get.parameters[?@.name=='base_part']
   update:
     x-semantic-type: InternalPartId
@@ -319,6 +589,9 @@ actions:
     x-semantic-type: InternalPartId
     x-note: Takes an internal part ID, unlike `part` on purchase order lines, which is a supplier part
       ID.
+- target: $.paths['/api/order/po/'].get.parameters[?@.name=='project_code']
+  update:
+    x-note: Takes the ID of a project code record, not the code that people read.
 - target: $.paths['/api/order/po/'].get.parameters[?@.name=='search']
   update:
     x-note: Finds partial matches, ignores case, and needs every word to match.
@@ -378,6 +651,9 @@ actions:
 - target: $.paths['/api/order/ro/'].get.parameters[?@.name=='outstanding']
   update:
     x-note: '`true` returns open orders: Pending, On Hold and In Progress.'
+- target: $.paths['/api/order/ro/'].get.parameters[?@.name=='project_code']
+  update:
+    x-note: Takes the ID of a project code record, not the code that people read.
 - target: $.paths['/api/order/ro/'].get.parameters[?@.name=='start_date_after']
   update:
     x-note: This filter leaves out the date you send. To include it, send the day before.
@@ -447,6 +723,9 @@ actions:
   update:
     x-note: '`true` returns open orders: Pending, On Hold, In Progress and Shipped. A Shipped order stays
       open until it is Complete.'
+- target: $.paths['/api/order/so/'].get.parameters[?@.name=='project_code']
+  update:
+    x-note: Takes the ID of a project code record, not the code that people read.
 - target: $.paths['/api/order/so/'].get.parameters[?@.name=='search']
   update:
     x-note: Finds partial matches, ignores case, and needs every word to match.
@@ -505,6 +784,9 @@ actions:
 - target: $.paths['/api/order/transfer-order/'].get.parameters[?@.name=='outstanding']
   update:
     x-note: '`true` returns open orders: Pending, On Hold and Issued.'
+- target: $.paths['/api/order/transfer-order/'].get.parameters[?@.name=='project_code']
+  update:
+    x-note: Takes the ID of a project code record, not the code that people read.
 - target: $.paths['/api/order/transfer-order/'].get.parameters[?@.name=='start_date_after']
   update:
     x-note: This filter leaves out the date you send. To include it, send the day before.
@@ -517,6 +799,23 @@ actions:
 - target: $.paths['/api/order/transfer-order/'].get.parameters[?@.name=='target_date_before']
   update:
     x-note: This filter leaves out the date you send. To include it, send the day after.
+- target: $.paths['/api/parameter/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/parameter/'].get.parameters[?@.name=='model_id']
+  update:
+    x-note: Send `model_type` too, because records of other types can have the same ID.
+- target: $.paths['/api/parameter/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.
+- target: $.paths['/api/parameter/template/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/parameter/template/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.
 - target: $.paths['/api/part/'].get.parameters[?@.name=='ancestor']
   update:
     x-semantic-type: InternalPartId
@@ -563,6 +862,39 @@ actions:
 - target: $.paths['/api/part/category/'].get.parameters[?@.name=='parent']
   update:
     x-note: '`parent` returns direct children only, unless you send `cascade=true`.'
+- target: $.paths['/api/pricing/internal-price/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/pricing/internal-price/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.
+- target: $.paths['/api/pricing/internal-price/'].get.parameters[?@.name=='part']
+  update:
+    x-semantic-type: InternalPartId
+    x-note: Takes an internal part ID.
+- target: $.paths['/api/pricing/part/{id}/'].get.parameters[?@.name=='id']
+  update:
+    x-semantic-type: InternalPartId
+    x-note: Takes an internal part ID.
+- target: $.paths['/api/pricing/sale-price/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/pricing/sale-price/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.
+- target: $.paths['/api/pricing/sale-price/'].get.parameters[?@.name=='part']
+  update:
+    x-semantic-type: InternalPartId
+    x-note: Takes an internal part ID.
+- target: $.paths['/api/project-code/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/project-code/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.
 - target: $.paths['/api/stock/'].get.parameters[?@.name=='allocated']
   update:
     x-note: '`true` matches items with any allocation record, including allocations already shipped. The
@@ -596,6 +928,9 @@ actions:
   update:
     x-semantic-type: InternalPartId
     x-note: Takes an internal part ID.
+- target: $.paths['/api/stock/'].get.parameters[?@.name=='project_code']
+  update:
+    x-note: Takes the ID of a project code record, not the code that people read.
 - target: $.paths['/api/stock/'].get.parameters[?@.name=='search']
   update:
     x-note: Finds partial matches, ignores case, and needs every word to match.
@@ -620,3 +955,10 @@ actions:
 - target: $.paths['/api/stock/location/'].get.parameters[?@.name=='parent']
   update:
     x-note: '`parent` returns direct children only, unless you send `cascade=true`.'
+- target: $.paths['/api/units/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/units/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.

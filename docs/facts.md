@@ -40,6 +40,19 @@ fact has a behaviour test.
 One clause has only the source behind it: no location in the dataset has `exclude_from_stock` set,
 so the test cannot show that such stock is left out.
 
+## Endpoints that look like others
+
+The last section of the register was added when the API grew from 74 to 150 operations. An added
+endpoint has a fact only if one of its names, fields or filters could be mistaken for something in
+the original 74, or for another lookalike, and works differently. The contrast is also noted on the
+original field where that helps. Endpoints that are unrelated to the original 74 have none.
+
+The facts were chosen from the InvenTree source and the API's behaviour. The benchmark questions and
+the pilot results were not used.
+
+`list-paging` was corrected at the same time. It now covers only lists that take `limit`, because
+feature flags, importer models and an order's possible transitions always return a plain array.
+
 ## Changing a fact
 
 Edit the file, run the live tests, then lock it with `uv run python -m rest_gauntlet.facts`. After
@@ -63,4 +76,10 @@ for a particular question. These candidates were dropped or narrowed:
 | Detail fields that need an undocumented parameter | The parameter is not in the reduced spec, so D has nowhere to put it |
 | `overdue`, `expired` and `stale` | The answer changes with the date |
 | `min_date` and `max_date` | They match a mix of date columns |
+| Attachments and barcode scans | The dataset has none, so a test could not show how they behave |
+| Internal prices are per unit, not per pack | No part with internal prices has a pack size other than 1 |
+| `project_code` on stock items | No stock item in the dataset has one |
+| Build order dates, variants and exact status filters | They work as on other orders |
+| Audit log filters and record counts | The spec already describes them |
+| Unknown status class names | The server answers with an error and records it in its database |
 | Response size cap and request limits | Part of the benchmark, not of InvenTree |

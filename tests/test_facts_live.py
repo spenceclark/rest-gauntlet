@@ -854,3 +854,449 @@ def list_paging(api: Api) -> None:
             found = api.get(path, **query)
             assert isinstance(found, list), path
             assert len(found) == page["count"], path
+    # The lists that do not take `limit` are always plain arrays.
+    unpaged = [
+        path
+        for path, item in load_reduced_spec().document["paths"].items()
+        if item["get"]["operationId"].endswith("_list")
+        and "limit" not in {p["name"] for p in item["get"].get("parameters", [])}
+    ]
+    assert {"/api/flags/", "/api/importer/models/"} <= set(unpaged)
+    for path in unpaged:
+        order = one("select min(id) from order_purchaseorder")
+        assert isinstance(api.get(path.replace("{id}", str(order))), list), path
+
+
+# Endpoints that look like the ones above
+
+DESCENDANTS = (
+    "with recursive tree as (select id as root, id from part_part union all"
+    " select t.root, p.id from tree t join part_part p on p.variant_of_id = t.id)"
+)
+RATES = "(select currency, value::float as rate from exchange_rate) r"
+
+
+@probe
+def allocation_kinds(api: Api) -> None:
+    held = {}
+    for path, table, field, column in (
+        ("/api/build/item/", "build_builditem", "stock_item", "stock_item_id"),
+        ("/api/order/so-allocation/", "order_salesorderallocation", "item", "item_id"),
+        ("/api/order/transfer-order-allocation/", "order_transferorderallocation", "item",
+         "item_id"),
+    ):  # fmt: skip
+        expected = {r["id"]: r["item"] for r in rows(f"select id, {column} as item from {table}")}
+        assert {r["pk"]: r[field] for r in api.all(path)} == expected
+        held[path] = set(expected.values())
+    for path, items in held.items():
+        assert items - set().union(*(other for name, other in held.items() if name != path))
+    number, used = Counter(r["stock_item"] for r in api.all("/api/build/item/")).most_common(1)[0]
+    assert api.count("/api/build/item/", stock_item=number) == used
+
+
+@probe
+def build_part_meanings(api: Api) -> None:
+    made = {r["id"]: r["part_id"] for r in rows("select id, part_id from build_build")}
+    assert {r["pk"]: r["part"] for r in api.all("/api/build/")} == made
+    lines = rows(
+        "select l.id, b.part_id as made, i.sub_part_id as component from build_buildline l"
+        " join build_build b on b.id = l.build_id join part_bomitem i on i.id = l.bom_item_id"
+    )
+    components = {r["id"]: r["component"] for r in lines}
+    assert {r["pk"]: r["part"] for r in api.all("/api/build/line/")} == components
+    allocations = rows(
+        "select a.id, s.part_id as part, i.sub_part_id as component from build_builditem a"
+        " join stock_stockitem s on s.id = a.stock_item_id"
+        " join build_buildline l on l.id = a.build_line_id"
+        " join part_bomitem i on i.id = l.bom_item_id"
+    )
+    # A part that is both made and used as a component tells the first two filters apart.
+    both = sorted(set(made.values()) & set(components.values()))
+    differing = 0
+    for part in both[:10]:
+        builds, needed = (sum(v == part for v in m.values()) for m in (made, components))
+        differing += builds != needed
+        assert api.count("/api/build/", part=part) == builds
+        assert api.count("/api/build/line/", part=part) == needed
+    assert differing
+    other = [r for r in allocations if r["part"] != r["component"]]
+    assert other
+    for part in {r[key] for r in other for key in ("part", "component")}:
+        expected = sum(r["part"] == part for r in allocations)
+        assert api.count("/api/build/item/", part=part) == expected
+    substitutes = {
+        (r["component"], r["part"])
+        for r in rows(
+            "select i.sub_part_id as component, s.part_id as part from part_bomitemsubstitute s"
+            " join part_bomitem i on i.id = s.bom_item_id"
+        )
+    }
+    variants = {(r["root"], r["id"]) for r in rows(f"{DESCENDANTS} select root, id from tree")}
+    assert {(r["component"], r["part"]) for r in other} <= substitutes | variants
+
+
+@probe
+def bom_part_ids(api: Api) -> None:
+    lines = {
+        r["id"]: r
+        for r in rows(
+            "select id, part_id, sub_part_id, inherited, allow_variants from part_bomitem"
+        )
+    }
+    found = {r["pk"]: (r["part"], r["sub_part"]) for r in api.all("/api/bom/")}
+    assert found == {id_: (r["part_id"], r["sub_part_id"]) for id_, r in lines.items()}
+    parents: dict[int, set[int]] = defaultdict(set)
+    for r in rows(f"{DESCENDANTS} select root, id from tree where root <> id"):
+        parents[r["id"]].add(r["root"])
+    replaced = defaultdict(set)
+    records = api.all("/api/bom/substitute/")
+    substitutes = rows("select id, bom_item_id, part_id from part_bomitemsubstitute")
+    assert {r["pk"]: (r["bom_item"], r["part"]) for r in records} == {
+        r["id"]: (r["bom_item_id"], r["part_id"]) for r in substitutes
+    }
+    for r in substitutes:
+        replaced[r["part_id"]].add(r["bom_item_id"])
+        assert r["part_id"] != lines[r["bom_item_id"]]["sub_part_id"]
+        expected = len([s for s in substitutes if s["part_id"] == r["part_id"]])
+        assert api.count("/api/bom/substitute/", part=r["part_id"]) == expected
+
+    def listed(**query: int) -> set[int]:
+        return {r["pk"] for r in api.get("/api/bom/", limit=1000, **query)["results"]}
+
+    inherits = [
+        (part, own, extra)
+        for part in sorted(parents)
+        if (own := {i for i, r in lines.items() if r["part_id"] == part}) is not None
+        and (
+            extra := {
+                i for i, r in lines.items() if r["part_id"] in parents[part] and r["inherited"]
+            }
+        )
+    ]
+    assert inherits
+    for part, own, extra in inherits[:5]:
+        assert listed(part=part) == own | extra
+    by_variant = [
+        part
+        for part in sorted(parents)
+        if any(r["allow_variants"] and r["sub_part_id"] in parents[part] for r in lines.values())
+    ]
+    assert by_variant
+    for part in by_variant[:5] + sorted(replaced):
+        direct = {i for i, r in lines.items() if r["sub_part_id"] == part}
+        variant = {
+            i for i, r in lines.items() if r["allow_variants"] and r["sub_part_id"] in parents[part]
+        }
+        assert variant | replaced[part] > direct & (variant | replaced[part])
+        assert listed(uses=part) == direct | variant | replaced[part]
+
+
+@probe
+def build_quantities(api: Api) -> None:
+    builds = {r["pk"]: r for r in api.all("/api/build/")}
+    bom = {r["pk"]: r for r in api.all("/api/bom/")}
+    adjusted = multiplied = 0
+    # A line can keep its quantity when its bill of materials changes, so only the newest build
+    # order of each bill of materials line is compared.
+    lines = {
+        line["bom_item"]: line
+        for line in sorted(api.all("/api/build/line/"), key=lambda line: line["build"])
+        if builds[line["build"]]["status"] in (10, 20, 25)
+    }
+    for line in lines.values():
+        build, item = builds[line["build"]], bom[line["bom_item"]]
+        plain = item["quantity"] * item["piece_count"] * build["quantity"]
+        needed = plain * (1 + item["attrition"] / 100) + item["setup_quantity"]
+        if step := item["rounding_multiple"]:
+            needed = -(-round(needed / step, 6) // 1) * step
+        assert line["quantity"] == pytest.approx(needed, abs=1e-3), line["pk"]
+        adjusted += line["quantity"] > plain + 1e-3
+        multiplied += line["quantity"] != item["quantity"]
+    assert adjusted
+    assert multiplied
+    made = {
+        r["build_id"]: r["made"]
+        for r in rows(
+            "select build_id, sum(quantity)::float as made from stock_stockitem"
+            " where build_id is not null and not is_building group by build_id"
+        )
+    }
+    partly = [b for b in builds.values() if 0 < b["completed"] < b["quantity"]]
+    assert partly
+    assert all(b["completed"] == b["quantity"] for b in builds.values() if b["status"] == 40)
+    # Finished stock can be split or changed later, so a few orders differ from their stock.
+    matching = sum(b["completed"] == pytest.approx(made.get(b["pk"], 0)) for b in partly)
+    assert matching > len(partly) / 2
+
+
+@probe
+def build_line_allocated(api: Api) -> None:
+    current = {
+        r["id"]: r["total"]
+        for r in rows(
+            "select build_line_id as id, sum(quantity)::float as total from build_builditem"
+            " group by 1"
+        )
+    }
+    complete = {b["pk"] for b in api.all("/api/build/") if b["status"] == 40}
+    lines = api.all("/api/build/line/")
+    for line in lines:
+        assert line["allocated"] == pytest.approx(current.get(line["pk"], 0))
+    used = [line for line in lines if line["build"] in complete and line["consumed"] > 0]
+    assert used
+    assert all(line["allocated"] == 0 for line in used)
+    done = [
+        line for line in lines if line["quantity"] - line["consumed"] <= line["allocated"] + 1e-6
+    ]
+    any_allocation = sum(line["allocated"] > 0 for line in lines)
+    assert len(done) != any_allocation
+    assert api.count("/api/build/line/", allocated="true") == len(done)
+    assert api.count("/api/build/line/", allocated="false") == len(lines) - len(done)
+    # Lines that are partly used and partly allocated show that the two do not overlap.
+    mixed = [line for line in lines if line["consumed"] > 0 and line["allocated"] > 0]
+    assert any(line["consumed"] > line["allocated"] for line in mixed)
+
+
+@probe
+def build_statuses(api: Api) -> None:
+    labels = {v["key"]: v["label"] for v in api.get("/api/build/status/")["values"].values()}
+    expected = {20: "Production", 30: "Cancelled", 40: "Complete"}
+    assert expected.items() <= labels.items()
+    builds = api.all("/api/build/")
+    for code, label in expected.items():
+        found = {
+            b["status_text"]
+            for b in builds
+            if b["status"] == code and b["status_custom_key"] in (None, code)
+        }
+        assert found == {label}
+        matching = one(f"select count(*) from build_build where status = {code}")
+        assert api.count("/api/build/", status=code) == matching
+    every = api.get("/api/generic/status/")
+    for name in ("PurchaseOrder", "SalesOrder", "ReturnOrder", "TransferOrder"):
+        other = {v["key"]: v["label"] for v in every[f"{name}Status"]["values"].values()}
+        assert (other[30], other[40]) == ("Complete", "Cancelled")
+    active = {code for code, label in labels.items() if label in ("Pending", "On Hold")} | {20}
+    matching = sum(b["status"] in active for b in builds)
+    assert 0 < matching < len(builds)
+    assert api.count("/api/build/", outstanding="true") == matching
+
+
+@probe
+def status_lookups(api: Api) -> None:
+    every = api.get("/api/generic/status/")
+    single = {
+        "BuildStatus": "/api/build/status/",
+        "PurchaseOrderStatus": "/api/order/po/status/",
+        "SalesOrderStatus": "/api/order/so/status/",
+        "ReturnOrderStatus": "/api/order/ro/status/",
+        "ReturnOrderLineStatus": "/api/order/ro-line/status/",
+        "StockStatus": "/api/stock/status/",
+    }
+    # Only names that the server listed. It answers others with an error and records it.
+    assert set(single) <= set(every)
+    for name, path in single.items():
+        body = api.get(path)
+        assert body["status_class"] == name
+        assert api.get(f"/api/generic/status/{name}/") == body
+    custom = api.all("/api/generic/status/custom/")
+    stored = rows(
+        "select id, key, logical_key, reference_status from common_inventreecustomuserstatemodel"
+    )
+    assert {(c["pk"], c["key"], c["logical_key"], c["reference_status"]) for c in custom} == {
+        tuple(r.values()) for r in stored
+    }
+    for state in custom:
+        values = every[state["reference_status"]]["values"].values()
+        built_in = {v["key"] for v in values if not v.get("custom")}
+        assert state["key"] not in built_in
+        assert state["logical_key"] in built_in
+
+
+@probe
+def price_break_kinds(api: Api) -> None:
+    supplier = {
+        r["id"]: r["part"] for r in rows("select id, part_id as part from part_supplierpart")
+    }
+    tables = {
+        "/api/pricing/internal-price/": "part_partinternalpricebreak",
+        "/api/pricing/sale-price/": "part_partsellpricebreak",
+    }
+    for path, table in tables.items():
+        expected = {
+            r["id"]: (r["part_id"], r["price"])
+            for r in rows(f"select id, part_id, price::float as price from {table}")
+        }
+        found = {r["pk"]: (r["part"], float(r["price"])) for r in api.all(path)}
+        assert found.keys() == expected.keys()
+        for pk, (part, price) in found.items():
+            assert (part, pytest.approx(price)) == expected[pk]
+        counts = Counter(part for part, _ in expected.values())
+        # The number is also a supplier part ID, of a part with a different number of breaks.
+        telling = [p for p in counts if p in supplier and counts[supplier[p]] != counts[p]]
+        assert telling
+        for part in telling[:5]:
+            assert api.count(path, part=part) == counts[part]
+
+
+@probe
+def part_pricing_record(api: Api) -> None:
+    stored = rows("select id, part_id, overall_min::float as low from part_partpricing")
+    by_id = {r["id"]: r for r in stored}
+    # Numbers that are both a part ID and the ID of another part's pricing record.
+    telling = [
+        r
+        for r in stored
+        if r["part_id"] in by_id
+        and None not in (r["low"], by_id[r["part_id"]]["low"])
+        and by_id[r["part_id"]]["low"] != r["low"]
+    ]
+    assert telling
+    for r in telling[:5]:
+        found = api.get(f"/api/pricing/part/{r['part_id']}/")
+        assert float(found["overall_min"]) == pytest.approx(r["low"], abs=1e-4)
+    kinds = ("bom_cost", "purchase_cost", "internal_cost", "supplier_price", "variant_cost")
+    columns = [
+        f"{name}_{end}" for name in (*kinds, "overall", "sale_price") for end in ("min", "max")
+    ]
+    parts = {p["pk"]: p for p in api.all("/api/part/")}
+    outside = 0
+    for r in rows(
+        f"select part_id, {', '.join(f'{c}::float as {c}' for c in columns)} from part_partpricing"
+        " where override_min is null and override_max is null"
+    ):
+        for end in ("min", "max"):
+            overall, sale = r[f"overall_{end}"], r[f"sale_price_{end}"]
+            costs = [r[f"{kind}_{end}"] for kind in kinds]
+            if overall is None:
+                assert not any(cost is not None for cost in costs)
+                continue
+            assert any(
+                cost == pytest.approx(overall, abs=1e-6) for cost in costs if cost is not None
+            )
+            shown = parts[r["part_id"]][f"pricing_{end}"]
+            assert float(shown) == pytest.approx(overall, abs=1e-4)
+            outside += sale is not None and (sale < overall if end == "min" else sale > overall)
+    assert outside
+    money = [f"{c}_currency" for c in columns]
+    mixed = " or ".join(
+        f"({c} is not null and {m} <> currency)" for c, m in zip(columns, money, strict=True)
+    )
+    assert one(f"select count(*) from part_partpricing where {mixed}") == 0
+    assert one(
+        "select count(*) from part_partpricing p join part_partinternalpricebreak b"
+        " on b.part_id = p.part_id where b.price_currency <> p.currency"
+    )
+
+
+@probe
+def exchange_rates(api: Api) -> None:
+    body = api.get("/api/currency/exchange/")
+    stored = {r["currency"]: r["rate"] for r in rows(f"select * from {RATES}")}
+    assert {k: float(v) for k, v in body["exchange_rates"].items()} == pytest.approx(stored)
+    assert stored[body["base_currency"]] == 1
+    prices = rows(
+        "select b.price_currency as currency, min(b.price)::float as price,"
+        " max(p.internal_cost_min)::float as converted, max(p.currency) as base"
+        " from part_partinternalpricebreak b join part_partpricing p on p.part_id = b.part_id"
+        " group by b.part_id, b.price_currency having min(b.price) > 1"
+        " and (select count(distinct o.price_currency) from part_partinternalpricebreak o"
+        " where o.part_id = b.part_id) = 1"
+    )
+    foreign = [p for p in prices if p["currency"] != body["base_currency"] and p["converted"]]
+    assert foreign
+    for p in foreign:
+        assert p["base"] == body["base_currency"]
+        # The stored amount can be older than the current rate, so the match is not exact.
+        assert p["price"] / stored[p["currency"]] == pytest.approx(p["converted"], rel=0.1)
+        assert p["price"] * stored[p["currency"]] != pytest.approx(p["converted"], rel=0.1)
+
+
+@probe
+def linked_records(api: Api) -> None:
+    for path, table in (
+        ("/api/parameter/", "part_partparameter"),
+        ("/api/note/", "common_note"),
+    ):
+        expected = {
+            r["id"]: (r["type"], r["model_id"])
+            for r in rows(
+                "select x.id, c.app_label || '.' || c.model as type, x.model_id"
+                f" from {table} x join django_content_type c on c.id = x.model_type_id"
+            )
+        }
+        found = {r["pk"]: (r["model_type"], r["model_id"]) for r in api.all(path)}
+        assert found == expected
+        kinds = defaultdict(set)
+        for kind, number in expected.values():
+            kinds[number].add(kind)
+        kind, number = next(iter(expected.values()))
+        if path == "/api/parameter/":
+            number = min(n for n, k in kinds.items() if len(k) > 1)
+            kind = min(kinds[number])
+        else:
+            # An ID with a note is also the ID of a part, which that note is not about.
+            parts = {p["pk"] for p in api.all("/api/part/")}
+            assert any(n in parts and k != "part.part" for k, n in expected.values())
+        by_id = sum(n == number for _, n in expected.values())
+        by_both = sum(pair == (kind, number) for pair in expected.values())
+        assert api.count(path, model_id=number) == by_id
+        assert api.count(path, model_id=number, model_type=kind) == by_both
+        if path == "/api/parameter/":
+            assert by_both < by_id
+
+
+@probe
+def parameter_values(api: Api) -> None:
+    templates = {t["pk"]: t for t in api.all("/api/parameter/template/")}
+    assert not any("data" in t or "value" in t for t in templates.values())
+    scaled = empty = 0
+    for p in api.all("/api/parameter/"):
+        units = templates[p["template"]]["units"]
+        if p["data_numeric"] is None:
+            empty += 1
+            with pytest.raises(ValueError, match="float"):
+                float(p["data"])
+        elif units in ("ohm", "ohms") and p["data"].endswith("k") and p["data"][:-1].isdigit():
+            scaled += 1
+            assert p["data_numeric"] == pytest.approx(1000 * int(p["data"][:-1]))
+    assert scaled
+    assert empty
+    defaults = {
+        r["pk"]: (r["category"], r["template"], r["default_value"])
+        for r in api.all("/api/part/category/parameters/")
+    }
+    category = {p["pk"]: p["category"] for p in api.all("/api/part/")}
+    values = defaultdict(set)
+    for p in api.all("/api/parameter/"):
+        if p["model_type"] == "part.part":
+            values[category[p["model_id"]], p["template"]].add(p["data"])
+    assert any(values[c, t] - {default} for c, t, default in defaults.values())
+
+
+@probe
+def project_code_ids(api: Api) -> None:
+    codes = {r["id"]: r["code"] for r in rows("select id, code from common_projectcode")}
+    assert {r["pk"]: r["code"] for r in api.all("/api/project-code/")} == codes
+    sources = [*TABLES.values(), ("/api/build/", "build_build")]
+    for path, table in sources:
+        expected = {
+            r["id"]: r["project_code_id"] for r in rows(f"select id, project_code_id from {table}")
+        }
+        records = api.all(path)
+        assert {r["pk"]: r["project_code"] for r in records} == expected
+        for r in records:
+            if r["project_code"] is not None:
+                assert r["project_code_label"] == codes[r["project_code"]]
+        used = Counter(code for code in expected.values() if code)
+        assert used, path
+        number, count = used.most_common(1)[0]
+        assert count < len(records)
+        assert api.count(path, project_code=number) == count
+
+
+@probe
+def unit_lists(api: Api) -> None:
+    custom = {u["name"] for u in api.all("/api/units/")}
+    assert custom == {r["name"] for r in rows("select name from common_customunit")}
+    assert custom < set(api.get("/api/units/all/")["available_units"])

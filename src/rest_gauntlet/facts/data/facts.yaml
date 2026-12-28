@@ -796,9 +796,11 @@ facts:
 
   - id: list-paging
     statement: >-
-      List endpoints return an object with `count` and `results` when `limit` is 1 or more. `count`
-      is the number of all matching records, not only those on the page. Without `limit`, or with
-      `limit=0`, the response is a plain array of every match and `offset` is ignored.
+      List endpoints that take `limit` return an object with `count` and `results` when it is 1 or
+      more. `count` is the number of all matching records, not only those on the page. Without
+      `limit`, or with `limit=0`, the response is a plain array of every match and `offset` is
+      ignored. The few lists that do not take `limit`, such as feature flags and importer models,
+      always return a plain array.
     source:
       path: src/backend/InvenTree/InvenTree/settings.py
       quote: "'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.LimitOffsetPagination'"
@@ -822,6 +824,20 @@ facts:
           - order_ro_line_list
           - order_transfer_order_list
           - order_transfer_order_line_list
+          - build_list
+          - build_item_list
+          - build_line_list
+          - bom_list
+          - bom_substitute_list
+          - pricing_internal_price_list
+          - pricing_sale_price_list
+          - parameter_list
+          - parameter_template_list
+          - note_list
+          - project_code_list
+          - generic_status_custom_list
+          - units_list
+          - audit_list
         parameters: [limit]
         note: >-
           With 1 or more, the response has `results` and a `count` of all matching records, not only
@@ -829,3 +845,439 @@ facts:
       - operations: *main_lists
         parameters: [offset]
         note: Ignored unless `limit` is 1 or more.
+
+  # Endpoints that look like the ones above
+
+  - id: allocation-kinds
+    statement: >-
+      Stock allocations are in three separate lists, one each for build orders, sales orders and
+      transfer orders. None includes the allocations of the others. The stock item ID is
+      `stock_item` on a build order allocation and `item` on the other two.
+    source:
+      path: src/backend/InvenTree/build/serializers.py
+      quote: "Serializes a BuildItem object, which is an allocation of a stock item against a build order."
+    verification: >-
+      Each list matches its own table in SQL, and each table holds stock items that the other two do
+      not.
+    affects:
+      - schema: BuildItem
+        properties: [stock_item]
+        semantic_type: StockItemId
+        note: >-
+          The ID of the stock item allocated to a build order. Allocations to sales orders and
+          transfer orders are in their own lists, where this ID is `item`.
+      - operations: [build_item_list]
+        parameters: [stock_item]
+        semantic_type: StockItemId
+        note: >-
+          Takes a stock item ID. This list has allocations to build orders only, not to sales orders
+          or transfer orders.
+      - schema: SalesOrderAllocation
+        properties: [item]
+        note: >-
+          Allocations to build orders and transfer orders are in their own lists.
+      - schema: TransferOrderAllocation
+        properties: [item]
+        note: >-
+          Allocations to build orders and sales orders are in their own lists.
+
+  - id: build-part-meanings
+    statement: >-
+      On build records, `part` is always an internal part ID, but of different parts. On a build
+      order it is the part being made. On a build order line it is a component that the build needs.
+      When listing build order allocations, `part` is the part of the allocated stock item, which
+      can be a variant of the component or a substitute for it.
+    source:
+      path: src/backend/InvenTree/build/api.py
+      quote: "return queryset.filter(stock_item__part=part)"
+    verification: >-
+      The fields and filter counts match the made part, the component and the stock item's part in
+      SQL, and some allocations use a different part from the component.
+    affects:
+      - schema: Build
+        properties: [part]
+        semantic_type: InternalPartId
+        note: The part being made, not a component.
+      - operations: [build_list]
+        parameters: [part]
+        semantic_type: InternalPartId
+        note: >-
+          Finds build orders that make this part, not those that use it. For those, filter build
+          order lines by `part`.
+      - schema: BuildLine
+        properties: [part]
+        semantic_type: InternalPartId
+        note: A component that the build needs, not the part being made.
+      - operations: [build_line_list]
+        parameters: [part]
+        semantic_type: InternalPartId
+        note: Finds lines that need this part as a component, not builds that make it.
+      - operations: [build_item_list]
+        parameters: [part]
+        semantic_type: InternalPartId
+        note: >-
+          Compares the part of the allocated stock item, which can be a variant of the component or
+          a substitute for it.
+
+  - id: bom-part-ids
+    statement: >-
+      On a bill of materials line, `part` is the assembly and `sub_part` is the component. Both are
+      internal part IDs. When listing these lines, `part` finds the components of an assembly,
+      including lines inherited from the part it is a variant of. `uses` finds the lines where a part
+      can be used, including as an allowed variant or a substitute. On a substitute record, `part`
+      is the substitute, not the component it replaces.
+    source:
+      path: src/backend/InvenTree/part/models.py
+      quote: "parent_filter = Q(part__in=parents, inherited=True)"
+    verification: >-
+      Both filters match the inherited, variant and substitute rules in SQL, for parts where those
+      rules add lines.
+    affects:
+      - schema: BomItem
+        properties: [part]
+        semantic_type: InternalPartId
+        note: The assembly. The component is `sub_part`.
+      - schema: BomItem
+        properties: [sub_part]
+        semantic_type: InternalPartId
+        note: The component. The assembly is `part`.
+      - operations: [bom_list]
+        parameters: [part]
+        semantic_type: InternalPartId
+        note: >-
+          Takes the assembly and returns its component lines, including lines inherited from the
+          part it is a variant of. To find where a part is used, use `uses`.
+      - operations: [bom_list]
+        parameters: [uses]
+        semantic_type: InternalPartId
+        note: >-
+          Takes a component and returns the lines where it can be used, including as an allowed
+          variant or a substitute.
+      - schema: BomItemSubstitute
+        properties: [part]
+        semantic_type: InternalPartId
+        note: The substitute, not the component it replaces.
+      - operations: [bom_substitute_list]
+        parameters: [part]
+        semantic_type: InternalPartId
+        note: Takes the substitute, not the component it replaces.
+
+  - id: build-quantities
+    statement: >-
+      On a bill of materials line, `quantity` is what one assembly needs. On a build order,
+      `quantity` is the number of assemblies to make and `completed` is the number made so far. On a
+      build order line, `quantity` is the total of a component that the whole order needs, with any
+      allowance for setup and attrition already added.
+    source:
+      path: src/backend/InvenTree/part/models.py
+      quote: "required = self.quantity * self.piece_count * build_quantity"
+    verification: >-
+      For each bill of materials line, the newest open build order's quantity equals its quantity
+      times the number to make, plus the allowances.
+    affects:
+      - schema: BomItem
+        properties: [quantity]
+        note: What one assembly needs, before any allowance for setup and attrition.
+      - schema: Build
+        properties: [quantity]
+        note: The number of assemblies to make.
+      - schema: Build
+        properties: [completed]
+        note: The number of assemblies made so far, not a yes or no value.
+      - schema: BuildLine
+        properties: [quantity]
+        note: >-
+          The total that the whole build order needs, not what one assembly needs. Any allowance for
+          setup and attrition is already added.
+
+  - id: build-line-allocated
+    statement: >-
+      On a build order line, `allocated` leaves out stock that the build has already used, which is
+      in `consumed`. The quantity still to allocate is `quantity` minus `consumed` minus
+      `allocated`. This differs from sales order lines, where shipped stock stays in `allocated`.
+      The build order line filter `allocated=true` finds lines with nothing left to allocate, not
+      lines with any allocation.
+    source:
+      path: src/backend/InvenTree/build/models.py
+      quote: "return max(self.quantity - self.consumed - self.allocated_quantity(), 0)"
+    verification: >-
+      Every line's value equals its current allocations in SQL, lines of complete builds have
+      consumed stock and no allocation, and the filter counts match the rule.
+    affects:
+      - schema: BuildLine
+        properties: [allocated]
+        note: >-
+          Leaves out stock that the build has already used, which is in `consumed`. The quantity
+          still to allocate is `quantity` minus `consumed` minus `allocated`.
+      - schema: BuildLine
+        properties: [consumed]
+        note: Stock that the build has already used. It is no longer in `allocated`.
+      - operations: [build_line_list]
+        parameters: [allocated]
+        note: >-
+          `true` finds lines with nothing left to allocate, not lines with any allocation.
+      - schema: SalesOrderLineItem
+        properties: [allocated]
+        note: >-
+          Build order lines differ, because their `allocated` leaves out stock already used.
+
+  - id: build-statuses
+    statement: >-
+      Build orders have their own status codes. Code 20 is Production, 30 is Cancelled and 40 is
+      Complete. On purchase, sales, return and transfer orders, 30 is Complete and 40 is Cancelled.
+      For build orders, `outstanding=true` returns those that are Pending, On Hold or in Production.
+    source:
+      path: src/backend/InvenTree/build/status_codes.py
+      quote: "CANCELLED = 30, _('Cancelled'), ColorEnum.danger"
+    verification: >-
+      Codes and labels match the status endpoints and the build orders themselves, and the filter
+      count matches those statuses in SQL.
+    affects:
+      - schema: Build
+        properties: [status]
+        note: >-
+          Code 20 is Production, 30 is Cancelled and 40 is Complete. On other order types, 30 is
+          Complete and 40 is Cancelled.
+      - operations: [build_list]
+        parameters: [status]
+        note: Code 20 is Production, 30 is Cancelled and 40 is Complete.
+      - operations: [build_list]
+        parameters: [outstanding]
+        note: "`true` returns build orders that are Pending, On Hold or in Production."
+      - schema: PurchaseOrder
+        properties: [status]
+        note: &swapped Code 30 is Complete and 40 is Cancelled. Build orders have these the other way round.
+      - schema: SalesOrder
+        properties: [status]
+        note: *swapped
+      - schema: ReturnOrder
+        properties: [status]
+        note: *swapped
+      - schema: TransferOrder
+        properties: [status]
+        note: *swapped
+
+  - id: status-lookups
+    statement: >-
+      The generic status endpoint gives the same codes as the status endpoints for single record
+      types, but takes a status class name such as StockStatus or BuildStatus, not the name of a
+      record type. The custom status list has only the statuses that users added. It leaves out the
+      built-in ones.
+    source:
+      path: src/backend/InvenTree/generic/states/api.py
+      quote: "if cls.__name__ == status_class:"
+    verification: >-
+      Each single status endpoint returns the same body as the generic one for its class, and the
+      custom list matches its table in SQL and has no built-in code.
+    affects:
+      - operations: [generic_status_retrieve]
+        parameters: [statusmodel]
+        note: >-
+          Takes a status class name such as StockStatus or BuildStatus, not the name of a record
+          type.
+      - schema: GenericStateClass
+        properties: [status_class]
+        note: The generic status endpoint takes this name.
+      - schema: CustomState
+        properties: [key]
+        note: >-
+          The code of a status that users added. Built-in statuses are not in this list.
+      - schema: CustomState
+        properties: [logical_key]
+        note: The built-in code that this custom status is based on.
+
+  - id: price-break-kinds
+    statement: >-
+      There are three kinds of price break. Supplier price breaks are what a supplier charges for a
+      supplier part. Internal price breaks are what a part costs within the company. Sale price
+      breaks are what customers are charged for a part. On internal and sale price breaks, `part` is
+      an internal part ID, unlike on supplier price breaks.
+    source:
+      path: docs/docs/part/pricing.md
+      quote: "| Internal Price | How much a part costs to make |"
+    verification: >-
+      Each list matches its own table in SQL, and the `part` filter finds the internal part's
+      records for a number that is also the supplier part ID of another part.
+    affects:
+      - schema: PartInternalPrice
+        properties: [part]
+        semantic_type: InternalPartId
+        note: An internal part ID. On supplier price breaks, `part` is a supplier part ID.
+      - schema: PartSalePrice
+        properties: [part]
+        semantic_type: InternalPartId
+        note: An internal part ID. On supplier price breaks, `part` is a supplier part ID.
+      - operations: [pricing_internal_price_list, pricing_sale_price_list]
+        parameters: [part]
+        semantic_type: InternalPartId
+        note: Takes an internal part ID.
+      - schema: PartInternalPrice
+        properties: [price]
+        note: What the part costs within the company, not what a supplier or customer pays.
+      - schema: PartSalePrice
+        properties: [price]
+        note: What customers are charged for the part, not what it costs.
+      - schema: SupplierPriceBreak
+        properties: [price]
+        note: >-
+          This is what the supplier charges. Internal prices and sale prices are in their own lists.
+
+  - id: part-pricing-record
+    statement: >-
+      The part pricing endpoint takes an internal part ID. All its calculated amounts are converted
+      to the one currency in `currency`. `overall_min` and `overall_max` are the range of what the
+      part costs. They leave out what it sells for, which is in the fields that start with `sale_`.
+      The part fields `pricing_min` and `pricing_max` are the same overall range.
+    source:
+      path: src/backend/InvenTree/pricing/api.py
+      quote: "Note: The URL 'pk' refers to the linked Part instance (not the PartPricing instance)."
+    verification: >-
+      The endpoint returns the record that SQL links to the part ID, both overall fields equal one
+      of the cost fields and the part's own fields, and some sale prices fall outside the range.
+    affects:
+      - operations: [pricing_part_retrieve]
+        parameters: [id]
+        semantic_type: InternalPartId
+        note: Takes an internal part ID.
+      - schema: PartPricing
+        properties: [currency]
+        note: All calculated amounts in this record are converted to this currency.
+      - schema: PartPricing
+        properties: [overall_min, overall_max]
+        note: >-
+          One end of the range of what the part costs. Leaves out what it sells for. Same as
+          `pricing_min` and `pricing_max` on the part.
+      - schema: PartPricing
+        properties: [sale_price_min, sale_price_max, sale_history_min, sale_history_max]
+        note: What the part sells for. Not included in `overall_min` and `overall_max`.
+      - schema: Part
+        properties: [pricing_min, pricing_max]
+        note: >-
+          One end of the range of what the part costs, not what it sells for. Same as `overall_min`
+          and `overall_max` in part pricing.
+
+  - id: exchange-rates
+    statement: >-
+      In `exchange_rates`, each number is how much of that currency equals one unit of
+      `base_currency`. To convert an amount to the base currency, divide it by the rate.
+    source:
+      path: src/backend/InvenTree/common/api.py
+      quote: "response['exchange_rates'][rate.currency] = rate.value"
+    verification: >-
+      Prices in other currencies divided by their rate match the amounts that the server converted
+      to the base currency, and multiplied by it they do not.
+    affects:
+      - schema: CurrencyExchange
+        properties: [exchange_rates]
+        note: >-
+          Each number is how much of that currency equals one unit of `base_currency`. To convert an
+          amount to the base currency, divide it by the rate.
+
+  - id: linked-records
+    statement: >-
+      Notes and parameters can belong to many types of record. `model_type` and `model_id` together
+      say which record. The same `model_id` can be a part, a company or another type of record, so
+      filter by both.
+    source:
+      path: src/backend/InvenTree/common/api.py
+      quote: "fields = ['model_type', 'model_id', 'updated_by', 'template']"
+    verification: >-
+      Every pair matches SQL. One `model_id` returns parameters of two record types until
+      `model_type` is added, and IDs with notes are also IDs of other record types.
+    affects:
+      - schema: Parameter
+        properties: [model_id]
+        note: &linked The ID of a record of the type in `model_type`. Other types can have the same ID.
+      - schema: Note
+        properties: [model_id]
+        note: *linked
+      - operations: [parameter_list, note_list]
+        parameters: [model_id]
+        note: Send `model_type` too, because records of other types can have the same ID.
+
+  - id: parameter-values
+    statement: >-
+      A parameter's value is the text in `data`. `data_numeric` is that value as a number, converted
+      to the `units` of its parameter template, and is empty if the text is not a number. A
+      parameter template defines a name and units and has no value. A category parameter only sets a
+      template and a `default_value` for the category, so it does not give the value on any part.
+    source:
+      path: src/backend/InvenTree/common/models.py
+      quote: "self.data_numeric = InvenTree.conversion.convert_physical_value("
+    verification: >-
+      The same text with a unit prefix has a scaled number in the template's units, text values have
+      none, and parts in a category hold values that differ from the category default.
+    affects:
+      - schema: Parameter
+        properties: [data]
+        note: The value as text, as someone entered it.
+      - schema: Parameter
+        properties: [data_numeric]
+        note: >-
+          The value of `data` as a number, converted to the `units` of the parameter template. Empty
+          if the text is not a number.
+      - schema: ParameterTemplate
+        properties: [units]
+        note: >-
+          `data_numeric` on this template's parameters is in these units. The template itself has no
+          value.
+      - schema: CategoryParameterTemplate
+        properties: [default_value]
+        note: >-
+          A default for the category, not the value on any part. Values are in the parameter list.
+
+  - id: project-code-ids
+    statement: >-
+      On orders and build orders, `project_code` is the ID of a project code record, both as a field
+      and as a filter. The code that people read is in `project_code_label`, and in
+      `code` on the project code record.
+    source:
+      path: src/backend/InvenTree/order/api.py
+      quote: "queryset=common.models.ProjectCode.objects.all(),"
+    verification: Fields, labels and filter counts match the project code table in SQL.
+    affects:
+      - schema: PurchaseOrder
+        properties: [project_code]
+        note: &project The ID of a project code record. The code that people read is in `project_code_label`.
+      - schema: SalesOrder
+        properties: [project_code]
+        note: *project
+      - schema: ReturnOrder
+        properties: [project_code]
+        note: *project
+      - schema: TransferOrder
+        properties: [project_code]
+        note: *project
+      - schema: Build
+        properties: [project_code]
+        note: *project
+      - operations:
+          - order_po_list
+          - order_so_list
+          - order_ro_list
+          - order_transfer_order_list
+          - build_list
+        parameters: [project_code]
+        note: Takes the ID of a project code record, not the code that people read.
+      - schema: ProjectCode
+        properties: [code]
+        note: >-
+          The code that people read. Other records hold this record's `pk` in `project_code` and
+          this text in `project_code_label`.
+
+  - id: unit-lists
+    statement: >-
+      The custom unit list has only the units that users added. The list of all units has every unit
+      that the server knows, including those.
+    source:
+      path: src/backend/InvenTree/common/api.py
+      quote: "\"\"\"Return a list of all available units.\"\"\""
+    verification: >-
+      The custom list matches its table in SQL, and the full list has those units and others.
+    affects:
+      - schema: CustomUnit
+        properties: [name]
+        note: A unit that users added. Standard units are not in this list.
+      - schema: AllUnitListResponse
+        properties: [available_units]
+        note: Every unit that the server knows, including those that users added.
