@@ -1,6 +1,6 @@
 """A minimal gateway over the stub API. Phase 3 builds the real one.
 
-It enforces the path allow-list and the request count only. It has no time limits,
+It enforces GET only, the path allow-list and the request count only. It has no time limits,
 semaphore or redirect handling.
 """
 
@@ -41,20 +41,28 @@ class StubGateway:
         return tuple(self._events)
 
     async def get(self, path: str, query: Query | None = None) -> GatewayResponse:
+        return await self.request("GET", path, query)
+
+    async def request(self, method: str, path: str, query: Query | None = None) -> GatewayResponse:
         started = datetime.now(UTC)
-        if not path.startswith(ALLOWED) or any(c in path for c in "?#\\%") or ".." in path:
+        reason = None
+        if method != "GET":
+            reason = "only GET requests are allowed"
+        elif not path.startswith(ALLOWED) or any(c in path for c in "?#\\%") or ".." in path:
+            reason = f"path not allowed: {path}"
+        if reason is not None:
             self._events.append(
                 GatewayEvent(
                     outcome=GatewayOutcome.DENIED,
-                    method="GET",
+                    method=method,
                     path=path,
                     query="",
                     started_at=started,
                     seconds=0,
-                    detail="path not allowed",
+                    detail=reason,
                 )
             )
-            raise RequestDenied(f"path not allowed: {path}")
+            raise RequestDenied(reason)
         if self._sent >= self._limits.target_requests:
             raise BudgetExceeded(LimitName.TARGET_REQUESTS)
         self._sent += 1
