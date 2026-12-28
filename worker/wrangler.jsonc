@@ -1,0 +1,8 @@
+{
+  // Used to bundle the Worker and never to deploy it. config.capnp says how it runs.
+  "name": "rest-gauntlet-codemode",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "worker_loaders": [{ "binding": "LOADER" }],
+  "send_metrics": false
+}

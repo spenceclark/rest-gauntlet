@@ -2,8 +2,11 @@
   "name": "rest-gauntlet-codemode-worker",
   "version": "0.1.0",
   "private": true,
-  "description": "Local Cloudflare Worker for strategy F. Built in Phase 6F.",
+  "description": "Local Cloudflare Worker for strategy F",
   "type": "module",
+  "scripts": {
+    "build": "tsc && wrangler deploy --dry-run --outdir dist && node build-info.mjs"
+  },
   "engines": {
     "node": ">=22"
   },
