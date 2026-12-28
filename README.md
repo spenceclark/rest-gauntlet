@@ -24,6 +24,7 @@ uv run ruff check
 uv run ruff format --check
 uv run mypy
 uv run pytest
+uv run pytest -m live   # needs the fixture. See docs/integration.md
 ```
 
 ## Where things are

@@ -1,6 +1,6 @@
 # REST Gauntlet build plan
 
-Source: [rest-gauntlet-spec.md](rest-gauntlet-spec.md). Written 28 December 2026 (UTC). This plan covers the build, the pilot, the scored run and publication. Phase 0 is built; its contracts are described in [contracts.md](contracts.md).
+Source: [rest-gauntlet-spec.md](rest-gauntlet-spec.md). Written 28 December 2026 (UTC). This plan covers the build, the pilot, the scored run and publication. Phases 0 to 5 are built and merged, and gate G1 passed on 28 December: see [integration.md](integration.md). The contracts are frozen and described in [contracts.md](contracts.md).
 
 ## Decisions
 
@@ -14,7 +14,7 @@ Source: [rest-gauntlet-spec.md](rest-gauntlet-spec.md). Written 28 December 2026
 
 ## Assessment
 
-The spec is ready to build from. Its run counts and question totals add up. Reducing schema 608 by its rules gives exactly 74 GET operations: 33 order, 18 part, 12 company and 11 stock. The 54,400-token figure has not been checked, because it needs the Qwen tokenizer.
+The spec is ready to build from. Its run counts and question totals add up. Reducing schema 608 by its rules gives exactly 74 GET operations: 33 order, 18 part, 12 company and 11 stock. The Qwen 3.5 tokenizer gives 54,397 tokens, which confirms the spec's figure of roughly 54,400.
 
 These points need handling. Each has a default, so none blocks the start.
 
@@ -25,7 +25,7 @@ These points need handling. Each has a default, so none blocks the start.
 5. **The scope excludes useful data.** BOM, build, pricing and parameter endpoints sit outside the four allowed prefixes. Cases must not need them, except as deliberate "information unavailable" cases.
 6. **Some fixture areas are thin.** There are 7 return orders, 5 transfer orders and no stock items with an expiry date. Avoid expiry questions.
 7. **Abstention reasons are not fully defined.** Fix one short list of statuses and reasons, and show the same list in every strategy and question. Otherwise the format hints at which questions cannot be answered.
-8. **`limit` is marked required on the main list endpoints checked.** Probe whether the server enforces it, and record the result as a candidate fact.
+8. **`limit` is marked required on the main list endpoints checked.** The server does not enforce it. Without it, the purchase order list comes back as a bare array. Both are candidate facts.
 9. **Claude is both builder and contestant.** Disclose this in the article. Sealing the cases reduces the risk but does not remove it.
 10. **Code Mode is experimental, and FastMCP 4 changed its OpenAPI API.** Pin exact versions of both in Phase 0.
 
@@ -151,6 +151,7 @@ Each strategy is an adapter only: no calculations, automatic pagination, joins o
 
 ### 8S. Sealed cases (isolated thread)
 - Give the thread only the fixture, reduced spec, case format, category counts, abstention list and development template list. It must not see strategy code or the fact register, and must not work on either.
+- Give it the "Response cap and case design" section of [integration.md](integration.md) too.
 - Write 40 cases to the spec's distribution: 6, 6, 8, 6, 6, 4 and 4. Write SQL independently, materialise answers, and verify a permitted REST route for each answerable case.
 - Store everything outside this repository, in a folder no build thread opens. Commit only a hash of the sealed set.
 - Spencer reviews a sample. Suggested: 10 cases, including all 4 abstentions and at least one per category.
@@ -199,7 +200,13 @@ The scored run is 40 questions × 6 strategies × 5 models × 3 attempts = 3,600
 | Scored run with Haiku and Luna | $60 to $110 |
 | Scored run with Sonnet and Terra | $270 to $480 |
 
-These are estimates, not quotes. Each range runs from 90% to 60% of repeated input being served from cache. They assume 8 to 11 model requests and 5,000 to 6,000 output tokens per run, and about 3,000 new input tokens per request. Terra's cached price was not found, so it is assumed to be 10% of its input price. Prices are from a third-party tracker and OpenRouter pages, checked 27 to 28 December 2026. The pilot forecast replaces them.
+These are estimates, not quotes. Each range runs from 90% to 60% of repeated input being served from cache. They assume 8 to 11 model requests and 5,000 to 6,000 output tokens per run, and about 3,000 new input tokens per request. Prices were from a third-party tracker and OpenRouter pages, checked 27 to 28 December 2026. The pilot forecast replaces them.
+
+The ranges were worked out before Phase 4 read the providers' own price pages, and have not been recalculated. `config/prices.toml` has the current rates. Three of them change the estimate:
+
+- **Terra cache reads** cost 5% of the input price, not the 10% assumed here. This lowers the Terra figure.
+- **Cache writes** cost 1.25 times the input price, for GPT and for Claude's 5-minute cache. This raises every GPT and Claude figure.
+- **Haiku 5.5** costs five times as much per token for the whole request once its input passes 100,000 tokens. Strategies A and E start with large prompts, so check in the pilot whether they cross it. Stage 1 does not run Haiku, so the tier decision has to estimate this.
 
 ## Main risks
 
@@ -214,4 +221,4 @@ These are estimates, not quotes. Each range runs from 90% to 60% of repeated inp
 
 ## Next step
 
-Start Phase 0. When it is committed, Phases 1 to 5 can each go to a separate thread.
+Phases 6A, 6B, 6E, 6F, 7, 8D, 8S and 10 can start, each in a separate thread. Read "Response cap and case design" in [integration.md](integration.md) before writing cases.

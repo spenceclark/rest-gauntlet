@@ -1,0 +1,36 @@
+# Each query returns the expected value as JSON. For the ambiguous case it counts the matches.
+keys:
+  - case_id: smoke-ipn
+    expected: {status: answered, value: widget.green}
+    sql: SELECT to_json("IPN") FROM part_part WHERE id = 73
+    reference_requests:
+      - {path: /api/part/73/}
+  - case_id: smoke-order-count
+    expected: {status: answered, value: 21}
+    sql: SELECT count(*) FROM order_purchaseorder WHERE supplier_id = 2
+    reference_requests:
+      - {path: /api/order/po/, query: {supplier: 2, limit: 1}}
+  - case_id: smoke-line-price
+    expected: {status: answered, value: {amount: "0.05", currency: USD}}
+    sql: >-
+      SELECT json_build_object('amount', purchase_price::text, 'currency', purchase_price_currency)
+      FROM order_purchaseorderlineitem WHERE id = 1
+    reference_requests:
+      - {path: /api/order/po-line/1/}
+  - case_id: smoke-stock-items
+    expected:
+      status: answered
+      value:
+        - {stock_item_id: 27874, quantity: "40"}
+        - {stock_item_id: 27938, quantity: "40"}
+        - {stock_item_id: 28213, quantity: "30"}
+    sql: >-
+      SELECT json_agg(json_build_object('stock_item_id', id, 'quantity', quantity::text) ORDER BY id)
+      FROM stock_stockitem WHERE part_id = 64
+    reference_requests:
+      - {path: /api/stock/, query: {part: 64, limit: 100}}
+  - case_id: smoke-ambiguous
+    expected: {status: needs_clarification, reason: ambiguous_identifier}
+    sql: SELECT count(*) FROM part_part WHERE name = 'Red Widget'
+    reference_requests:
+      - {path: /api/part/, query: {search: Red Widget, limit: 100}}

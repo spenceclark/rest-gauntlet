@@ -4,7 +4,7 @@ import re
 
 import httpx2
 
-ALLOWED_PREFIXES = ("/api/part/", "/api/stock/", "/api/order/", "/api/company/")
+from rest_gauntlet.contracts import ALLOWED_PREFIXES
 
 # Percent-encoding is refused, so what is checked here is what the server sees.
 _PATH = re.compile(r"/(?:[A-Za-z0-9_.~-]+/)*[A-Za-z0-9_.~-]*")

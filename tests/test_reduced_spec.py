@@ -7,8 +7,8 @@ from typing import Any
 import pytest
 import yaml
 
-from rest_gauntlet.contracts import ReducedSpec
-from rest_gauntlet.spec import PATH_PREFIXES, load, load_reduced_spec, reduce_document
+from rest_gauntlet.contracts import ALLOWED_PREFIXES, ReducedSpec
+from rest_gauntlet.spec import load, load_reduced_spec, reduce_document
 from rest_gauntlet.spec.build import SOURCE_PATH, build
 from rest_gauntlet.spec.reduce import iter_refs
 
@@ -50,7 +50,7 @@ def test_every_get_in_scope_is_kept_unchanged(spec: ReducedSpec, source: dict[st
     assert spec.document["paths"] == {
         path: {"get": item["get"]}
         for path, item in source["paths"].items()
-        if path.startswith(PATH_PREFIXES) and "get" in item
+        if path.startswith(ALLOWED_PREFIXES) and "get" in item
     }
 
 

@@ -22,6 +22,7 @@ packages = ["src/rest_gauntlet"]
 
 [dependency-groups]
 dev = [
+    "jsonschema==4.26.0",
     "mypy==2.5.0",
     "pytest==9.2.0",
     "pytest-asyncio==1.5.0",
@@ -36,7 +37,8 @@ rest-gauntlet = "rest_gauntlet.cli:main"
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-addopts = "--strict-markers"
+addopts = "--strict-markers -m 'not live'"
+markers = ["live: needs the InvenTree fixture. Run with: uv run pytest -m live"]
 filterwarnings = ["error"]
 
 [tool.ruff]

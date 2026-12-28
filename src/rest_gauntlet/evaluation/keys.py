@@ -11,6 +11,7 @@ import yaml
 from pydantic import JsonValue
 
 from rest_gauntlet.contracts import (
+    ALLOWED_PREFIXES,
     Answered,
     AnswerKind,
     Case,
@@ -22,8 +23,6 @@ from rest_gauntlet.contracts import (
 from rest_gauntlet.contracts._base import Contract
 
 from .grading import normalise
-
-ALLOWED_PREFIXES = ("/api/part/", "/api/stock/", "/api/order/", "/api/company/")
 
 
 class KeyFile(Contract):

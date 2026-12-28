@@ -1,7 +1,4 @@
-"""Shared contracts. Change these only with agreement from every open track.
-
-They freeze at gate G1. See docs/contracts.md.
-"""
+"""Shared contracts, frozen at gate G1. See docs/contracts.md before changing one."""
 
 from .answer import (
     Answered,
@@ -34,11 +31,12 @@ from .ids import RunKey, Split, StrategyId
 from .limits import BudgetExceeded, LimitName, Limits
 from .model import Family, ModelConfig, Route
 from .run import RunLoop, RunOutcome, RunRecord, ToolCallRecord
-from .spec import Operation, ReducedSpec
+from .spec import ALLOWED_PREFIXES, Operation, ReducedSpec
 from .strategy import Strategy, StrategyBundle, StrategyContext
 from .usage import UsageRecord
 
 __all__ = [
+    "ALLOWED_PREFIXES",
     "AnswerKind",
     "AnswerSpec",
     "Answered",

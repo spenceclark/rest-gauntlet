@@ -1,8 +1,8 @@
 # Contracts
 
 These types let Phases 1 to 5 proceed in separate threads. They are in
-`src/rest_gauntlet/contracts/` and freeze at gate G1. Until then, change one only with agreement
-from every open track, because other tracks build against it.
+`src/rest_gauntlet/contracts/` and were frozen at gate G1 on 28 December 2026. Changing one now
+needs Spencer's agreement, because every later phase builds on them.
 
 ## Who builds what
 
@@ -20,6 +20,8 @@ Each track adds its own package and does not edit another track's. Phase 4 does 
 ## Rules the types do not show
 
 **Gateway**
+- `ALLOWED_PREFIXES` is the one definition of the scope. The gateway, the reduced spec and the case
+  checks all use it.
 - `get` returns every HTTP response, including 4xx and 5xx.
 - It raises `RequestDenied` or `TargetRequestFailed` when the agent may carry on. Adapters turn
   these into a tool error.
