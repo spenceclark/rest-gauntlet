@@ -29,7 +29,7 @@ A plain `uv run pytest` leaves the live checks out. It runs the same chain over 
 
 None affects which operations or parameters exist, so the reduced spec stays as it is.
 
-- **Integer bounds (18).** The published schema was exported from SQLite, and the fixture uses
+- **Integer bounds (36).** The published schema was exported from SQLite, and the fixture uses
   PostgreSQL.
 - **Custom statuses (3).** The dataset adds build status 125, "Pending Approval", and stock status
   150, "Incoming goods inspection". The spec does not list them.

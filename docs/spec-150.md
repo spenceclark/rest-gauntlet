@@ -140,3 +140,5 @@ enforcing its documented limit, so preflight has to check this again. The other 
 - List endpoints accept an undocumented `export` parameter, which writes a row to the database. The path check
   cannot see it.
 - `/api/user/me/roles/` and `/api/user/` show the API user's name, `gauntlet_reader`.
+- Regrading a stored pilot does not check which cases it ran on, so its old `dev-10` answers of "unavailable"
+  would now be marked wrong.
