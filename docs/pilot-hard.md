@@ -124,7 +124,7 @@ the 40 questions would have to be that dear to reach $48.60. If OpenRouter's Mis
 Connections to Anthropic and OpenAI failed with the same encryption error 3 times in about 1,340 requests over
 the pilots, and never in about 2,470 to OpenRouter. At that rate the scored run would see about 20 such
 outages. They can be replaced, at almost no cost. The cause is not known.
-The automatic retry covers only 429 and 5xx responses, so it does not catch these.
+The automatic retry covers only 429 and 5xx responses, so it did not catch these. A lost connection is now retried once: see [run-loop.md](run-loop.md).
 
 ## Suggestions for the sealed questions
 
