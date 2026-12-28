@@ -49,3 +49,9 @@ DiscoveryStrategy(StrategyId.D, lookup_document=enriched_document)  # D
 - D's document is read by `get_operation` and `get_schema` only. Resources and search always use the
   original specification, so rankings and search results are the same in B, C and D.
 - D's annotations must keep D's lookups within the response cap too.
+
+## Paid check
+
+On 28 December 2026, `scripts/paid_check.py` ran one smoke question with DeepSeek V4.1 Flash through
+OpenRouter. The model searched, listed resources, read one operation and made one API request. The
+answer graded correct. It took 4 model requests and cost $0.00053, as reported by OpenRouter.
