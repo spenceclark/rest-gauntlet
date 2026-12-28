@@ -34,7 +34,7 @@ the output for the sealed cases private until publication.
 |---|---|
 | Outages and missing attempts | Left out of every rate and shown separately. Every other failure counts against the model |
 | Replaced outages | Tokens and cost count. Score, latency and load do not |
-| p95 | Nearest rank: the smallest value that at least 95% of attempts do not exceed |
+| p95 | Nearest rank: the smallest value that at least 95% of attempts do not exceed. With fewer than 20, that is the largest |
 | Latency and load | All scored attempts, including failed ones. Only the limits table uses passed runs |
 | Consistency | Only for questions where every scheduled attempt was scored |
 | Unknown tokens or cost | Never counted as 0. A total that leaves some out is marked ≥, and the CSV gives the number of known requests |
@@ -55,7 +55,8 @@ seed. Tests check it against a list of every possible resample.
 `uv run python scripts/check_intervals.py` simulates 10,000 comparisons of 40 questions with no true
 difference. The interval contains zero 94.6% of the time. Treating the three attempts as independent
 gives 91.8%. The simulation is made up, so the real coverage may differ. With the pilot's 10
-questions, treat intervals as rough.
+questions, treat intervals as rough. When every question gives the same difference, the report
+shows no interval, because resampling cannot show how uncertain that result is.
 
 The intervals are not adjusted for the number of comparisons. Five models with 15 pairs each give
 75, so a few will exclude zero by chance.
