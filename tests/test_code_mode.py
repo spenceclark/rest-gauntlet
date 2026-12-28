@@ -209,15 +209,39 @@ async def test_refused_requests_are_errors_the_script_can_catch() -> None:
     ]
 
 
-async def test_a_truncated_response_arrives_as_flagged_text() -> None:
+async def test_a_script_can_read_a_shortened_response_and_the_model_is_told() -> None:
+    rows = [{"pk": pk, "name": "x" * 90} for pk in range(9)]
+
+    async def handler(request: httpx2.Request) -> httpx2.Response:
+        size = int(request.url.params["limit"])
+        return httpx2.Response(200, json={"count": 9, "next": None, "results": rows[:size]})
+
+    def count(*sizes: int) -> ToolCallPart:
+        return execute(f"""async () => {{
+            const seen = [];
+            for (const limit of {list(sizes)}) {{
+                const r = await codemode.request(
+                    {{ method: "GET", path: "/api/part/", query: {{ limit }} }});
+                seen.push([r.truncated === true, "response_incomplete" in r.body,
+                    r.body.results.length]);
+            }}
+            return seen;
+        }}""")
+
     record = await run(
-        execute('async () => codemode.request({ method: "GET", path: "/api/part/" })'),
+        count(9, 2, 8),
+        count(2),
         GOOD,
-        response_chars=20,
+        transport=httpx2.MockTransport(handler),
+        response_chars=900,
     )
-    result = value(record.tool_calls[0])
-    assert (result["status"], result["truncated"], len(result["body"])) == (200, True, 20)
-    assert record.gateway_events[0].truncated
+    cut, whole = record.tool_calls
+    seen, notice = value(cut)
+    assert [flags[:2] for flags in seen] == [[True, True], [False, False], [True, True]]
+    assert 0 < seen[0][2] < 8
+    assert seen[1][2] == 2
+    assert notice.startswith("Incomplete data: 2 of the API responses")
+    assert value(whole) == [[False, False, 2]]
 
 
 async def test_a_used_up_limit_ends_the_run_even_if_the_script_catches_it() -> None:

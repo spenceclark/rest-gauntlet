@@ -31,6 +31,7 @@ Each track adds its own package and does not edit another track's. Phase 4 does 
   no event; the run record names the limit.
 - `request` is `get` for adapters whose caller chooses the method, such as strategy F. It denies
   and logs anything but GET.
+- A query with an `export` parameter is denied, because InvenTree writes to its database for one.
 
 **Strategies**
 - `StrategyBundle.instructions` must be byte-identical across runs, or prompt caching fails.

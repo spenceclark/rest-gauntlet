@@ -1,4 +1,5 @@
 import asyncio
+import json
 import time
 from collections.abc import AsyncIterator, Callable, Coroutine
 from contextlib import asynccontextmanager
@@ -32,7 +33,8 @@ from rest_gauntlet.contracts import (
     StrategyId,
     TargetRequestFailed,
 )
-from rest_gauntlet.gateway import HttpGateway, Scope, http_gateway_factory
+from rest_gauntlet.contracts.gateway import QueryScalar
+from rest_gauntlet.gateway import NOTICE, HttpGateway, Scope, http_gateway_factory
 from rest_gauntlet.stubs import (
     STUB_MODEL,
     StubRunLoop,
@@ -162,11 +164,13 @@ async def test_long_responses_are_cut_by_characters_and_logged() -> None:
     async def handler(request: httpx2.Request) -> httpx2.Response:
         return httpx2.Response(200, text="é" * int(request.url.params["n"]))
 
-    async with opened(handler, response_chars=20) as gateway:
-        exact = await gateway.get("/api/part/", {"n": 20})
-        over = await gateway.get("/api/part/", {"n": 21})
-    assert (exact.text, exact.truncated, exact.body_bytes) == ("é" * 20, False, 40)
-    assert (over.text, over.truncated, over.body_bytes) == ("é" * 20, True, 42)
+    async with opened(handler, response_chars=500) as gateway:
+        exact = await gateway.get("/api/part/", {"n": 500})
+        over = await gateway.get("/api/part/", {"n": 501})
+    assert (exact.text, exact.truncated, exact.body_bytes) == ("é" * 500, False, 1000)
+    assert (over.truncated, over.body_bytes, over.content_type) == (True, 1002, "application/json")
+    assert len(over.text) == 500
+    assert set(json.loads(over.text)) == {NOTICE, "text"}
     assert [event.truncated for event in gateway.events] == [False, True]
 
 
@@ -252,6 +256,25 @@ async def test_other_methods_are_denied(open_gateway: GatewayFactory, method: st
     assert sent.outcome is GatewayOutcome.RESPONSE
 
 
+@pytest.mark.parametrize("value", [True, False, "", "csv", ["true", "false"]])
+@pytest.mark.parametrize("open_gateway", [factory(), stub_gateway_factory(LIMITS)])
+async def test_exports_are_denied(open_gateway: GatewayFactory, value: QueryScalar) -> None:
+    async with open_gateway(KEY) as gateway:
+        with pytest.raises(RequestDenied, match="export is not allowed"):
+            await gateway.get("/api/part/", {"limit": 1, "export": value})
+        await gateway.get("/api/part/", {"limit": 1, "search": "export"})
+    assert outcomes(gateway) == [GatewayOutcome.DENIED, GatewayOutcome.RESPONSE]
+
+
+async def test_a_denied_export_is_never_sent_and_is_logged_with_its_query() -> None:
+    gate = Gate()
+    async with opened(gate) as gateway:
+        with pytest.raises(RequestDenied):
+            await gateway.get("/api/part/", {"export": True})
+    assert gate.entered == 0
+    assert gateway.events[0].query == "export=true"
+
+
 @pytest.mark.parametrize(
     "origin", ["ftp://host", "host:8000", "http://host/api", "http://a:b@host", "http://", ""]
 )
@@ -296,6 +319,8 @@ async def test_redirects_inside_the_scope_are_followed_and_counted(location: str
         "/api/user/me/",
         "/api/part/../user/me/",
         "/api/part/%2e%2e/user/",
+        "/api/part/1/?export=true",
+        "/api/part/1/?%65xport=true",
         "http://[bad/",
     ],
 )

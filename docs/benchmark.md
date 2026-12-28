@@ -17,8 +17,8 @@ results. `~/.rest-gauntlet/runs/` is the usual place. Models are in `config/mode
 
 - **Resume** by giving the same `run` command again. It carries on with the runs that have no record.
 - **It refuses to resume** if anything that affects results has changed: questions, schedule, limits,
-  spec, fixture, concurrency, a model's settings or price, or the code. It names what changed. Code
-  means `src/rest_gauntlet/`, `worker/` and `uv.lock`, without the reporting parts. Uncommitted
+  spec, fixture, endpoint labels, concurrency, a model's settings or price, or the code. It names what
+  changed. Code means `src/rest_gauntlet/`, `worker/` and `uv.lock`, without the reporting parts. Uncommitted
   changes count.
 - **The ceiling** covers everything ever spent in `DIR`, and may be changed on resume. Runs that it
   stopped are recorded as outages.

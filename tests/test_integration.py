@@ -70,7 +70,10 @@ def gateways(
 
 def test_every_operation_is_within_the_gateway_scope() -> None:
     scope = Scope("http://127.0.0.1:8608")
-    paths = [re.sub(r"\{\w+\}", "1", op.path) for op in load_reduced_spec().operations]
+    paths = [
+        re.sub(r"\{\w+\}", "1", op.path.replace("{statusmodel}", "StockStatus"))
+        for op in load_reduced_spec().operations
+    ]
     assert len(set(paths)) == 150
     assert [(p, scope.refusal("GET", p)) for p in paths if scope.refusal("GET", p)] == []
 

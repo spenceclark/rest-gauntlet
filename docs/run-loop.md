@@ -13,7 +13,7 @@ through a schedule of them.
 | Provider retry | One per run, for a 429 or 5xx, or an error OpenRouter puts inside a 200. Exhausted quota, or a requested wait over 30 s, is not retried. |
 | Lost connection | One more retry per run, apart from the provider retry. It covers `httpx2.NetworkError` (such as the TLS errors in the pilots) and `RemoteProtocolError`. Time-outs are not retried. With no model request left, the run is an outage. |
 | Format repair | One per run. An empty reply counts as a format error. |
-| Outages | 429, 5xx, lost connections, bad keys and harness faults are `infrastructure_error`. A request the provider rejects as invalid, such as one over the context limit, is `model_error`. |
+| Outages | 429, 5xx, lost connections, bad keys and harness faults are `infrastructure_error`. A request the provider rejects as invalid, such as one over the context limit, is `model_error`. An error while closing the strategy never changes how a run ended. |
 
 ## Provider settings
 
