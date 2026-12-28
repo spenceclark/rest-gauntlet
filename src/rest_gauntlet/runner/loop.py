@@ -175,6 +175,12 @@ class BenchmarkRunLoop:
                 run.started_at = datetime.now(UTC)
                 try:
                     await self._ask(run, case, RecordedModel(model, recorder), bundle)
+                except Exception as error:
+                    # Settled here, because closing the strategy can raise an error of its own
+                    # that replaces this one.
+                    run.timed_out = clock.expired()
+                    _end_with_error(run, recorder, error)
+                    raise
                 finally:
                     run.finished_at = datetime.now(UTC)
                     run.timed_out = clock.expired()
