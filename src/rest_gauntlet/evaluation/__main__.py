@@ -45,8 +45,11 @@ def main(argv: list[str] | None = None) -> int:
         print("scores reproduce" if same else "scores differ", file=sys.stderr)
         return 0 if same else 1
     args.out.write_text(text, encoding="utf-8", newline="\n")
-    for verdict, count in sorted(Counter(item.verdict for item in grades).items()):
+    current = [item for item in grades if item.superseded_by is None]
+    for verdict, count in sorted(Counter(item.verdict for item in current).items()):
         print(f"{count:6}  {verdict}")
+    if len(current) < len(grades):
+        print(f"{len(grades) - len(current):6}  replaced outages, not scored")
     return 0
 
 

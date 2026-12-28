@@ -68,6 +68,8 @@ class Grade(Contract):
     passed: bool
     verdict: Verdict
     detail: str | None = None
+    superseded_by: str | None = None
+    """record_id of the replacement. Count this run's cost, but not its score."""
 
 
 def grade(case: Case, key: CaseKey, record: RunRecord) -> Grade:

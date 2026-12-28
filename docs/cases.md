@@ -84,7 +84,9 @@ uv run python -m rest_gauntlet.evaluation grade RECORDS... --cases CASES --keys 
 ```
 
 Records are JSON Lines files with one `RunRecord` on each line. Every record gets a grade, including
-failures and their replacements. The output is identical for the same input, and `--verify`
+failures. When a run replaces an outage, the outage's grade names the new record in
+`superseded_by`. Score only grades without it, but count the cost of every record. Regrading stops
+if anything except an outage was replaced, or if an attempt has two current records. The output is identical for the same input, and `--verify`
 compares it with an existing file instead of writing. No model or API is called.
 
 `evaluation.dataset.build_dataset` gives the same scores through Pydantic Evals.

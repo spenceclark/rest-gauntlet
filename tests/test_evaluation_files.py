@@ -197,6 +197,54 @@ def test_regrading_is_repeatable_whatever_the_record_order() -> None:
     assert to_jsonl(first) == to_jsonl(regrade(CASES, KEYS, RECORDS[::-1]))
 
 
+def outage(record_id: str, replaces: str | None = None) -> RunRecord:
+    changes = {"outcome": RunOutcome.INFRASTRUCTURE_ERROR, "replaces": replaces}
+    return record("example-count", None, record_id).model_copy(update=changes)
+
+
+def rerun(replaces: str | None, record_id: str = "new", attempt: int = 1) -> RunRecord:
+    answered = record("example-count", Answered(value=12), record_id, attempt)
+    return answered.model_copy(update={"replaces": replaces})
+
+
+def test_only_the_latest_replacement_is_scored(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    records = [outage("o1"), outage("o2", "o1"), rerun("o2")]
+    for order in (records, records[::-1]):
+        grades = {g.record_id: g for g in regrade(CASES, KEYS, order)}
+        assert {i: g.superseded_by for i, g in grades.items()} == {
+            "o1": "o2",
+            "o2": "new",
+            "new": None,
+        }
+        assert grades["new"].passed
+    path = tmp_path / "records.jsonl"
+    path.write_text("".join(f"{r.model_dump_json()}\n" for r in records), encoding="utf-8")
+    files = ["--cases", str(CASES_PATH), "--keys", str(KEYS_PATH)]
+    assert main(["grade", str(path), "--out", str(tmp_path / "out"), *files]) == 0
+    printed = capsys.readouterr().out
+    assert "1  correct_answer" in printed
+    assert "infrastructure_error" not in printed
+    assert "2  replaced outages" in printed
+
+
+@pytest.mark.parametrize(
+    ("records", "problem"),
+    [
+        ([record("example-count", Answered(value=13), "bad"), rerun("bad")], "only replace"),
+        ([outage("o1"), rerun("o1", attempt=2)], "only replace"),
+        ([rerun("gone")], "missing record"),
+        ([outage("o1"), rerun("o1"), rerun("o1", "newer")], "replaced twice"),
+        ([outage("o1"), rerun(None)], "2 current records"),
+        ([outage("o1", "o2"), outage("o2", "o1")], "0 current records"),
+    ],
+)
+def test_invalid_replacements_stop_regrading(records: list[RunRecord], problem: str) -> None:
+    with pytest.raises(ValueError, match=problem):
+        regrade(CASES, KEYS, records)
+
+
 def test_regrading_refuses_doubtful_input() -> None:
     with pytest.raises(ValueError, match="twice"):
         regrade(CASES, KEYS, [RECORDS[0], RECORDS[0]])
