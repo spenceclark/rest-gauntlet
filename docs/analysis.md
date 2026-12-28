@@ -12,8 +12,8 @@ uv run python -m rest_gauntlet.analysis RUNS --grades GRADES --cases CASES --mod
 two pilot stages. Grade all their records into one file first. `--effort effort/log.csv` adds the
 effort table. The output is identical for the same input.
 
-`MODELS` is a TOML file with one `[[model]]` entry per model, holding the `ModelConfig` fields. It
-does not exist yet: gate G2 chooses the models. It is needed because a run record holds only the
+`MODELS` is `config/models.toml`, with one `[[model]]` entry per model, holding the `ModelConfig`
+fields. It is needed because a run record holds only the
 model's key and the name the provider returned, which can differ from the name in the price file.
 
 ## Files written
