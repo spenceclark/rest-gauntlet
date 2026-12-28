@@ -41,6 +41,7 @@ STRATEGIES = {
     StrategyId.D: "rest_gauntlet.strategies.domain:overlay_strategy",
     StrategyId.E: "rest_gauntlet.strategies.generated_tools:GeneratedTools",
     StrategyId.F: "rest_gauntlet.strategies.code_mode:CodeModeStrategy",
+    StrategyId.F2: "rest_gauntlet.strategies.code_mode_full:FullResponseCodeMode",
 }
 
 LABELS = ROOT / "cases/operation-labels.yaml"
