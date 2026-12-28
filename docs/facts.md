@@ -45,7 +45,7 @@ Two behaviour tests allow for exceptions in the dataset:
 - `build-quantities`: one old line of an open build order lacks its attrition allowance. For orders
   that are partly made, `completed` equals the finished stock on most but not all of them.
 - `exchange-rates`: some prices that the server converted differ from today's rate by up to 7%.
-  Nearly all of those were calculated on an earlier day.
+  Most of those were calculated on an earlier day.
 
 ## Endpoints that look like others
 
