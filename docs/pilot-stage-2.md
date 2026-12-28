@@ -54,9 +54,20 @@ The two runs that a limit ended in stage 2:
 
 **Recommendation: raise tool calls from 40 to 60, and keep the rest.** The spec says to raise a limit when
 ordinary correct routes have too little room. On `dev-08`, Mistral passed with 39 calls in B and 37 in C, so
-a slightly larger order would have failed. The limits have not been changed. If this one is, the two runs
-it ended should be repeated. That costs about one cent, but needs a new run directory, because changed
-limits stop a schedule from resuming. No other run reached it.
+a slightly larger order would have failed. No other run reached the limit.
+
+**Since then, Spencer agreed, and the limit is 60.** The tables here still show the pilot as it ran, at 40.
+The two runs that the old limit ended were repeated once each on `dev-08`, for $0.02:
+
+| Run | Result at 60 | Tool calls | Directory in `~/.rest-gauntlet/runs` |
+|---|---|---:|---|
+| DeepSeek, C | Passed, in 69 s | 55 | `tool-limit-60-deepseek-c` |
+| Mistral, D | Hit the limit again, after 33 s | 61 | `tool-limit-60-mistral-d` |
+
+DeepSeek needed the extra room. Mistral had already fetched the unallocated stock of the four parts it was unsure
+of by call 53. It then asked for transfer orders for all eight parts, which went past 60. That is a model
+checking more than it needs to, so a higher limit is not recommended. The two results are not added to
+the scores above.
 
 ## Truncation
 
