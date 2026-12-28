@@ -23,6 +23,7 @@ from rest_gauntlet.contracts import (
     StrategyContext,
     StrategyId,
 )
+from rest_gauntlet.evaluation.cases import cases_digest
 from rest_gauntlet.runner import PriceTable
 
 ROOT = Path(__file__).parents[3]
@@ -41,6 +42,8 @@ STRATEGIES = {
     StrategyId.E: "rest_gauntlet.strategies.generated_tools:GeneratedTools",
     StrategyId.F: "rest_gauntlet.strategies.code_mode:CodeModeStrategy",
 }
+
+LABELS = ROOT / "cases/operation-labels.yaml"
 
 # What can change how an agent behaves. Reporting code is left out, so fixing it does not stop a
 # schedule from resuming.
@@ -119,8 +122,10 @@ def schedule_inputs(
     inputs = {
         "limits": limits.digest(),
         "spec": spec.sha256,
-        "cases": _digest(*(case.model_dump_json() for case in cases)),
+        "cases": cases_digest(cases),
         "fixture": hashlib.sha256((ROOT / "fixture/lock.json").read_bytes()).hexdigest(),
+        # No run reads the labels, but the analysis must use the ones fixed before the first run.
+        "operation labels": hashlib.sha256(LABELS.read_bytes()).hexdigest(),
         "code": code_digest(),
         "concurrency": str(concurrency),
     }

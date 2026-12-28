@@ -5,7 +5,7 @@ looks things up with four tools, then sends requests with the shared `api_get`.
 
 | Tool | Returns |
 |---|---|
-| `list_resources` | 38 resources, each with its operation IDs |
+| `list_resources` | 79 resources, each with its operation IDs |
 | `search_operations(query)` | Up to 10 operations, best first, and the number that matched |
 | `get_operation(operation_id)` | The operation as an OpenAPI excerpt, with its response schema |
 | `get_schema(name)` | One schema as an OpenAPI excerpt |

@@ -4,10 +4,12 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 import pytest
+from anyio import BrokenResourceError
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from pydantic_ai import FunctionToolset
+from pydantic_ai.exceptions import UnexpectedModelBehavior
 from pydantic_ai.messages import (
     ModelMessage,
     ModelResponse,
@@ -39,9 +41,15 @@ class ToolStrategy:
 
     id = StrategyId.A
 
-    def __init__(self, action: Any = None, open_seconds: float = 0) -> None:
+    def __init__(
+        self,
+        action: Any = None,
+        open_seconds: float = 0,
+        close_error: Exception | None = None,
+    ) -> None:
         self._action = action
         self._open_seconds = open_seconds
+        self._close_error = close_error
 
     @asynccontextmanager
     async def open(self, context: StrategyContext) -> AsyncIterator[StrategyBundle]:
@@ -52,7 +60,12 @@ class ToolStrategy:
         async def act() -> str:
             return str(await self._action())
 
-        yield StrategyBundle(instructions="Use act.", toolsets=(toolset,))
+        try:
+            yield StrategyBundle(instructions="Use act.", toolsets=(toolset,))
+        finally:
+            if self._close_error:
+                # Replaces the run's own error, as a broken MCP connection does when it closes.
+                raise self._close_error from None
 
 
 ACT = ToolCallPart("act", {})
@@ -116,7 +129,7 @@ async def test_limits_allow_exactly_their_value(limit: LimitName) -> None:
 
 
 async def test_failed_and_unknown_tool_calls_use_the_limit() -> None:
-    denied = ToolCallPart("api_get", {"path": "/api/user/"})
+    denied = ToolCallPart("api_get", {"path": "/api/user/me/"})
     invalid = ToolCallPart("api_get", {"wrong": 1})
     unknown = ToolCallPart("no_such_tool", {})
     for call in (denied, invalid, unknown):
@@ -160,6 +173,36 @@ async def test_the_time_limit_ends_a_slow_tool() -> None:
     )
     assert record.exhausted_limit is LimitName.RUN_SECONDS
     assert [c.name for c in record.tool_calls] == ["act"]
+
+
+@pytest.mark.parametrize(
+    ("error", "outcome", "limit"),
+    [
+        (BudgetExceeded(LimitName.TARGET_REQUESTS), RunOutcome.BUDGET_EXCEEDED, "target_requests"),
+        (None, RunOutcome.BUDGET_EXCEEDED, "run_seconds"),
+        (UnexpectedModelBehavior("bad"), RunOutcome.MODEL_ERROR, None),
+        (ConnectionResetError("lost"), RunOutcome.INFRASTRUCTURE_ERROR, None),
+    ],
+)
+async def test_an_error_while_closing_does_not_hide_how_the_run_ended(
+    error: Exception | None, outcome: RunOutcome, limit: str | None
+) -> None:
+    async def act() -> None:
+        if error is None:
+            await asyncio.sleep(30)
+        else:
+            raise error
+
+    strategy = ToolStrategy(act, close_error=BrokenResourceError())
+    changes = {"run_seconds": 0.3} if error is None else {}
+    record = await run_scripted(ACT, GOOD, strategy=strategy, **changes)
+    assert (record.outcome, record.exhausted_limit) == (outcome, limit)
+    assert "BrokenResourceError" not in (record.error or "")
+
+
+async def test_an_error_while_closing_does_not_undo_an_answer() -> None:
+    record = await run_scripted(GOOD, strategy=ToolStrategy(close_error=BrokenResourceError()))
+    assert (record.outcome, record.error) == (RunOutcome.COMPLETED, None)
 
 
 async def test_strategy_setup_is_outside_the_time_limit(monkeypatch: pytest.MonkeyPatch) -> None:

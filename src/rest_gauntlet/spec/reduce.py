@@ -4,7 +4,7 @@ import json
 from collections.abc import Iterator, Mapping
 from typing import Any
 
-from rest_gauntlet.contracts import ALLOWED_PREFIXES, Operation
+from rest_gauntlet.contracts import ALLOWED_PATHS, Operation
 
 _COMPONENTS = "#/components/"
 
@@ -51,7 +51,7 @@ def reduce_document(document: Mapping[str, Any]) -> dict[str, Any]:
     methods = {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
     paths: dict[str, Any] = {}
     for path, item in document["paths"].items():
-        if path.startswith(ALLOWED_PREFIXES) and "get" in item:
+        if path in ALLOWED_PATHS and "get" in item:
             if unexpected := set(item) - methods:
                 raise ValueError(f"unsupported path-level keys on {path}: {sorted(unexpected)}")
             paths[path] = {"get": item["get"]}

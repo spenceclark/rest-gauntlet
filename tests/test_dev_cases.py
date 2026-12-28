@@ -105,6 +105,7 @@ SOLVERS: dict[str, Solve] = {
     "dev-06": metres_outstanding,
     "dev-07": goods_value,
     "dev-08": shortfall,
+    "dev-10": lambda b: b[0]["results"][0]["target_date"],
 }
 ANSWERABLE = [key for key in KEYS.values() if isinstance(key.expected, Answered)]
 
@@ -121,10 +122,9 @@ def test_answers_match_the_database(key: CaseKey) -> None:
     if isinstance(key.expected, Answered):
         expected = normalise(key.expected, CASES[key.case_id].answer_format)
         assert comparable(found) == comparable(expected)
-    elif key.expected.reason == "ambiguous_term":
-        assert found > 1
     else:
-        assert found == 0
+        assert key.expected.reason == "ambiguous_term"
+        assert found > 1
 
 
 @pytest.mark.live

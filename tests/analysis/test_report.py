@@ -2,6 +2,7 @@
 
 import csv
 import random
+import re
 from collections.abc import Sequence
 from decimal import Decimal
 from pathlib import Path
@@ -14,6 +15,7 @@ from rest_gauntlet.analysis.data import build_study, read_journal
 from rest_gauntlet.analysis.report import write_report
 from rest_gauntlet.contracts import Case, Category, RunOutcome, RunRecord, StrategyId
 from rest_gauntlet.evaluation.__main__ import main as evaluation
+from rest_gauntlet.evaluation.cases import cases_digest, check_used
 from rest_gauntlet.evaluation.regrade import regrade
 from rest_gauntlet.runner import Manifest, RunStore, SpendLedger
 
@@ -39,7 +41,7 @@ CASES = [case("q1"), case("q2"), case("none", Category.UNANSWERABLE)]
 def tables(report: str) -> dict[str, list[list[str]]]:
     """The cells of each section's table, without the header."""
     found = {}
-    for section in report.split("\n## ")[1:]:
+    for section in re.split(r"\n##+ ", report)[1:]:
         lines = [line for line in section.splitlines() if line.startswith("|")]
         found[section.splitlines()[0]] = [
             [value.strip() for value in line.strip("|").split("|")] for line in lines[2:]
@@ -104,17 +106,24 @@ def test_stored_runs_become_a_report(tmp_path: Path) -> None:
         ]
     )
 
+    needed = ["needed", "--labels", str(ROOT / "cases/operation-labels.yaml")]
+    needed += ["--keys", str(tmp_path / "keys.yaml"), "--out", str(tmp_path / "needed.json")]
+    assert evaluation(needed) == 0
+
     def run(out: str, order: list[str]) -> dict[str, bytes]:
         options = ["--grades", grades, "--models", str(tmp_path / "models.toml")]
         options += ["--prices", str(tmp_path / "prices.toml")]
         options += ["--limits", str(ROOT / "config/limits.toml")]
+        options += ["--labels", str(ROOT / "cases/operation-labels.yaml")]
+        options += ["--needed", str(tmp_path / "needed.json")]
         options += ["--effort", str(ROOT / "effort/log.csv"), "--out", str(tmp_path / out)]
         assert main([*order, *shared, *options]) == 0
         return {path.name: path.read_bytes() for path in (tmp_path / out).iterdir()}
 
     first = run("one", stages)
     assert first == run("two", stages)
-    assert first.keys() == {"report.md", "cells.csv", "questions.csv", "comparisons.csv"}
+    names = ("report.md", "cells.csv", "questions.csv", "comparisons.csv")
+    assert first.keys() == {*names, "planned.csv", "distractors.csv"}
     assert b"\r" not in b"".join(first.values())
 
     report = first["report.md"].decode()
@@ -149,7 +158,7 @@ def test_every_table_is_well_formed_when_cells_are_empty(tmp_path: Path) -> None
     assert found["Accuracy and abstention"][0][2:4] == ["0", "–"]  # noqa: RUF001
     assert found["Cost in USD"][1][2] == "not reported"
     assert found["Cost in USD"][1][-1] == "undefined"
-    assert found["Differences between strategies"][0][2] == "too few questions"
+    assert found["Differences between strategies (exploratory)"][0][2] == "too few questions"
     assert "ended in an outage and were not replaced: 1." in report
 
 
@@ -176,7 +185,7 @@ def test_ties_and_uniform_differences_are_not_overstated(tmp_path: Path) -> None
     found = tables((tmp_path / "report.md").read_text(encoding="utf-8"))
     [tool_calls] = [row for row in found["Limits"] if row[0] == "Tool calls"]
     assert tool_calls[2] == "17 (direct A, direct B)"
-    assert found["Differences between strategies"][0][2] == "+0.0 (no interval)"
+    assert found["Differences between strategies (exploratory)"][0][2] == "+0.0 (no interval)"
 
 
 def test_the_journal_reader_leaves_a_cut_off_line_alone(tmp_path: Path) -> None:
@@ -189,6 +198,37 @@ def test_the_journal_reader_leaves_a_cut_off_line_alone(tmp_path: Path) -> None:
     before = path.read_bytes()
     assert read_journal(path) == {"one": Decimal("3.5")}
     assert path.read_bytes() == before
+
+
+def test_changed_questions_are_refused_when_grading_and_reporting(tmp_path: Path) -> None:
+    """A question that became answerable must not regrade runs from before."""
+    before, after = case("none", Category.UNANSWERABLE), case("none")
+    records = [record("none")]
+    manifest = Manifest(
+        seed=1, inputs={"cases": cases_digest([before])}, schedule=(records[0].key,)
+    )
+    # Other questions in the file do not matter.
+    check_used([case("q1"), before], manifest)
+    with RunStore.open(tmp_path / "run", manifest) as store:
+        store.append(records[0])
+    rows = [{"name": "none", "inputs": after.model_dump(mode="json")}]
+    (tmp_path / "cases.yaml").write_text(yaml.safe_dump({"name": "made-up", "cases": rows}))
+    keys = [key_for(after).model_dump(mode="json")]
+    (tmp_path / "keys.yaml").write_text(yaml.safe_dump({"keys": keys}))
+    arguments = ["grade", str(tmp_path / "run/records.jsonl"), "--out", str(tmp_path / "grades")]
+    arguments += ["--cases", str(tmp_path / "cases.yaml"), "--keys", str(tmp_path / "keys.yaml")]
+    with pytest.raises(ValueError, match="different version of the questions"):
+        evaluation(arguments)
+    assert not (tmp_path / "grades").exists()
+    with pytest.raises(ValueError, match="different version of the questions"):
+        build_study(
+            manifests=[manifest],
+            records=records,
+            grades=regrade([after], [key_for(after)], records),
+            cases=[after],
+            models=MODELS,
+            prices=PRICES,
+        )
 
 
 class TestMismatchedInputs:

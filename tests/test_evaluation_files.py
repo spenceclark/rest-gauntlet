@@ -113,7 +113,7 @@ INTEGER, DECIMAL = ScalarSpec(kind=AnswerKind.INTEGER), ScalarSpec(kind=AnswerKi
         (
             1,
             INTEGER,
-            {"reference_requests": (ReferenceRequest(path="/api/bom/"),)},
+            {"reference_requests": (ReferenceRequest(path="/api/settings/global/"),)},
             "out of scope",
         ),
         (1, INTEGER, {"tolerance": "1"}, "only applies to decimals"),

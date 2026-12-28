@@ -129,7 +129,7 @@ async def test_the_whole_reduced_spec_reaches_the_sandbox() -> None:
         spec=spec,
     )
     counted, everything = record.tool_calls
-    assert value(counted) == [74, True]
+    assert value(counted) == [150, True]
     # Code Mode's own cap on what the model reads matches the shared one.
     assert everything.result is not None
     assert "--- TRUNCATED ---" in everything.result
@@ -169,7 +169,7 @@ async def test_what_the_model_sees_is_the_same_for_every_run() -> None:
 async def test_refused_requests_are_errors_the_script_can_catch() -> None:
     attempts = [
         '{ method: "POST", path: "/api/part/", body: { name: "x" } }',
-        '{ method: "GET", path: "/api/user/" }',
+        '{ method: "GET", path: "/api/user/me/" }',
         '{ method: "GET", path: "http://example.com/api/part/" }',
         '{ method: "GET", path: "/api/part/?limit=1" }',
         '{ method: "GET", path: "/api/part/", query: { limit: null } }',
@@ -183,7 +183,7 @@ async def test_refused_requests_are_errors_the_script_can_catch() -> None:
             }}
             return errors;
         }}"""),
-        execute('async () => codemode.request({ method: "GET", path: "/api/user/" })'),
+        execute('async () => codemode.request({ method: "GET", path: "/api/user/me/" })'),
         execute("async () => {"),
         execute('async () => codemode.request({ method: "GET", path: "/api/part/99/" })'),
         GOOD,
@@ -197,7 +197,7 @@ async def test_refused_requests_are_errors_the_script_can_catch() -> None:
     ]
     assert len(messages) == len(attempts)
     assert thrown.failed
-    assert "the path must start with one of" in (thrown.result or "")
+    assert "not one of the documented endpoints" in (thrown.result or "")
     assert broken.failed
     # An HTTP error is a result, as it is for the other strategies.
     assert value(missing) == {"status": 404, "body": {"detail": "Not found."}}
@@ -209,15 +209,39 @@ async def test_refused_requests_are_errors_the_script_can_catch() -> None:
     ]
 
 
-async def test_a_truncated_response_arrives_as_flagged_text() -> None:
+async def test_a_script_can_read_a_shortened_response_and_the_model_is_told() -> None:
+    rows = [{"pk": pk, "name": "x" * 90} for pk in range(9)]
+
+    async def handler(request: httpx2.Request) -> httpx2.Response:
+        size = int(request.url.params["limit"])
+        return httpx2.Response(200, json={"count": 9, "next": None, "results": rows[:size]})
+
+    def count(*sizes: int) -> ToolCallPart:
+        return execute(f"""async () => {{
+            const seen = [];
+            for (const limit of {list(sizes)}) {{
+                const r = await codemode.request(
+                    {{ method: "GET", path: "/api/part/", query: {{ limit }} }});
+                seen.push([r.truncated === true, "response_incomplete" in r.body,
+                    r.body.results.length]);
+            }}
+            return seen;
+        }}""")
+
     record = await run(
-        execute('async () => codemode.request({ method: "GET", path: "/api/part/" })'),
+        count(9, 2, 8),
+        count(2),
         GOOD,
-        response_chars=20,
+        transport=httpx2.MockTransport(handler),
+        response_chars=900,
     )
-    result = value(record.tool_calls[0])
-    assert (result["status"], result["truncated"], len(result["body"])) == (200, True, 20)
-    assert record.gateway_events[0].truncated
+    cut, whole = record.tool_calls
+    seen, notice = value(cut)
+    assert [flags[:2] for flags in seen] == [[True, True], [False, False], [True, True]]
+    assert 0 < seen[0][2] < 8
+    assert seen[1][2] == 2
+    assert notice.startswith("Incomplete data: 2 of the API responses")
+    assert value(whole) == [[False, False, 2]]
 
 
 async def test_a_used_up_limit_ends_the_run_even_if_the_script_catches_it() -> None:

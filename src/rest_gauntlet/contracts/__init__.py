@@ -31,12 +31,14 @@ from .ids import RunKey, Split, StrategyId
 from .limits import BudgetExceeded, LimitName, Limits
 from .model import Family, ModelConfig, Route
 from .run import RunLoop, RunOutcome, RunRecord, ToolCallRecord
-from .spec import ALLOWED_PREFIXES, Operation, ReducedSpec
+from .scope import ALLOWED_PATHS, STATUS_CLASSES, in_scope
+from .spec import Operation, ReducedSpec
 from .strategy import Strategy, StrategyBundle, StrategyContext
 from .usage import UsageRecord
 
 __all__ = [
-    "ALLOWED_PREFIXES",
+    "ALLOWED_PATHS",
+    "STATUS_CLASSES",
     "AnswerKind",
     "AnswerSpec",
     "Answered",
@@ -81,5 +83,6 @@ __all__ = [
     "UnavailableReason",
     "UsageRecord",
     "describe_answer_format",
+    "in_scope",
     "parse_answer",
 ]

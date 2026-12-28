@@ -28,8 +28,9 @@ from rest_gauntlet.runner import Price, PriceTable, estimated_cost
 from rest_gauntlet.runner.providers import BASE_URLS
 from rest_gauntlet.runner.spend import append_jsonl
 
-# Strategy A's first request, rounded up. Tool results are JSON, at about 3 characters a token.
-_LARGEST_PREFIX_TOKENS = 60_000
+# Strategy A's first request, rounded up. Public tokenizers count at most 95,271 tokens in the spec.
+# Tool results are JSON, at about 3 characters a token.
+_LARGEST_PREFIX_TOKENS = 100_000
 _CHARS_PER_TOKEN = 3
 # OpenRouter rounds what it reports.
 _COST_TOLERANCE = Decimal("0.000001")
