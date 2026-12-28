@@ -210,6 +210,25 @@ _KIND_TEXT = {
 }
 
 
+_REASON_TEXT: dict[ClarificationReason | UnavailableReason, str] = {
+    ClarificationReason.AMBIGUOUS_IDENTIFIER: (
+        "a name, number or reference in the question matches more than one record, "
+        "and the answer depends on which is meant"
+    ),
+    ClarificationReason.AMBIGUOUS_TERM: (
+        "a word in the question has more than one reasonable meaning, "
+        "and the answer depends on which is meant"
+    ),
+    UnavailableReason.INFORMATION_UNAVAILABLE: (
+        "the question is clear, but the API does not hold the information"
+    ),
+}
+
+
+def _reasons(kind: type[ClarificationReason | UnavailableReason]) -> list[str]:
+    return [f"- {reason}: {_REASON_TEXT[reason]}." for reason in kind]
+
+
 def describe_answer_format(spec: ScalarSpec | ListSpec) -> str:
     """The answer instructions for a question. Identical for every strategy and model.
 
@@ -238,8 +257,10 @@ def describe_answer_format(spec: ScalarSpec | ListSpec) -> str:
         lines.append(spec.note)
     lines += [
         'If the question needs clarification: {"status": "needs_clarification", "reason": ...}',
-        "Here reason is one of: " + ", ".join(ClarificationReason) + ".",
+        "Here reason is one of:",
+        *_reasons(ClarificationReason),
         'If the information is not available: {"status": "unavailable", "reason": ...}',
-        "Here reason is one of: " + ", ".join(UnavailableReason) + ".",
+        "Here reason is one of:",
+        *_reasons(UnavailableReason),
     ]
     return "\n".join(lines)

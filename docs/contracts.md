@@ -35,7 +35,8 @@ Each track adds its own package and does not edit another track's. Phase 4 does 
   the expected answer, so it can be sent back for the one format repair.
 - Decimals and money are kept as strings. Never convert them to `float`.
 - Every question shows the same abstention options.
-- The abstention reasons are a starting list. Phase 5 fixes the final one.
+- The abstention reasons are final. Every question gives the same one-line meaning for each, and
+  [cases.md](cases.md) has the rules for authors.
 
 **Private data**
 - `CaseKey` holds expected answers and SQL. Never load it in a process that serves an agent.
