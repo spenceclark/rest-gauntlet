@@ -24,7 +24,11 @@ Each track adds its own package and does not edit another track's. Phase 4 does 
 - It raises `RequestDenied` or `TargetRequestFailed` when the agent may carry on. Adapters turn
   these into a tool error.
 - It raises `BudgetExceeded` when a per-run limit is gone. Adapters must let it through.
-- It logs a `GatewayEvent` for every attempt. Denied attempts do not use up the request limit.
+- It logs a `GatewayEvent` for every request sent and every denied attempt. Denied attempts do not
+  use up the request limit. Calls refused or cancelled before dispatch because a limit ran out log
+  no event; the run record names the limit.
+- `request` is `get` for adapters whose caller chooses the method, such as strategy F. It denies
+  and logs anything but GET.
 
 **Strategies**
 - `StrategyBundle.instructions` must be byte-identical across runs, or prompt caching fails.
