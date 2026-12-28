@@ -177,7 +177,7 @@ def test_denied_requests_are_not_load() -> None:
     [load] = cell.loads
     assert (load.model_requests, load.tool_calls, load.target_requests) == (2, 3, 2)
     assert (load.target_seconds, load.payload_bytes) == (5.5, 30_000)
-    assert (cell.denied, cell.truncated) == (1, 1)
+    assert (cell.denied, cell.unanswered, cell.truncated) == (1, 1, 1)
 
 
 def test_p95_is_the_nearest_rank() -> None:

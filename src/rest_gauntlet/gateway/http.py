@@ -42,6 +42,12 @@ from .scope import Scope
 
 MAX_REDIRECTS = 5
 
+# InvenTree's server closes a connection after 2 idle seconds. Reusing one as it closes fails the
+# request, so drop idle connections well before that. The other values are the client's defaults.
+_CONNECTIONS = httpx2.Limits(
+    max_connections=100, max_keepalive_connections=20, keepalive_expiry=1.0
+)
+
 
 class HttpGateway:
     """Scoped to one run and one event loop. Open it with `http_gateway_factory`."""
@@ -325,6 +331,7 @@ def http_gateway_factory(
                 "Authorization": f"Token {token.get_secret_value()}",
             },
             timeout=None,
+            limits=_CONNECTIONS,
             follow_redirects=False,
             trust_env=False,
             transport=transport,

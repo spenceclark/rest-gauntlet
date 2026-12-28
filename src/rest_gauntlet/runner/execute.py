@@ -11,7 +11,7 @@ spending stays in the journal. Outages are only run again when asked, as replace
 import asyncio
 import sys
 from collections import Counter
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from decimal import Decimal
 from enum import StrEnum
@@ -116,6 +116,7 @@ async def execute(
     stop: asyncio.Event | None = None,
     replace_outages: bool = False,
     max_failures_in_a_row: int = 5,
+    on_record: Callable[[RunRecord], None] | None = None,
 ) -> StopReason:
     """Work through the schedule with a constant number of runs in progress.
 
@@ -154,7 +155,10 @@ async def execute(
             )
             if record.key != key:
                 raise ValueError(f"asked for {key} but got a record for {record.key}")
-            store.append(record.model_copy(update={"replaces": replaces}))
+            record = record.model_copy(update={"replaces": replaces})
+            store.append(record)
+            if on_record:
+                on_record(record)
             streak[key.model] = streak[key.model] + 1 if _provider_failed(record) else 0
             if ledger and ledger.reached:
                 reason = StopReason.SPEND_CEILING

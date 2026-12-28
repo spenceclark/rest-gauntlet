@@ -103,11 +103,11 @@ def _overview(study: Study, cells: Sequence[Cell], limits: Limits) -> str:
     ]
     notes = []
     if missing := sum(c.missing for c in cells):
-        notes.append(f"{missing} scheduled attempts have no record.")
+        notes.append(f"Scheduled attempts with no record: {missing}.")
     if outages := sum(c.outages for c in cells):
-        notes.append(f"{outages} attempts ended in an outage that was not replaced.")
+        notes.append(f"Attempts that ended in an outage and were not replaced: {outages}.")
     if replaced := sum(c.replaced for c in cells):
-        notes.append(f"{replaced} outages were replaced. Their cost still counts.")
+        notes.append(f"Outages that were replaced: {replaced}. Their cost still counts.")
     present = {(c.model, c.strategy) for c in cells}
     notes += [
         f"{model} with strategy {strategy} was never scheduled."
@@ -125,8 +125,7 @@ def _overview(study: Study, cells: Sequence[Cell], limits: Limits) -> str:
         notes.append("Some runs used other limits than the ones shown in this report.")
     if unknown := sum(c.spend.of - c.spend.requests for c in cells):
         notes.append(
-            f"The cost of {unknown} model requests is unknown. Spend that leaves some out is "
-            "marked ≥."
+            f"Model requests of unknown cost: {unknown}. Spend that leaves some out is marked ≥."
         )
     return "\n".join(lines + ([f"- {note}" for note in notes] or ["None."]))
 
@@ -233,9 +232,10 @@ def _comparisons(comparisons: Sequence[Comparison]) -> str:
         "questions. Each question counts equally, and its repeats stay together. A positive number "
         "favours the strategy named first. Better and worse count questions.\n\n"
         "The intervals are not adjusted for the number of comparisons, so some will exclude zero "
-        "by chance. They tend to be too narrow with few questions, and have no width when every "
-        "question gives the same difference. Unanswerable questions have no interval of their "
-        "own because there are too few: use the counts above.",
+        "by chance. They tend to be too narrow with few questions. No interval means that every "
+        "question gave the same difference, so resampling cannot show how uncertain it is. That "
+        "is not evidence that two strategies are equal. Unanswerable questions have no interval "
+        "of their own because there are too few: use the counts above.",
         (
             "Model",
             "Pair",
@@ -265,9 +265,12 @@ def _categories(cells: Sequence[Cell]) -> str:
 def _load(cells: Sequence[Cell]) -> str:
     return _section(
         "Latency and API load",
-        "Median / p95 for each scored attempt, including failed ones. p95 is the nearest rank. "
-        "Target requests are those sent to InvenTree. Denied requests were never sent, and are "
-        "totals, as are truncated responses. Payload is measured before the response cap, and "
+        "Median / p95 for each scored attempt, including failed ones. p95 is the nearest rank, "
+        "so with fewer than 20 attempts it is the largest value. Tool calls include any that a "
+        "limit stopped from running, so they can pass the limit. "
+        "Target requests are those sent to InvenTree. The last three columns are totals. "
+        "Denied requests were never sent, and unanswered ones timed out, lost their connection or "
+        "were cancelled. Payload is measured before the response cap, and "
         "leaves out responses that never arrived.",
         (
             "Model",
@@ -278,6 +281,7 @@ def _load(cells: Sequence[Cell]) -> str:
             "Target requests",
             "Payload KB",
             "Denied",
+            "Unanswered",
             "Truncated",
         ),
         [
@@ -289,6 +293,7 @@ def _load(cells: Sequence[Cell]) -> str:
                 _spread(_spread_of(c.loads, "target_requests")),
                 _spread(spread(load.payload_bytes / 1000 for load in c.loads), 1),
                 c.denied,
+                c.unanswered,
                 c.truncated,
             )
             for c in cells
@@ -301,7 +306,8 @@ def _limits(cells: Sequence[Cell], limits: Limits) -> str:
     for name in LimitName:
         by_cell = [(c, _spread_of(c.passed_loads, name)) for c in cells]
         known = [(found.p95, c) for c, found in by_cell if found]
-        highest = max(known, key=lambda item: item[0], default=None)
+        highest = max((p95 for p95, _ in known), default=None)
+        where = ", ".join(f"{c.model} {c.strategy}" for p95, c in known if p95 == highest)
         hits = [
             f"{c.model} {c.strategy}: {c.limit_hits[name]}" for c in cells if c.limit_hits[name]
         ]
@@ -309,7 +315,7 @@ def _limits(cells: Sequence[Cell], limits: Limits) -> str:
             (
                 _words(name),
                 f"{getattr(limits, name):g}",
-                f"{highest[0]:.4g} ({highest[1].model} {highest[1].strategy})" if highest else "–",  # noqa: RUF001
+                f"{highest:.4g} ({where})" if highest is not None else "–",  # noqa: RUF001
                 sum(c.limit_hits[name] for c in cells),
                 ", ".join(hits) or "–",  # noqa: RUF001
             )
@@ -478,6 +484,8 @@ def _interval(comparison: Comparison) -> str:
     found = comparison.interval
     if found is None:
         return "too few questions"
+    if found.low == found.high:
+        return f"{_points(found.difference)} (no interval)"
     return f"{_points(found.difference)} ({_points(found.low)} to {_points(found.high)})"
 
 
@@ -525,6 +533,7 @@ def _cell_values(cell: Cell) -> dict[str, object]:
         },
         **{f"hit_{name}": cell.limit_hits[name] for name in LimitName},
         "denied_requests": cell.denied,
+        "unanswered_requests": cell.unanswered,
         "truncated_responses": cell.truncated,
     }
     for name in Load.__dataclass_fields__:

@@ -163,7 +163,7 @@ Each strategy is an adapter only: no calculations, automatic pagination, joins o
 - Check context capacity, 74-tool acceptance, parameters, tool execution and final format for every model and strategy pair: 30 in the benchmark, plus 12 for the extra tier candidates. Report unsupported pairs; do not work around them.
 
 ### 9. Development pilot
-- **Stage 1:** DeepSeek and Qwen, 120 runs. Fix problems before continuing.
+- **Stage 1:** DeepSeek and Qwen, 120 runs. Fix problems before continuing. Run on 28 December: see [pilot-stage-1.md](pilot-stage-1.md).
 - **Tier decision:** Spencer reviews stage 1 accuracy and cost, then picks Haiku and Luna or Sonnet and Terra.
 - **Stage 2:** Mistral, plus the chosen Claude and GPT models, 180 runs.
 - Review p95s, every limit hit and all truncation. Revise limits globally only.
@@ -194,19 +194,21 @@ Each strategy is an adapter only: no calculations, automatic pagination, joins o
 
 The scored run is 40 questions × 6 strategies × 5 models × 3 attempts = 3,600 runs. The pilot adds 300 runs, about 8% more. The spec's six-model figures were 4,320 and 360.
 
-| Step | Estimate |
-|---|---:|
-| Pilot stage 1: DeepSeek and Qwen, 120 runs | $3 to $5 |
-| Scored run with Haiku and Luna | $60 to $110 |
-| Scored run with Sonnet and Terra | $270 to $480 |
+| Step | Cost | Basis |
+|---|---:|---|
+| Pilot stage 1: DeepSeek and Qwen, 120 runs | $0.38 | Measured |
+| Pilot stage 2 with Haiku, Luna and Mistral, 180 runs | about $1 | Projection |
+| Pilot stage 2 with Sonnet, Terra and Mistral, 180 runs | $7 to $11 | Projection |
+| Scored run: DeepSeek and Qwen | $3 to $5 | Forecast from their own pilot runs |
+| Scored run: Haiku and Luna | $7 to $10 | Projection |
+| Scored run: Sonnet and Terra | $84 to $122 | Projection |
+| Scored run: Mistral 5 Flash, not chosen yet | $3 to $4 | Projection |
+| **Scored run, five models, with Haiku and Luna** | **$14 to $18** | Mostly projection |
+| **Scored run, five models, with Sonnet and Terra** | **$91 to $130** | Mostly projection |
 
-These are estimates, not quotes. Each range runs from 90% to 60% of repeated input being served from cache. They assume 8 to 11 model requests and 5,000 to 6,000 output tokens per run, and about 3,000 new input tokens per request. Prices were from a third-party tracker and OpenRouter pages, checked 27 to 28 December 2026. The pilot forecast replaces them.
+The first plan said $3 to $5 for stage 1, and $60 to $110 or $270 to $480 for the scored run.
 
-The ranges were worked out before Phase 4 read the providers' own price pages, and have not been recalculated. `config/prices.toml` has the current rates. Three of them change the estimate:
-
-- **Terra cache reads** cost 5% of the input price, not the 10% assumed here. This lowers the Terra figure.
-- **Cache writes** cost 1.25 times the input price, for GPT and for Claude's 5-minute cache. This raises every GPT and Claude figure.
-- **Haiku 5.5** costs five times as much per token for the whole request once its input passes 100,000 tokens. Strategies A and E start with large prompts, so check in the pilot whether they cross it. Stage 1 does not run Haiku, so the tier decision has to estimate this.
+A projection puts DeepSeek's and Qwen's measured tokens at another model's prices. That model may take more steps, reason more or cache less, so treat these as rough until stage 2 has run. [pilot-stage-1.md](pilot-stage-1.md) explains the ranges and what could raise Mistral's cost. Prices are in `config/prices.toml`, checked 28 December 2026.
 
 ## Main risks
 
