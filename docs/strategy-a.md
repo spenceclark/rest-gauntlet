@@ -11,7 +11,8 @@ belong to strategies C and D.
 ## Paid check
 
 `scripts/paid_check.py` runs one smoke question through the real run loop, gateway and fixture, with
-a low-cost model on OpenRouter and a spend ceiling. It works for any strategy class:
+a low-cost model on OpenRouter and a spend ceiling. It takes any strategy class that
+needs no constructor arguments:
 
 ```
 uv run python scripts/paid_check.py rest_gauntlet.strategies.full_spec:FullSpecStrategy
