@@ -31,3 +31,4 @@ date,phase,bucket,hands_on_minutes,agent_minutes,changed_lines,manual_correction
 2026-12-28,9,shared,0,20,326,0,Shorten long responses to valid JSON. Agent minutes are approximate.
 2026-12-28,9,shared,0,12,210,0,"Run seconds to 240, and one retry of a lost connection. Agent minutes are approximate."
 2026-12-28,9,shared,0,12,70,0,Keep a limit failure when closing the strategy also fails. Agent minutes are approximate.
+2026-12-28,7,domain,0,25,1100,0,"14 facts about lookalike endpoints, a corrected paging fact, and C and D rebuilt. Agent minutes are approximate."

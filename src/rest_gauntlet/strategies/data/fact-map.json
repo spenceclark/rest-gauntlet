@@ -331,9 +331,6 @@
     "$.components.schemas['StockItem'].properties['part']": [
       "internal-part-ids"
     ],
-    "$.components.schemas['StockItem'].properties['project_code']": [
-      "project-code-ids"
-    ],
     "$.components.schemas['StockItem'].properties['serial']": [
       "codes-are-not-unique"
     ],
@@ -847,9 +844,6 @@
     ],
     "$.paths['/api/stock/'].get.parameters[?@.name=='part']": [
       "internal-part-ids"
-    ],
-    "$.paths['/api/stock/'].get.parameters[?@.name=='project_code']": [
-      "project-code-ids"
     ],
     "$.paths['/api/stock/'].get.parameters[?@.name=='search']": [
       "text-matching"

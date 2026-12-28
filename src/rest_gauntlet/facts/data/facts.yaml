@@ -1126,8 +1126,8 @@ facts:
     statement: >-
       The part pricing endpoint takes an internal part ID. All its calculated amounts are converted
       to the one currency in `currency`. `overall_min` and `overall_max` are the range of what the
-      part costs. They leave out what it sells for, which is in the fields that start with `sale_`.
-      The part fields `pricing_min` and `pricing_max` are the same overall range.
+      part costs. They leave out what it sells for, which is in the sale price and sale history
+      fields. The part fields `pricing_min` and `pricing_max` are the same overall range.
     source:
       path: src/backend/InvenTree/pricing/api.py
       quote: "Note: The URL 'pk' refers to the linked Part instance (not the PartPricing instance)."

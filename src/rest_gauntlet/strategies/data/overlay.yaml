@@ -329,9 +329,6 @@ actions:
   update:
     x-semantic-type: InternalPartId
     x-note: An internal part ID.
-- target: $.components.schemas['StockItem'].properties['project_code']
-  update:
-    x-note: The ID of a project code record. The code that people read is in `project_code_label`.
 - target: $.components.schemas['StockItem'].properties['serial']
   update:
     x-note: Not unique. The same value can appear on stock of different parts. Only `pk` identifies one
@@ -928,9 +925,6 @@ actions:
   update:
     x-semantic-type: InternalPartId
     x-note: Takes an internal part ID.
-- target: $.paths['/api/stock/'].get.parameters[?@.name=='project_code']
-  update:
-    x-note: Takes the ID of a project code record, not the code that people read.
 - target: $.paths['/api/stock/'].get.parameters[?@.name=='search']
   update:
     x-note: Finds partial matches, ignores case, and needs every word to match.
