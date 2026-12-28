@@ -1,0 +1,40 @@
+# Standard rates in USD per million tokens. A snapshot, so check again at gate G2 when the
+# exact models are chosen. These are the Claude and GPT tier candidates only: prices for the
+# OpenRouter models depend on the pinned upstream, so add them when it is chosen.
+
+[[price]]
+route = "openai"
+model_id = "gpt-6-luna"
+source = "https://developers.openai.com/api/docs/pricing"
+checked = 2026-12-28
+rates = { input = 0.10, output = 0.50, cache_read = 0.01, cache_write_30m = 0.125 }
+[price.long_context]
+above_input_tokens = 272000
+rates = { input = 0.20, output = 0.75, cache_read = 0.02, cache_write_30m = 0.25 }
+
+[[price]]
+route = "openai"
+model_id = "gpt-6.1-terra"
+source = "https://developers.openai.com/api/docs/pricing"
+checked = 2026-12-28
+rates = { input = 1.00, output = 5.00, cache_read = 0.05, cache_write_30m = 1.25 }
+[price.long_context]
+above_input_tokens = 272000
+rates = { input = 2.00, output = 7.50, cache_read = 0.10, cache_write_30m = 2.50 }
+
+[[price]]
+route = "anthropic"
+model_id = "claude-haiku-5-5"
+source = "https://platform.claude.com/docs/en/about-claude/pricing"
+checked = 2026-12-28
+rates = { input = 0.10, output = 0.50, cache_read = 0.01, cache_write_5m = 0.125, cache_write_1h = 0.20 }
+[price.long_context]
+above_input_tokens = 100000
+rates = { input = 0.50, output = 2.50, cache_read = 0.05, cache_write_5m = 0.625, cache_write_1h = 1.00 }
+
+[[price]]
+route = "anthropic"
+model_id = "claude-sonnet-5-6"
+source = "https://platform.claude.com/docs/en/about-claude/pricing"
+checked = 2026-12-28
+rates = { input = 2.00, output = 10.00, cache_read = 0.10, cache_write_5m = 2.50, cache_write_1h = 4.00 }
