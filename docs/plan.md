@@ -8,7 +8,7 @@ Source: [rest-gauntlet-spec.md](rest-gauntlet-spec.md). Written 28 December 2026
 |---|---|---|
 | Sealed questions | A separate Claude thread writes the 40 cases and their SQL. Spencer spot-checks them. | Decided by Spencer |
 | Models | Five models: DeepSeek, Qwen, Mistral, Claude and GPT. Muse is dropped, which departs from the spec's six. | Decided by Spencer |
-| Claude and GPT tier | Haiku and Luna, or Sonnet and Terra. | Spencer decides after pilot stage 1 (DeepSeek and Qwen) |
+| Claude and GPT tier | Haiku 5.5 and Luna, not Sonnet and Terra. | Decided by Spencer after pilot stage 1 |
 | InvenTree image | Build from source at commit `0c74e31`, then pin the resulting digest. | Default, see finding 1 |
 | Spend cap | Spencer sets it from the pilot's cost forecast. No scored run starts without it. | Set at gate G3 |
 
@@ -164,8 +164,8 @@ Each strategy is an adapter only: no calculations, automatic pagination, joins o
 
 ### 9. Development pilot
 - **Stage 1:** DeepSeek and Qwen, 120 runs. Fix problems before continuing. Run on 28 December: see [pilot-stage-1.md](pilot-stage-1.md).
-- **Tier decision:** Spencer reviews stage 1 accuracy and cost, then picks Haiku and Luna or Sonnet and Terra.
-- **Stage 2:** Mistral, plus the chosen Claude and GPT models, 180 runs.
+- **Tier decision:** Spencer picked Haiku and Luna over Sonnet and Terra after stage 1.
+- **Stage 2:** Mistral 5 Flash, Haiku 5.5 and Luna, 180 runs. Run on 28 December: see [pilot-stage-2.md](pilot-stage-2.md).
 - Review p95s, every limit hit and all truncation. Revise limits globally only.
 - Produce the cost and duration forecast by model and strategy. Repeat affected pilot runs if a change alters behaviour.
 
@@ -197,18 +197,16 @@ The scored run is 40 questions × 6 strategies × 5 models × 3 attempts = 3,600
 | Step | Cost | Basis |
 |---|---:|---|
 | Pilot stage 1: DeepSeek and Qwen, 120 runs | $0.38 | Measured |
-| Pilot stage 2 with Haiku, Luna and Mistral, 180 runs | about $1 | Projection |
-| Pilot stage 2 with Sonnet, Terra and Mistral, 180 runs | $7 to $11 | Projection |
-| Scored run: DeepSeek and Qwen | $3 to $5 | Forecast from their own pilot runs |
-| Scored run: Haiku and Luna | $7 to $10 | Projection |
-| Scored run: Sonnet and Terra | $84 to $122 | Projection |
-| Scored run: Mistral 5 Flash, not chosen yet | $3 to $4 | Projection |
-| **Scored run, five models, with Haiku and Luna** | **$14 to $18** | Mostly projection |
-| **Scored run, five models, with Sonnet and Terra** | **$91 to $130** | Mostly projection |
+| Pilot stage 2: Haiku, Luna and Mistral, 180 runs | $1.29 | Measured, with preflight. Haiku and Luna are our estimate from token counts |
+| Scored run: DeepSeek and Qwen | $4.11 | Forecast from their own pilot runs |
+| Scored run: Haiku 5.5 | $8.94 | The same |
+| Scored run: Luna | $1.81 | The same |
+| Scored run: Mistral 5 Flash | $2.63 | The same, at OpenRouter's discounted price |
+| **Scored run, five models** | **$17.49, range $12.49 to $23.21** | The same |
 
 The first plan said $3 to $5 for stage 1, and $60 to $110 or $270 to $480 for the scored run.
 
-A projection puts DeepSeek's and Qwen's measured tokens at another model's prices. That model may take more steps, reason more or cache less, so treat these as rough until stage 2 has run. [pilot-stage-1.md](pilot-stage-1.md) explains the ranges and what could raise Mistral's cost. Prices are in `config/prices.toml`, checked 28 December 2026.
+The range covers only which questions were drawn. [pilot-stage-2.md](pilot-stage-2.md) explains what could raise the cost, mainly questions that make Haiku read long lists. Sonnet and Terra were projected at $84 to $122 before Spencer chose. Prices are in `config/prices.toml`, checked 28 December 2026.
 
 ## Main risks
 
