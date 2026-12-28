@@ -35,6 +35,7 @@ from rest_gauntlet.contracts import (
     Query,
     RequestDenied,
     RunKey,
+    StrategyId,
     TargetRequestFailed,
 )
 
@@ -42,6 +43,9 @@ from .scope import Scope
 from .shorten import shorten
 
 MAX_REDIRECTS = 5
+
+# Their scripts get whole responses. What the model reads is still capped, by the strategy.
+WHOLE_RESPONSES = frozenset({StrategyId.F2})
 
 # InvenTree's server closes a connection after 2 idle seconds. Reusing one as it closes fails the
 # request, so drop idle connections well before that. The other values are the client's defaults.
@@ -69,6 +73,7 @@ class HttpGateway:
         self._token = token
         self._tracer = tracer
         self._key = key
+        self._cap = None if key.strategy in WHOLE_RESPONSES else limits.response_chars
         self._loop = asyncio.get_running_loop()
         self._events: list[GatewayEvent] = []
 
@@ -268,13 +273,13 @@ class HttpGateway:
         return GatewayResponse(
             status_code=response.status_code,
             content_type="application/json" if truncated else response.headers.get("content-type"),
-            text=shorten(text, self._limits.response_chars),
+            text=text if self._cap is None else shorten(text, self._cap),
             truncated=truncated,
             body_bytes=len(response.content),
         )
 
     def _too_long(self, text: str) -> bool:
-        return len(text) > self._limits.response_chars
+        return self._cap is not None and len(text) > self._cap
 
     def _log(
         self,

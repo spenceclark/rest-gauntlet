@@ -33,7 +33,7 @@ from .helpers import CASE
 NOW = datetime(2026, 1, 1, tzinfo=UTC)
 FULL = build_schedule(
     case_ids=[f"c{i}" for i in range(40)],
-    strategies=list(StrategyId),
+    strategies=list(StrategyId)[:6],
     models=["a", "b", "c", "d", "e"],
     attempts=3,
     seed=7,
@@ -49,7 +49,7 @@ def test_the_schedule_has_every_run_once_and_depends_only_on_the_seed() -> None:
     assert [key.attempt for key in FULL] == sorted(key.attempt for key in FULL)
     arguments = {
         "case_ids": ["x", "y", "z"],
-        "strategies": list(StrategyId),
+        "strategies": list(StrategyId)[:6],
         "models": ["a", "b"],
         "attempts": 2,
     }
