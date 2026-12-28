@@ -50,3 +50,14 @@ family = "gpt"
 route = "openai"
 model_id = "gpt-6.1-terra"
 settings = { max_tokens = 16000 }
+
+# Suggested for the Mistral place in stage 2, and waiting for Spencer's choice.
+
+[[model]]
+key = "mistral-5-flash"
+family = "mistral"
+route = "openrouter"
+model_id = "mistralai/mistral-5-flash"
+# The other endpoint, "contributor", is cheaper but does not say how it uses what it is sent.
+upstream = "mistral/zdr"
+settings = { max_tokens = 16000 }

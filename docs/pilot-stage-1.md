@@ -81,8 +81,9 @@ half of them parts of the spec that a script had returned whole.
   requests, each within about 1 ms. Both runs passed. The likely cause, not proven, is a reused idle
   connection: the server closes one after 2 seconds, and the gateway's client keeps it for 5. A probe of
   about 100 requests did not reproduce it, but that is too few to show anything about a 1 in 500 event. At
-  this rate the scored run would see about 12 per model. Having the client drop idle connections before
-  2 seconds is the smallest fix. It changes the shared gateway, so it was not made.
+  this rate the scored run would see about 12 per model. **Stage 1 ran without a fix.** Since then, and
+  before stage 2, the gateway's client drops connections after 1 idle second. Stage 1 was not repeated,
+  because both affected runs passed.
 - **Qwen's cache.** 12% of follow-up requests did not find what the one before had cached. The forecast
   includes this.
 - **Format repairs.** Two in 120 runs.
@@ -99,17 +100,23 @@ For the scored run of 40 questions, 3 attempts and 6 strategies:
 | DeepSeek and Qwen | $4.11, range $3.32 to $4.97 | Their own runs. About 2.5 hours, four runs at a time |
 | Haiku 5.5 and Luna | $7 to $10 | DeepSeek's and Qwen's tokens at Claude's and GPT's prices |
 | Sonnet 5.6 and Terra | $84 to $122 | The same |
+| Mistral 5 Flash, a suggestion | $3 to $4 | The same, at OpenRouter's price |
 
-With DeepSeek and Qwen included, that is about **$11 to $14 with Haiku and Luna**, or **$88 to $126 with
-Sonnet and Terra**. Mistral would add to both, and is left out because no model is chosen. The plan's
-figures of $60 to $110 and $270 to $480 were for all five models.
+For all five models that is about **$14 to $18 with Haiku and Luna**, or **$91 to $130 with Sonnet and
+Terra**. The plan first said $60 to $110 and $270 to $480.
 
 - The DeepSeek and Qwen range covers only which questions were drawn. Qwen's cost in A is a lower bound,
   because the request that was cut off reported no cost.
-- The Claude and GPT ranges cover which model's tokens were used, and whether each run finds its
+- The Mistral, Claude and GPT ranges cover which model's tokens were used, and whether each run finds its
   instructions already cached. Both ends assume caching works on every turn within a run.
 - Those rows are rough. The models may take more or fewer steps, reason more and count tokens
   differently, and only stage 2 can measure that. Stage 2 is a twelfth of the scored run for each model.
+
+Mistral 5 Flash has not been called yet, so preflight has to confirm that it works with every strategy.
+Two things could raise its cost. OpenRouter lists it at half Mistral's own price with no end date, so
+without the discount it would be $6 to $8. Mistral's documentation also does not promise that caching is
+automatic: with none at all it would be $10 to $11 at today's price. The pinned endpoint is `mistral/zdr`. The
+cheaper `mistral/contributor` was passed over because its data terms are not clear.
 
 Haiku would pay its higher long-context rate on 1 to 4 requests in strategy A, out of 36 to 50, and on
 none elsewhere. The forecast includes that.
