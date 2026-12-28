@@ -79,7 +79,7 @@ class Load:
 
     @classmethod
     def of(cls, record: RunRecord) -> Load:
-        sent = _sent(record)
+        sent = sent_requests(record)
         return cls(
             run_seconds=(record.finished_at - record.started_at).total_seconds(),
             model_requests=len(record.usage),
@@ -208,8 +208,7 @@ def _cell(
         per_question[run.record.key.case_id].append(run)
     unanswerable = sum(_category(study, r) is Category.UNANSWERABLE for r in scored)
     requests = [usage for run in runs for usage in run.record.usage]
-    # Any other failure ends the run, so a failed request with another after it was retried.
-    retried = [usage.error for run in runs for usage in run.record.usage[:-1] if usage.error]
+    retried = [error for run in runs for error in retried_errors(run.record)]
     provider_retries = sum(bool(_PROVIDER_ERROR.match(error)) for error in retried)
     price = study.prices[model]
     return Cell(
@@ -246,7 +245,7 @@ def _cell(
         unanswered=sum(
             event.outcome is not GatewayOutcome.RESPONSE
             for run in scored
-            for event in _sent(run.record)
+            for event in sent_requests(run.record)
         ),
         truncated=sum(event.truncated for run in scored for event in run.record.gateway_events),
         provider_retries=provider_retries,
@@ -255,11 +254,11 @@ def _cell(
             name: _total([getattr(usage, name) for usage in requests if not rejected(usage)], 0)
             for name in TOKEN_FIELDS
         },
-        provider_cost=_costs(requests, price, provider_cost),
-        estimated_cost=_costs(requests, price, estimated_cost),
-        uncached_equivalent=_costs(requests, price, uncached_equivalent),
-        spend=_costs(requests, price, _spend),
-        outage_spend=_costs(
+        provider_cost=total_cost(requests, price, provider_cost),
+        estimated_cost=total_cost(requests, price, estimated_cost),
+        uncached_equivalent=total_cost(requests, price, uncached_equivalent),
+        spend=total_cost(requests, price, spend),
+        outage_spend=total_cost(
             [
                 usage
                 for run in runs
@@ -267,7 +266,7 @@ def _cell(
                 for usage in run.record.usage
             ],
             price,
-            _spend,
+            spend,
         ),
     )
 
@@ -276,8 +275,13 @@ def _category(study: Study, run: Run) -> Category:
     return study.cases[run.record.key.case_id].category
 
 
-def _sent(record: RunRecord) -> list[GatewayEvent]:
+def sent_requests(record: RunRecord) -> list[GatewayEvent]:
     return [e for e in record.gateway_events if e.outcome is not GatewayOutcome.DENIED]
+
+
+def retried_errors(record: RunRecord) -> list[str]:
+    """Any other failure ends the run, so a failed request with another after it was retried."""
+    return [usage.error for usage in record.usage[:-1] if usage.error]
 
 
 def rejected(usage: UsageRecord) -> bool:
@@ -294,14 +298,14 @@ def provider_cost(usage: UsageRecord, price: Price) -> Decimal | None:
     return usage.provider_cost
 
 
-def _spend(usage: UsageRecord, price: Price) -> Decimal | None:
+def spend(usage: UsageRecord, price: Price) -> Decimal | None:
     """The provider's own figure where there is one, otherwise the estimate."""
     if usage.provider_cost is None:
         return estimated_cost(usage, price)
     return provider_cost(usage, price)
 
 
-def _costs(
+def total_cost(
     requests: Iterable[UsageRecord],
     price: Price,
     cost: Callable[[UsageRecord, Price], Decimal | None],

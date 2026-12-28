@@ -1,9 +1,12 @@
-"""python -m rest_gauntlet.evaluation check|grade. See docs/cases.md."""
+"""python -m rest_gauntlet.evaluation check|grade|needed. See docs/cases.md."""
 
 import argparse
+import json
 import sys
 from collections import Counter
 from pathlib import Path
+
+from rest_gauntlet.analysis.distractors import Catalogue, needed_distractors
 
 from .cases import case_problems, load_cases
 from .keys import digest, key_problems, load_keys
@@ -24,7 +27,17 @@ def main(argv: list[str] | None = None) -> int:
     for command in (check, again):
         command.add_argument("--cases", type=Path, required=True)
         command.add_argument("--keys", type=Path, required=True)
+    needed = commands.add_parser("needed", help="list the distractors that questions need")
+    needed.add_argument("--keys", type=Path, required=True)
+    needed.add_argument("--labels", type=Path, default=Path("cases/operation-labels.yaml"))
+    needed.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
+
+    if args.command == "needed":
+        found = needed_distractors(load_keys(args.keys), Catalogue.load(args.labels))
+        args.out.write_text(json.dumps(found, indent=1) + "\n", encoding="utf-8", newline="\n")
+        print(f"{len(found)} questions need a distractor")
+        return 0
 
     cases, keys = load_cases(args.cases), load_keys(args.keys)
     if args.command == "check":

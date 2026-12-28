@@ -6,13 +6,15 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from decimal import Decimal
 from fractions import Fraction
+from math import exp
 from pathlib import Path
 
-from rest_gauntlet.contracts import Category, LimitName, Limits
+from rest_gauntlet.contracts import Category, LimitName, Limits, Split
 from rest_gauntlet.effort import Bucket, EffortEntry
 from rest_gauntlet.evaluation.grading import Verdict
 
 from .data import Study
+from .distractors import Catalogue, DistractorUse, Group, Kind, distractor_use
 from .measures import (
     TOKEN_FIELDS,
     Cell,
@@ -23,6 +25,15 @@ from .measures import (
     build_cells,
     compare,
     spread,
+)
+from .planned import (
+    REFERENCE,
+    Outcome,
+    Overview,
+    Planned,
+    PlannedAnalysis,
+    analyse,
+    wording,
 )
 
 type Row = Sequence[object]
@@ -48,16 +59,35 @@ _FAILURES = (
 
 
 def write_report(
-    study: Study, limits: Limits, out: Path, effort: Sequence[EffortEntry] = ()
+    study: Study,
+    limits: Limits,
+    out: Path,
+    effort: Sequence[EffortEntry] = (),
+    catalogue: Catalogue | None = None,
 ) -> None:
+    """Without a catalogue there are no distractor tables."""
     cells = build_cells(study)
     comparisons = compare(study, cells)
+    planned = analyse(study)
+    uses, groups = distractor_use(study, catalogue) if catalogue else ([], [])
     files = {
-        "report.md": markdown(study, cells, comparisons, limits, effort),
+        "report.md": markdown(
+            study,
+            cells,
+            comparisons,
+            limits,
+            effort,
+            planned=_planned(study, planned),
+            distractors=_distractors(uses, groups, catalogue) if catalogue else "",
+        ),
         "cells.csv": _csv(_cell_values(cell) for cell in cells),
         "questions.csv": _csv(_question_values(study, cells)),
         "comparisons.csv": _csv(_comparison_values(c) for c in comparisons),
     }
+    if planned:
+        files["planned.csv"] = _csv(_planned_values(planned))
+    if catalogue:
+        files["distractors.csv"] = _csv(_distractor_values(use) for use in uses)
     out.mkdir(parents=True, exist_ok=True)
     for name, text in files.items():
         (out / name).write_text(text, encoding="utf-8", newline="\n")
@@ -69,16 +99,22 @@ def markdown(
     comparisons: Sequence[Comparison],
     limits: Limits,
     effort: Sequence[EffortEntry] = (),
+    *,
+    planned: str = "",
+    distractors: str = "",
 ) -> str:
     sections = [
         "# REST Gauntlet results",
         _overview(study, cells, limits),
+        planned,
         _accuracy(cells),
         _endings(cells),
         _consistency(cells),
         _comparisons(comparisons),
         _categories(cells),
         _load(cells),
+        _retries(cells),
+        distractors,
         _limits(cells, limits),
         _tokens(cells),
         _cost(study, cells),
@@ -86,7 +122,247 @@ def markdown(
     ]
     if effort:
         sections.append(_effort(effort))
-    return "\n\n".join(sections) + "\n"
+    return "\n\n".join(section for section in sections if section) + "\n"
+
+
+def _planned(study: Study, found: PlannedAnalysis | None) -> str:
+    title = "## Planned comparisons"
+    if found is None:
+        return f"{title}\n\nNone, because strategy {REFERENCE} was not run with another strategy."
+    status = (
+        "These are the confirmatory results. Everything else in this report is exploratory."
+        if study.cases[study.schedule[0].case_id].split is Split.SCORED
+        else "**These are development questions, so nothing in this report is confirmatory.** This "
+        "section shows the planned analysis on them."
+    )
+    lines = [title, f"{status} The rules are in docs/analysis-plan.md."]
+    if found.unfinished:
+        names = ", ".join(map(str, found.unfinished))
+        lines.append(f"Attempt {names} was not finished, so this section leaves it out.")
+    if not found.rounds:
+        return "\n\n".join([*lines, "No attempt was finished, so there is nothing to compare."])
+    savings = [
+        f"- **{p.strategy} against {REFERENCE}:** {text}.{_caution(found, p)}"
+        for p in found.main
+        if p.outcome is not Outcome.ACCURACY
+        and (text := wording(p, found.find(Outcome.ACCURACY, p.strategy)))
+    ]
+    lines += [
+        "### Main outcomes",
+        "Averaged over models with equal weight, except that spend is a sum and seconds pool every "
+        f"scored run. The spend ratio against {REFERENCE} is worked out for each model first. "
+        "Spend includes outages.",
+        _table(
+            (
+                "Strategy",
+                "Models",
+                "Pass rate",
+                "Total spend, USD",
+                f"Spend ratio to {REFERENCE}",
+                "Seconds, median / p95",
+                "Mean requests to InvenTree",
+            ),
+            [_main_row(row) for row in found.overview],
+        ),
+        f"### Each strategy against {REFERENCE}",
+        "Accuracy is a difference in points. Cost and time are ratios for a typical question, so "
+        "0.80 means 20% cheaper or faster. A difference needs a 99% interval that leaves out no "
+        "difference, and is meaningful from 5 points, or a ratio of 0.80 or 1.25. A tie needs a "
+        "95% interval inside those limits. Inconclusive never means the same.\n\n"
+        "The 99% level keeps the chance of any false difference to about 5% within each outcome. "
+        "Over all 15 tests it could reach about 15%. The chance that at least one tie, or one "
+        '"no meaningful loss", is wrong could reach about 12%.',
+        _planned_table(study, found.main),
+        "### Savings",
+        "\n".join(savings) or f"No strategy was shown to be cheaper or faster than {REFERENCE}.",
+        "### Fixed checks",
+        "These cannot replace the results above. "
+        + (
+            "The first repeats accuracy with missing attempts counted as failures. The others "
+            if found.missing_as_failures
+            else "No attempt is missing, so accuracy needs no check. They "
+        )
+        + "repeat time without runs that had a retried request, and cost with every input token at "
+        "the uncached price.",
+        _planned_table(
+            study, [*found.missing_as_failures, *found.without_retries, *found.uncached]
+        ),
+        "### API load (exploratory)",
+        f"Requests sent to InvenTree, as a ratio of totals to {REFERENCE}, averaged over models.",
+        _table(
+            ("Strategy", "Ratio", "95% interval"),
+            [
+                (
+                    r.strategy,
+                    f"{r.ratio:.2f}",
+                    f"{r.low_95:.2f} to {r.high_95:.2f}"
+                    if r.low_95 is not None and r.high_95 is not None
+                    else "undefined",
+                )
+                for r in found.requests
+            ],
+        ),
+    ]
+    return "\n\n".join(lines)
+
+
+def _caution(found: PlannedAnalysis, saving: Planned) -> str:
+    """The plan wants both figures when the typical question and the total disagree."""
+    mine = next(o for o in found.overview if o.strategy is saving.strategy)
+    base = next(o for o in found.overview if o.strategy is REFERENCE)
+    if saving.outcome is Outcome.COST:
+        if mine.spend_ratio and mine.spend_ratio > 1:
+            return (
+                f" But its total spend was higher, at {mine.spend_ratio:.2f} times {REFERENCE}'s."
+            )
+        return ""
+    if mine.seconds and base.seconds:
+        slower = [
+            name
+            for name, one, other in (
+                ("median", mine.seconds.median, base.seconds.median),
+                ("p95", mine.seconds.p95, base.seconds.p95),
+            )
+            if one > other
+        ]
+        if slower:
+            return f" But its {' and '.join(slower)} time was longer than {REFERENCE}'s."
+    return ""
+
+
+def _main_row(row: Overview) -> Row:
+    return (
+        row.strategy,
+        row.models,
+        f"{row.pass_rate:.1%}" if row.pass_rate is not None else "–",  # noqa: RUF001
+        _at_least(row.spend, f"{row.spend.known:.2f}"),
+        f"{row.spend_ratio:.2f}" if row.spend_ratio else "–",  # noqa: RUF001
+        _spread(row.seconds, 1),
+        f"{row.requests:.1f}" if row.requests is not None else "–",  # noqa: RUF001
+    )
+
+
+def _planned_table(study: Study, rows: Sequence[Planned]) -> str:
+    return _table(
+        (
+            "Outcome",
+            "Strategy",
+            "Estimate",
+            "99% interval",
+            "95% interval",
+            "Result",
+            "Questions",
+            "Models",
+            "Left out",
+        ),
+        [
+            (
+                _words(p.outcome),
+                p.strategy,
+                *_effect(p),
+                p.label or "Too few questions",
+                p.questions,
+                f"all {len(p.models)}"
+                if len(p.models) == len(study.model_keys)
+                else ", ".join(p.models) or "none",
+                p.left_out,
+            )
+            for p in rows
+        ],
+    )
+
+
+def _effect(p: Planned) -> tuple[str, str, str]:
+    if p.effect is None:
+        return ("–",) * 3  # noqa: RUF001
+    e = p.effect
+
+    def show(value: float | Fraction) -> str:
+        return (
+            f"{float(value) * 100:+.1f}" if p.outcome is Outcome.ACCURACY else f"{exp(value):.2f}"
+        )
+
+    return (
+        show(e.estimate),
+        f"{show(e.low_99)} to {show(e.high_99)}",
+        f"{show(e.low_95)} to {show(e.high_95)}",
+    )
+
+
+def _retries(cells: Sequence[Cell]) -> str:
+    rows = [
+        (*_names(c), c.provider_retries, c.transport_retries)
+        for c in cells
+        if c.provider_retries or c.transport_retries
+    ]
+    if not rows:
+        return "## Retried model requests\n\nNone."
+    return _section(
+        "Retried model requests",
+        "Requests sent again after the provider returned an error, such as a 429 or 5xx, or after "
+        "a lost connection. Only models and strategies that had one are shown.",
+        ("Model", "Strategy", "Provider error", "Lost connection"),
+        rows,
+    )
+
+
+def _distractors(
+    uses: Sequence[DistractorUse], groups: Sequence[Group], catalogue: Catalogue
+) -> str:
+    needing = len(catalogue.needed)
+    table = _section(
+        "Use of distractor endpoints (exploratory)",
+        "Runs and requests aimed at endpoints added to the API as distractors, over scored runs. "
+        "Requests the gateway refused count too. This is not a count of errors: such a request can "
+        "be a sensible check. Lookalikes resemble an endpoint of the original API, and unrelated "
+        f"ones do not. {needing} of the questions need a distractor, and for those it counts as "
+        "relevant, along with the rest of its resource. Opened means that a run read a "
+        "distractor's definition, which only B, C and D show. No such endpoint counts requests to "
+        "paths that are not in the API.",
+        (
+            "Model",
+            "Strategy",
+            "Runs",
+            "Tried any",
+            "Lookalike",
+            "Unrelated",
+            "Share of requests",
+            "Opened",
+            "No such endpoint",
+        ),
+        [
+            (
+                use.model,
+                use.strategy,
+                use.runs,
+                _share(use.tried_any, use.runs),
+                use.tried[Kind.LOOKALIKE],
+                use.tried[Kind.UNRELATED],
+                _share(use.distractor_requests, sum(use.requests.values())),
+                "–" if use.opened is None else use.opened,  # noqa: RUF001
+                use.requests[None],
+            )
+            for use in uses
+        ],
+    )
+    outcome = _table(
+        ("Strategy", "Tried a distractor", "Runs", "Passed", "Mean USD", "Mean seconds"),
+        [
+            (
+                g.strategy,
+                "yes" if g.tried else "no",
+                g.runs,
+                _share(g.passes, g.runs),
+                "–" if g.mean_cost is None else f"{g.mean_cost:.4f}",  # noqa: RUF001
+                f"{g.mean_seconds:.1f}",
+            )
+            for g in groups
+        ],
+    )
+    return (
+        f"{table}\n\nAll models together. This does not show that a distractor caused a failure, "
+        f"because hard questions may lead to both.\n\n{outcome}"
+    )
 
 
 def _overview(study: Study, cells: Sequence[Cell], limits: Limits) -> str:
@@ -234,7 +510,7 @@ def _comparisons(comparisons: Sequence[Comparison]) -> str:
         for (model, first, second), both in pairs.items()
     ]
     return _section(
-        "Differences between strategies",
+        "Differences between strategies (exploratory)",
         "Difference in pass rate in percentage points, with a 95% paired bootstrap interval over "
         "questions. Each question counts equally, and its repeats stay together. A positive number "
         "favours the strategy named first. Better and worse count questions.\n\n"
@@ -456,11 +732,14 @@ def _effort(entries: Sequence[EffortEntry]) -> str:
 
 
 def _section(title: str, text: str, header: Row, rows: Iterable[Row]) -> str:
+    return f"## {title}\n\n{text}\n\n{_table(header, rows)}"
+
+
+def _table(header: Row, rows: Iterable[Row]) -> str:
     def line(values: Row) -> str:
         return f"| {' | '.join(str(value).replace('|', '\\|') for value in values)} |"
 
-    table = [line(header), f"|{'---|' * len(header)}", *(line(row) for row in rows)]
-    return f"## {title}\n\n{text}\n\n" + "\n".join(table)
+    return "\n".join([line(header), f"|{'---|' * len(header)}", *(line(row) for row in rows)])
 
 
 def _names(cell: Cell) -> tuple[str, str]:
@@ -593,6 +872,47 @@ def _comparison_values(c: Comparison) -> dict[str, object]:
         "difference": float(found.difference) if found else None,
         "low_95": float(found.low) if found else None,
         "high_95": float(found.high) if found else None,
+    }
+
+
+def _planned_values(found: PlannedAnalysis) -> Iterable[dict[str, object]]:
+    """Cost and time are ratios, and accuracy is a share, not points."""
+    analyses = {
+        "main": found.main,
+        "missing_as_failures": found.missing_as_failures,
+        "without_retries": found.without_retries,
+        "uncached": found.uncached,
+    }
+    for name, rows in analyses.items():
+        for p in rows:
+            shown = float if p.outcome is Outcome.ACCURACY else exp
+            values = ("estimate", "low_99", "high_99", "low_95", "high_95")
+            yield {
+                "analysis": name,
+                "outcome": p.outcome.value,
+                "strategy": p.strategy.value,
+                "reference": REFERENCE.value,
+                **{v: shown(getattr(p.effect, v)) if p.effect else None for v in values},
+                "result": p.label.value if p.label else None,
+                "models": " ".join(p.models),
+                "questions": p.questions,
+                "left_out": p.left_out,
+            }
+
+
+def _distractor_values(use: DistractorUse) -> dict[str, object]:
+    return {
+        "model": use.model,
+        "strategy": use.strategy.value,
+        "runs": use.runs,
+        "runs_tried_any": use.tried_any,
+        "runs_tried_lookalike": use.tried[Kind.LOOKALIKE],
+        "runs_tried_unrelated": use.tried[Kind.UNRELATED],
+        "runs_opened": use.opened,
+        "requests_relevant": use.requests[Kind.RELEVANT],
+        "requests_lookalike": use.requests[Kind.LOOKALIKE],
+        "requests_unrelated": use.requests[Kind.UNRELATED],
+        "requests_no_such_endpoint": use.requests[None],
     }
 
 

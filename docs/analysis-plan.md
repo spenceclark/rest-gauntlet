@@ -1,8 +1,8 @@
 # Analysis plan for the scored run
 
-**Draft for Spencer's approval, 28 December 2026.** It takes effect when it is approved and tagged with the
-rest of the freeze at gate G3, before any scored run. After that, any change is listed at the end with its
-date and reason, and the article reports both versions.
+**Approved by Spencer on 28 December 2026.** It is tagged with the rest of the freeze at gate G3, before any
+scored run. Any change since approval is listed at the end with its date and reason. From the freeze on, the
+article reports both versions.
 
 The scored run is 40 sealed questions, 6 strategies, 5 models and 3 attempts: 3,600 runs, or 600 for each
 strategy. The API has 150 operations: the 74 from the pilots and 76 distractors.
@@ -27,7 +27,7 @@ strategy. The API has 150 operations: the 74 from the pilots and 76 distractors.
 | API load | Requests sent to InvenTree | Ratio of totals | Main table, but exploratory |
 
 **Ratio for a typical question.** For each question and model, divide one strategy's mean over its scored
-attempts by B's. Then take the geometric mean over questions and models. A ratio of 0.80 means 20% cheaper or faster.
+attempts by B's. Then take the geometric mean over the models, and over the questions. A ratio of 0.80 means 20% cheaper or faster.
 
 It treats every question alike, so it does not say what the whole run cost. **Total spend, median and p95
 time are always shown beside it.** They can disagree. In the pilots C was 7% cheaper than B on a typical
@@ -127,7 +127,7 @@ cost with every input token at the uncached price. The second shows how much a s
 
 All of this is exploratory, because the pilots had no distractors.
 
-Before the freeze, each of the 150 operations gets one label in a file kept out of every prompt and tool: **relevant**
+`cases/operation-labels.yaml` gives each of the 150 operations one label, and is kept out of every prompt and tool: **relevant**
 (the 74), **lookalike** (such as build allocations beside stock allocations) or **unrelated** (such as
 notifications). The report matches each request's path to an operation, then gives, by strategy and model:
 
@@ -139,11 +139,11 @@ notifications). The report matches each request's path to an operation, then giv
 | Requests to a path that is in no operation | Invented endpoints |
 | Pass rate, cost and time of runs that did and did not try a distractor | Whether it goes with failure. This does not show cause, because hard questions may prompt both |
 
-- **A try counts whether the gateway sent it or refused it.** Today it would refuse every distractor, because all
-  76 are outside the four allowed path prefixes. It should allow the 150 operations instead. A refusal names the
-  valid prefixes, which would tell the model where to look and spoil the test.
-- **Opening the gateway can change answer keys.** A question that cannot be answered because, say, build orders are
-  out of reach may become answerable. Each such question must be checked again against the 150 operations.
+- **A try counts whether the gateway sent it or refused it.** The gateway allows exactly the 150 operations.
+- **A distractor that a question needs is not one for that question.** `dev-10` asks for a build order's target date,
+  so `build_list` counts as relevant there, and so does `build_retrieve`, on the same resource. The list of such
+  questions is made from the reference routes in the answer keys. If another correct route uses a distractor on a
+  different resource, whoever keeps the keys adds it by hand, before the scored run.
 - A call to a distractor is not always a mistake. It may be a sensible check, so the report says "distractor
   request", not "error".
 - **Choosing wrongly among the 74 is not measured.** It would need a list of acceptable operations for each question,
@@ -154,9 +154,8 @@ notifications). The report matches each request's path to an operation, then giv
   about one.
 
 **No new record fields are needed.** Records already hold each request's method and path, each tool call with its
-arguments, and each failed model request with its error. Labelling a retry as rate limit, server error or
-connection failure works from the error text. A field for it would be safer, if the thread adding the
-connection retry is changing the record anyway.
+arguments, and each failed model request with its error. The report counts retries after a provider error apart
+from retries after a lost connection.
 
 ## Expected precision
 
@@ -208,31 +207,18 @@ This includes the ten pairs without B, results by model, by category and for ans
 three attempts, p95 time, tokens, cost per correct answer, API load, truncation, limits, distractors, preparation effort
 and anything thought of later.
 
-## Changes this needs
+## Decisions
 
-None of these are built. They wait for approval.
+Spencer approved these on 28 December 2026, before any scored run:
 
-| Where | Change |
+| Choice | Decision |
 |---|---|
-| Report | A first section with the 15 confirmatory results, their labels and the wording rule |
-| Report | Intervals averaged over models, for ratios as well as differences, at 99% and 95% |
-| Report | Total spend, median and p95 beside each ratio, and the fixed checks above |
-| Gateway | Allow exactly the 150 operations, not four path prefixes |
-| Report | Distractor tables, and retries by kind |
-| Report | A clear "exploratory" label on every existing comparison table |
-| New file | The label of each of the 150 operations, with its hash in the freeze |
-| Spec | Section 1 rules out a larger catalogue, and section 6 allows a retry only for 429 and 5xx. Both need amending |
+| Smallest accuracy gap that matters | 5 points |
+| Smallest cost or time gap that matters | 20% |
+| Reference strategy | B, search |
+| Headline | The average of the five models |
 
-## Choices for Spencer
-
-| Choice | Recommendation | Alternative |
-|---|---|---|
-| Smallest accuracy gap that matters | 5 points | 10 points. Ties become almost certain when strategies are equal, but a loss of 9 points could then pass as no meaningful loss |
-| Smallest cost or time gap that matters | 20% | 10% would call more gaps meaningful, but ties would be rare |
-| Reference strategy | B, search | A, the whole spec, if the article's baseline is "just give it the spec". That changes all five comparisons |
-| What the headline describes | The average of five models | Each model separately, which gives 75 comparisons for each outcome and much weaker evidence |
-
-These are defaults I chose. They stand unless Spencer objects:
+These defaults were in the draft that Spencer approved:
 
 - API load is exploratory. Making it a fourth confirmatory outcome would add five tests.
 - C against D, skill against annotations, is exploratory. It is the spec's matched pair and the lookalike endpoints
@@ -242,4 +228,15 @@ These are defaults I chose. They stand unless Spencer objects:
 
 ## Changes after approval
 
-None.
+All on 28 December 2026, while building the report and before any run on 150 operations. None changes a comparison,
+a threshold or a label.
+
+| Change | Reason |
+|---|---|
+| Averages are taken over models within each question, then over questions | The draft did not give the order. It matters only when a question and model is left out |
+| Accuracy intervals are worked out exactly, not by redrawing | The existing method. Only ratios need random redraws |
+| A round counts as completed when every attempt in it has a record, even an outage | The draft did not define it |
+| A distractor that a question needs counts as relevant for that question | `dev-10` is now answered by one. See "Use of the distractors" |
+
+The 20 development questions will be run once on the 150 operations before the scored run. Those results are
+exploratory, and must not change the comparisons or thresholds here.
