@@ -1,0 +1,20 @@
+# An example of the private key file. Real key files must never reach an agent.
+keys:
+  - case_id: example-count
+    expected: {status: answered, value: 12}
+    sql: |
+      SELECT SUM(quantity) FROM stock_stockitem WHERE part_id = 1;
+    reference_requests:
+      - {path: /api/stock/, query: {part: 1, limit: 100}}
+  - case_id: example-ranking
+    expected:
+      status: answered
+      value:
+        - {stock_item_id: 11, quantity: "7"}
+        - {stock_item_id: 10, quantity: "5"}
+    sql: |
+      SELECT id, quantity FROM stock_stockitem ORDER BY quantity DESC, id LIMIT 2;
+    reference_requests:
+      - {path: /api/stock/, query: {limit: 100}}
+  - case_id: example-ambiguous
+    expected: {status: needs_clarification, reason: ambiguous_identifier}

@@ -4,11 +4,13 @@ from pydantic import JsonValue
 from rest_gauntlet.contracts import (
     Answered,
     AnswerKind,
+    ClarificationReason,
     FieldSpec,
     FormatError,
     ListSpec,
     NeedsClarification,
     ScalarSpec,
+    UnavailableReason,
     describe_answer_format,
     parse_answer,
 )
@@ -127,6 +129,8 @@ def test_every_question_lists_the_same_abstention_options() -> None:
     first = describe_answer_format(scalar(AnswerKind.INTEGER))
     second = describe_answer_format(RECORDS)
     assert first[first.index(marker) :] == second[second.index(marker) :]
+    for reason in (*ClarificationReason, *UnavailableReason):
+        assert f"\n- {reason}: " in first
 
 
 def test_list_spec_needs_exactly_one_item_type() -> None:
