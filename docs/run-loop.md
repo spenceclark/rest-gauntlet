@@ -59,7 +59,8 @@ and the schedule stops. If the provider leaves out a token count, the
 measured tokens are charged at the dearest rate. With no usage at all, the reservation stands. The schedule can
 therefore stop a little early, but not late. The interrupted runs are recorded as outages.
 
-## Not yet checked against live providers
+## Checked against live providers
 
-The tests replay responses written from the providers' public documentation. No paid call has been
-made. Compare them with real responses at gate G2.
+OpenRouter's responses for DeepSeek and Qwen were compared on 28 December 2026: see
+[benchmark.md](benchmark.md). The Claude and GPT tests still replay responses written from the
+providers' public documentation. Compare those with real ones when the tier is chosen.

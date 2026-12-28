@@ -1,6 +1,5 @@
 """Provider responses in each provider's documented shape. They are written from the public API
-docs, not captured from live calls, which need approval. Gate G2 should compare them with real
-responses."""
+docs. Only OpenRouter's have been compared with real ones, in tests/benchmark/test_preflight.py."""
 
 import json
 from collections.abc import AsyncIterator, Callable, Sequence

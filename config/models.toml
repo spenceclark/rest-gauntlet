@@ -1,0 +1,63 @@
+# The benchmark's models, as ModelConfig entries. Results use `key`, so never reuse one for other
+# settings. A model runs only when a command names it.
+
+# Pilot stage 1. Both are low-cost models with flat prices and 1M tokens of context.
+
+[[model]]
+key = "deepseek-v4.1-flash"
+family = "deepseek"
+route = "openrouter"
+model_id = "deepseek/deepseek-v4.1-flash-1214"
+# DeepSeek's own endpoint charges double at some hours, which prices.toml cannot express.
+upstream = "deepinfra/fp8"
+settings = { max_tokens = 16000 }
+
+[[model]]
+key = "qwen4-35b"
+family = "qwen"
+route = "openrouter"
+model_id = "qwen/qwen4-35b-a3b"
+upstream = "alibaba"
+settings = { max_tokens = 16000 }
+
+# Candidates for the tier decision after stage 1: Haiku and Luna, or Sonnet and Terra. They are
+# here so that the forecast can price them. None has been called yet.
+
+[[model]]
+key = "haiku-5.5"
+family = "claude"
+route = "anthropic"
+model_id = "claude-haiku-5-5"
+settings = { max_tokens = 16000 }
+
+[[model]]
+key = "luna-6"
+family = "gpt"
+route = "openai"
+model_id = "gpt-6-luna"
+settings = { max_tokens = 16000 }
+
+[[model]]
+key = "sonnet-5.6"
+family = "claude"
+route = "anthropic"
+model_id = "claude-sonnet-5-6"
+settings = { max_tokens = 16000 }
+
+[[model]]
+key = "terra-6.1"
+family = "gpt"
+route = "openai"
+model_id = "gpt-6.1-terra"
+settings = { max_tokens = 16000 }
+
+# Suggested for the Mistral place in stage 2, and waiting for Spencer's choice.
+
+[[model]]
+key = "mistral-5-flash"
+family = "mistral"
+route = "openrouter"
+model_id = "mistralai/mistral-5-flash"
+# The other endpoint, "contributor", is cheaper but does not say how it uses what it is sent.
+upstream = "mistral/zdr"
+settings = { max_tokens = 16000 }

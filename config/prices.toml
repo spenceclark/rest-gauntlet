@@ -1,6 +1,6 @@
 # Standard rates in USD per million tokens. A snapshot, so check again at gate G2 when the
-# exact models are chosen. These are the Claude and GPT tier candidates only: prices for the
-# OpenRouter models depend on the pinned upstream, so add them when it is chosen.
+# exact models are chosen. OpenRouter prices are for one pinned upstream, and preflight compares
+# them with OpenRouter's own list.
 
 [[price]]
 route = "openai"
@@ -38,3 +38,28 @@ model_id = "claude-sonnet-5-6"
 source = "https://platform.claude.com/docs/en/about-claude/pricing"
 checked = 2026-12-28
 rates = { input = 2.00, output = 10.00, cache_read = 0.10, cache_write_5m = 2.50, cache_write_1h = 4.00 }
+
+[[price]]
+route = "openrouter"
+model_id = "deepseek/deepseek-v4.1-flash-1214"
+upstream = "deepinfra/fp8"
+source = "https://openrouter.ai/api/v1/models/deepseek/deepseek-v4.1-flash-1214/endpoints"
+checked = 2026-12-28
+rates = { input = 0.098, output = 0.294, cache_read = 0.0029 }
+
+[[price]]
+route = "openrouter"
+model_id = "qwen/qwen4-35b-a3b"
+upstream = "alibaba"
+source = "https://openrouter.ai/api/v1/models/qwen/qwen4-35b-a3b/endpoints"
+checked = 2026-12-28
+rates = { input = 0.06, output = 0.36, cache_read = 0.003, cache_write_5m = 0.075 }
+
+[[price]]
+route = "openrouter"
+model_id = "mistralai/mistral-5-flash"
+upstream = "mistral/zdr"
+# OpenRouter lists these as 50% off, with no end date. Mistral's own prices are double.
+source = "https://openrouter.ai/api/v1/models/mistralai/mistral-5-flash/endpoints"
+checked = 2026-12-28
+rates = { input = 0.105, output = 0.30, cache_read = 0.0125 }

@@ -550,6 +550,36 @@ async def test_a_slow_body_counts_towards_the_request_limit() -> None:
     assert outcomes(gateway) == [GatewayOutcome.TIMEOUT]
 
 
+async def test_idle_connections_are_dropped_before_the_server_closes_them() -> None:
+    connections = 0
+
+    async def serve(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        nonlocal connections
+        connections += 1
+        try:
+            while True:
+                await reader.readuntil(b"\r\n\r\n")
+                writer.write(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}")
+                await writer.drain()
+        except asyncio.IncompleteReadError, ConnectionError:
+            pass
+        finally:
+            writer.close()
+
+    async with await asyncio.start_server(serve, "127.0.0.1", 0) as server:
+        port = server.sockets[0].getsockname()[1]
+        open_gateway = http_gateway_factory(
+            origin=f"http://127.0.0.1:{port}", token=SecretStr(TOKEN), limits=LIMITS
+        )
+        async with open_gateway(KEY) as gateway:
+            await gateway.get("/api/part/")
+            await gateway.get("/api/part/")
+            assert connections == 1
+            await asyncio.sleep(1.2)  # InvenTree's server waits 2 seconds
+            await gateway.get("/api/part/")
+            assert connections == 2
+
+
 # With the run loop
 
 
