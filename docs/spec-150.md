@@ -163,9 +163,9 @@ Reset the fixture before the scored runs, and expect those tables to differ afte
 
 - The fixture has no attachments, barcode scans, data outputs, import sessions, rows or column mappings,
   notifications, report assets or snippets. Their lists are empty and their detail endpoints return 404.
-- The API user is not proven read-only. Of the 271 write requests that `verify` sends, 243 are refused and 28 are
+- The API user is not proven read-only. Of the 267 write requests that `verify` sends, 239 are refused and 28 are
   answered with a 400 or 404, because the body is empty or there is no record. No request changed the data. The
   gateway sends only GET, so runs cannot reach these.
 - `/api/user/me/roles/` shows the API user's name, `gauntlet_reader`.
-- Regrading a stored pilot does not check which cases it ran on, so its old `dev-10` answers of "unavailable"
-  would now be marked wrong.
+- Regrading a stored pilot stops if its questions have changed, but it cannot see a change to a key alone. Use the
+  cases and keys from commit a25b429 for the pilots, as [analysis.md](analysis.md) says.
