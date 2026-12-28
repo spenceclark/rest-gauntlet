@@ -194,7 +194,9 @@ async def test_connection_failures_let_the_agent_carry_on() -> None:
 @pytest.mark.parametrize(
     "path",
     [
-        "/api/user/",
+        "/api/user/me/",
+        "/api/settings/global/",
+        "/api/part/1/nothing/",
         "/api/part",
         "/api/",
         "/",
@@ -291,8 +293,8 @@ async def test_redirects_inside_the_scope_are_followed_and_counted(location: str
         "https://inventree.stub/api/part/1/",
         "http://inventree.stub:8000/api/part/1/",
         "http://user@inventree.stub/api/part/1/",
-        "/api/user/",
-        "/api/part/../user/",
+        "/api/user/me/",
+        "/api/part/../user/me/",
         "/api/part/%2e%2e/user/",
         "http://[bad/",
     ],
@@ -486,7 +488,7 @@ async def test_each_request_sent_has_one_span() -> None:
             with pytest.raises(TargetRequestFailed):
                 await gateway.get("/api/part/", {"slow": 1})
             with pytest.raises(RequestDenied):
-                await gateway.get("/api/user/")
+                await gateway.get("/api/user/me/")
     ok, missing, slow, _ = exporter.get_finished_spans()
     assert ok.kind is SpanKind.CLIENT
     assert ok.parent is not None
@@ -595,7 +597,7 @@ async def test_it_replaces_the_stub_gateway(
 ) -> None:
     limits = LIMITS.model_copy(update=changes)
     stock = ToolCallPart("api_get", {"path": "/api/stock/", "query": {"part": 1, "limit": 10}})
-    denied = ToolCallPart("api_get", {"path": "/api/user/"})
+    denied = ToolCallPart("api_get", {"path": "/api/user/me/"})
     loop = StubRunLoop(
         model=scripted_model([stock, denied, stock, '{"status": "answered", "value": 12}']),
         gateways=factory(limits=limits),

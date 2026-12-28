@@ -24,7 +24,7 @@ Run these from the repository root, each as `uv run python fixture/fixture.py <c
 | `import` | Imports the dataset, creates both users and saves the snapshot. Rewrites `lock.json` |
 | `reset` | Restores the snapshot, starts the server and compares every hashed table with `lock.json` |
 | `check` | Compares the data with `lock.json` without restoring |
-| `verify` | Calls every operation in scope, reads and writes, and tests the SQL user |
+| `verify` | Calls every endpoint in scope, reads and writes, and tests the SQL user. `--reads-only` sends no write requests |
 | `stop` | Stops the containers and keeps the data |
 
 For normal use, run `reset`.

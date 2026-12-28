@@ -127,7 +127,7 @@ cases:
     inputs:
       id: dev-10
       split: dev
-      category: cannot_be_answered
+      category: lookup_and_filtering
       template_id: dev-build-target-date
       question: What is the target completion date of build order BO0031?
       answer_format: {shape: scalar, kind: date}

@@ -4,14 +4,14 @@ import re
 
 import httpx2
 
-from rest_gauntlet.contracts import ALLOWED_PREFIXES
+from rest_gauntlet.contracts import in_scope
 
 # Percent-encoding is refused, so what is checked here is what the server sees.
 _PATH = re.compile(r"/(?:[A-Za-z0-9_.~-]+/)*[A-Za-z0-9_.~-]*")
 
 
 class Scope:
-    """One origin, GET only, under the four allowed prefixes."""
+    """One origin, GET only, to the benchmark's endpoints."""
 
     def __init__(self, origin: str) -> None:
         url = httpx2.URL(origin)
@@ -29,10 +29,10 @@ class Scope:
             return "give a path such as /api/part/, not a full URL"
         if "?" in path or "#" in path:
             return "put query parameters in the query, not in the path"
-        if not path.startswith(ALLOWED_PREFIXES):
-            return f"the path must start with one of {', '.join(ALLOWED_PREFIXES)}"
         if not _PATH.fullmatch(path) or {".", ".."} & set(path.split("/")):
             return "the path contains characters or segments that are not allowed"
+        if not in_scope(path):
+            return "the path is not one of the documented endpoints, which all end in a slash"
         return None
 
     def allows_redirect(self, target: httpx2.URL) -> bool:

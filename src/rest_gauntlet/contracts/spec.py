@@ -6,9 +6,6 @@ from typing import Any
 
 from ._base import Contract
 
-ALLOWED_PREFIXES = ("/api/part/", "/api/stock/", "/api/order/", "/api/company/")
-"""The scope of the benchmark: GET requests to paths that start with one of these."""
-
 
 class Operation(Contract):
     operation_id: str
