@@ -50,7 +50,7 @@ An unknown name is a tool error the model can recover from. It counts towards th
   the skill and each of the 175 overlay targets, and a test compares both lists with the register.
 - An annotation is `x-note` for text and `x-semantic-type` for the kind of ID. Where several facts
   meet at one place, their notes are joined.
-- The overlay is valid OpenAPI Overlay 1.0.0. The code that applies it only adds `x-` keys to one named
+- The overlay is written to OpenAPI Overlay 1.0.0, but has not been tried with another tool. The code that applies it only adds `x-` keys to one named
   parameter or property, and stops if that place does not exist.
 - Resources and search always use the original specification, so their results are the same in B, C and
   D. Tests check this, and that every annotation is visible in a lookup.

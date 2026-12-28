@@ -1,6 +1,6 @@
 """The small part of the OpenAPI Overlay format that strategy D needs.
 
-Files are valid Overlay 1.0.0, so other tools can apply them. This module applies only updates
+Files are written to Overlay 1.0.0, but have not been tried with another tool. This module applies only updates
 to one named parameter or schema property. It refuses anything else, including a target that
 matches nothing, which the standard would ignore.
 """
