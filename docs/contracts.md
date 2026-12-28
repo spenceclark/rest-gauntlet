@@ -20,8 +20,8 @@ Each track adds its own package and does not edit another track's. Phase 4 does 
 ## Rules the types do not show
 
 **Gateway**
-- `ALLOWED_PREFIXES` is the one definition of the scope. The gateway, the reduced spec and the case
-  checks all use it.
+- `ALLOWED_PATHS` is the one definition of the scope, and `in_scope()` matches a real path against it.
+  The gateway, the reduced spec and the case checks all use it.
 - `get` returns every HTTP response, including 4xx and 5xx.
 - It raises `RequestDenied` or `TargetRequestFailed` when the agent may carry on. Adapters turn
   these into a tool error.
@@ -31,6 +31,7 @@ Each track adds its own package and does not edit another track's. Phase 4 does 
   no event; the run record names the limit.
 - `request` is `get` for adapters whose caller chooses the method, such as strategy F. It denies
   and logs anything but GET.
+- A query with an `export` parameter is denied, because InvenTree writes to its database for one.
 
 **Strategies**
 - `StrategyBundle.instructions` must be byte-identical across runs, or prompt caching fails.

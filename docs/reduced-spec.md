@@ -1,13 +1,14 @@
 # Reduced specification
 
-This is the InvenTree API schema 608, cut to the 74 GET operations under `/api/part/`,
-`/api/stock/`, `/api/order/` and `/api/company/`. Every strategy starts from it.
+This is the InvenTree API schema 608, cut to 150 GET operations: the 74 under
+`/api/part/`, `/api/stock/`, `/api/order/` and `/api/company/`, and [76 distractors](spec-150.md). Every
+strategy starts from it.
 
 | File | Contents |
 |---|---|
 | `third_party/inventree-schema/api-608.yaml` | The original schema, unmodified, with its source and licence |
 | `src/rest_gauntlet/spec/data/openapi.json` | The reduced document as compact JSON |
-| `src/rest_gauntlet/spec/data/operations.json` | The manifest: source, hashes, counts and all 74 operations |
+| `src/rest_gauntlet/spec/data/operations.json` | The manifest: source, hashes, counts and all 150 operations |
 
 ```python
 from rest_gauntlet.spec import load_reduced_spec
@@ -19,7 +20,7 @@ spec = load_reduced_spec()  # a contracts.ReducedSpec
 
 It only removes things. Wording, order and every kept operation and component match the original.
 
-- Keeps GET for paths that start with one of the four prefixes, and drops other methods.
+- Keeps GET for the paths in `contracts/scope.py`, and drops other methods.
 - Keeps every component that those operations reference, directly or through another component.
 - Keeps all five security schemes, including the unused `allauth.SessionToken`.
 - Leaves `servers` as `http://localhost:8000`. The gateway decides the real origin.
@@ -27,11 +28,11 @@ It only removes things. Wording, order and every kept operation and component ma
 It stops with an error on a reference it cannot resolve, or on shared path-level keys, which this
 schema does not use.
 
-| Operations | order | part | company | stock | Total |
-|---|---:|---:|---:|---:|---:|
-| GET | 33 | 18 | 12 | 11 | 74 |
+| Operations | order | part | company | stock | Distractors | Total |
+|---|---:|---:|---:|---:|---:|---:|
+| GET | 33 | 18 | 12 | 11 | 76 | 150 |
 
-It has 110 schemas and is 233,617 bytes.
+It has 190 schemas and is 368,274 bytes.
 
 ## Rebuild or check
 
@@ -48,16 +49,16 @@ a change to the reduction has to be made on purpose.
 Measured on 28 December 2026 with `uv run scripts/measure_spec.py`. The counts cover the document
 alone, without instructions, tools or the chat template.
 
-| Tokenizer | Tokens |
-|---|---:|
-| Qwen3.5-9B | 54,397 |
-| Qwen3.8-27B | 54,397 |
-| DeepSeek-V4.1-Flash-1214 | 58,942 |
-| Mistral-Medium-3.5-128B | 59,822 |
-| Mistral-Large-4-1T-A52B | 53,308 |
-| tiktoken `o200k_base` | 55,073 |
+| Tokenizer | Original 74 operations | All 150 |
+|---|---:|---:|
+| Qwen3.5-9B | 54,397 | 86,647 |
+| Qwen3.8-27B | 54,397 | 86,647 |
+| DeepSeek-V4.1-Flash-1214 | 58,942 | 93,657 |
+| Mistral-Medium-3.5-128B | 59,822 | 95,271 |
+| Mistral-Large-4-1T-A52B | 53,308 | 84,313 |
+| tiktoken `o200k_base` | 55,073 | 87,417 |
 
-The Qwen 3.5 count confirms the benchmark specification's figure of roughly 54,400. The exact
+The Qwen 3.5 count for 74 operations confirms the benchmark specification's figure of roughly 54,400. The exact
 models are chosen at gate G2, so measure again then. `o200k_base` is only a guide for GPT until its
 tokenizer is confirmed. Claude has no public tokenizer, so its count has to come from Anthropic.
 The Mistral counts use `tokenizer.json`, not the `tekken.json` that Mistral also publishes.

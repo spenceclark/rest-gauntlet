@@ -12,7 +12,6 @@ from datetime import UTC, datetime
 import httpx2
 
 from rest_gauntlet.contracts import (
-    ALLOWED_PREFIXES,
     BudgetExceeded,
     GatewayEvent,
     GatewayFactory,
@@ -23,7 +22,9 @@ from rest_gauntlet.contracts import (
     Query,
     RequestDenied,
     RunKey,
+    in_scope,
 )
+from rest_gauntlet.gateway.shorten import shorten
 
 from .api import ORIGIN, stub_api_transport
 
@@ -47,10 +48,10 @@ class StubGateway:
         reason = None
         if method != "GET":
             reason = "only GET requests are allowed"
-        elif (
-            not path.startswith(ALLOWED_PREFIXES) or any(c in path for c in "?#\\%") or ".." in path
-        ):
+        elif not in_scope(path):
             reason = f"path not allowed: {path}"
+        elif "export" in (query or {}):
+            reason = "the query parameter export is not allowed"
         if reason is not None:
             self._events.append(
                 GatewayEvent(
@@ -73,7 +74,7 @@ class StubGateway:
         result = GatewayResponse(
             status_code=response.status_code,
             content_type=response.headers.get("content-type"),
-            text=response.text[:cap],
+            text=shorten(response.text, cap),
             truncated=len(response.text) > cap,
             body_bytes=len(response.content),
         )

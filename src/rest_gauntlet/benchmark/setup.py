@@ -42,6 +42,8 @@ STRATEGIES = {
     StrategyId.F: "rest_gauntlet.strategies.code_mode:CodeModeStrategy",
 }
 
+LABELS = ROOT / "cases/operation-labels.yaml"
+
 # What can change how an agent behaves. Reporting code is left out, so fixing it does not stop a
 # schedule from resuming.
 _BEHAVIOUR = ("src/rest_gauntlet", "worker", "uv.lock")
@@ -121,6 +123,8 @@ def schedule_inputs(
         "spec": spec.sha256,
         "cases": _digest(*(case.model_dump_json() for case in cases)),
         "fixture": hashlib.sha256((ROOT / "fixture/lock.json").read_bytes()).hexdigest(),
+        # No run reads the labels, but the analysis must use the ones fixed before the first run.
+        "operation labels": hashlib.sha256(LABELS.read_bytes()).hexdigest(),
         "code": code_digest(),
         "concurrency": str(concurrency),
     }

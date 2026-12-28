@@ -10,12 +10,14 @@ Source: [rest-gauntlet-spec.md](rest-gauntlet-spec.md). Written 28 December 2026
 | Models | Five models: DeepSeek, Qwen, Mistral, Claude and GPT. Muse is dropped, which departs from the spec's six. | Decided by Spencer |
 | Claude and GPT tier | Haiku 5.5 and Luna, not Sonnet and Terra. | Decided by Spencer after pilot stage 1 |
 | InvenTree image | Build from source at commit `0c74e31`, then pin the resulting digest. | Default, see finding 1 |
-| Tool call limit | 60 for each run, not the spec's starting value of 40. The other limits are unchanged. | Decided by Spencer after pilot stage 2 |
+| Tool call limit | 60 for each run, not the spec's starting value of 40. | Decided by Spencer after pilot stage 2 |
+| Run time limit | 240 seconds, not the spec's starting value of 180. The other limits are unchanged. | Decided by Spencer after the pilot of the harder questions |
+| Lost connections | Retried once for each run, and counted apart from retries of 429 and 5xx. | Decided by Spencer after the pilot of the harder questions |
 | Spend cap | $50 in total for all five models, covering the pilot of the harder questions and the scored run. | Set by Spencer. The scored run still needs Spencer's go-ahead at gate G3 |
 
 ## Assessment
 
-The spec is ready to build from. Its run counts and question totals add up. Reducing schema 608 by its rules gives exactly 74 GET operations: 33 order, 18 part, 12 company and 11 stock. The Qwen 3.5 tokenizer gives 54,397 tokens, which confirms the spec's figure of roughly 54,400.
+The spec is ready to build from. Its run counts and question totals add up. Reducing schema 608 by its rules gives exactly 74 GET operations: 33 order, 18 part, 12 company and 11 stock. (The scope later grew to [150](spec-150.md).) The Qwen 3.5 tokenizer gives 54,397 tokens, which confirms the spec's figure of roughly 54,400.
 
 These points need handling. Each has a default, so none blocks the start.
 
@@ -23,7 +25,7 @@ These points need handling. Each has a default, so none blocks the start.
 2. **F has its own response cap.** Cloudflare's docs say `openApiMcpServer` limits final responses to about 6,000 tokens. The spec asks for comparable limits. Default: apply the same cap to API results in every strategy, log each truncation, and review it in the pilot. A's document in the prompt is exempt.
 3. **Some answers depend on today's date.** Orders carry an `overdue` field and filter. Exclude these from the cases.
 4. **Money can drift.** The dataset has automatic exchange-rate updates configured, and purchase lines in USD, AUD and EUR. Keep the background worker off, and require a stated currency in each money case.
-5. **The scope excludes useful data.** BOM, build, pricing and parameter endpoints sit outside the four allowed prefixes. Cases must not need them, except as deliberate "information unavailable" cases.
+5. **The scope excluded useful data.** BOM, build, pricing and parameter endpoints sat outside the four original prefixes. They are [in scope since the API grew to 150 operations](spec-150.md), so check that "information unavailable" cases still have no answer.
 6. **Some fixture areas are thin.** There are 7 return orders, 5 transfer orders and no stock items with an expiry date. Avoid expiry questions.
 7. **Abstention reasons are not fully defined.** Fix one short list of statuses and reasons, and show the same list in every strategy and question. Otherwise the format hints at which questions cannot be answered.
 8. **`limit` is marked required on the main list endpoints checked.** The server does not enforce it. Without it, the purchase order list comes back as a bare array. Both are candidate facts.
@@ -95,10 +97,10 @@ The two best points to split work are after Phase 0 (five tracks) and after G1 (
 **Done when** the server reports API 608, two resets give identical hashes, and write requests are refused.
 
 ### 2. Reduced spec and manifest
-- Vendor schema 608 with its hash. Filter to GET under the four prefixes, keeping path parameters, security definitions and all referenced components.
+- Vendor schema 608 with its hash. Filter to GET on the paths in scope, keeping path parameters, security definitions and all referenced components.
 - Emit compact JSON and an operation manifest. Measure size per model tokenizer or provider count.
 
-**Done when** a test confirms 74 operations and no unresolved references, and the output is byte-identical on each run.
+**Done when** a test confirms 150 operations and no unresolved references, and the output is byte-identical on each run.
 
 ### 3. API gateway
 - Enforce allowed origin, method and paths. Reject redirects outside scope.
@@ -108,7 +110,7 @@ The two best points to split work are after Phase 0 (five tracks) and after G1 (
 **Done when** tests cover every limit, including concurrent requests, against the stub API.
 
 ### 4. Run loop, providers and usage records
-- Build one Pydantic AI loop for all strategies, with the 180 s, 24-request and 60-tool-call limits, one format repair, and one retry on a transient 429 or 5xx.
+- Build one Pydantic AI loop for all strategies, with the 240 s, 24-request and 60-tool-call limits, one format repair, one retry on a transient 429 or 5xx, and one on a lost connection.
 - Add OpenAI, Anthropic and OpenRouter routes. Pin upstreams and disable fallbacks. Add cache controls.
 - Store one redacted usage record per model request. Map cached and reasoning tokens per provider so they are not counted twice.
 - Add the seeded balanced scheduler, resume support and a hard spend ceiling.
@@ -134,7 +136,7 @@ Each strategy is an adapter only: no calculations, automatic pagination, joins o
 - **6B.** Resource list, keyword search, operation lookup and schema lookup, plus the same GET tool. Freeze tokenisation, fields, ranking, tie-breaks, result limits and reference expansion.
 - **6C.** 6B plus an always-loaded SKILL.md generated from verified fact IDs.
 - **6D.** 6B over the spec with an OpenAPI Overlay generated from the same fact IDs. Test that annotations survive lookup, and that search ranking is identical to 6B.
-- **6E.** All 74 tools generated by FastMCP from the reduced spec, with no deferred loading.
+- **6E.** All 150 tools generated by FastMCP from the reduced spec, with no deferred loading.
 - **6F.** Cloudflare Code Mode in a separate local Worker. Its host callback calls the gateway. Test that generated code has no direct network access.
 
 **Done when** each strategy answers a simple lookup through the gateway, using a low-cost model.
@@ -217,7 +219,7 @@ The range covers only which questions were drawn. [pilot-hard.md](pilot-hard.md)
 |---|---|
 | Image build at `0c74e31` fails | Try this first in Phase 1. Ask Spencer before changing the API version |
 | Sealed cases leak into build work | Separate thread and folder, with only the hash in the repository |
-| A model rejects 74 tools or A's context | Found at G2 and reported as unsupported |
+| A model rejects 150 tools or A's context | Found at G2 and reported as unsupported |
 | Low-cost models fail so often that strategies look alike | Check at the tier decision after stage 1 |
 | Provider changes a model mid-run | Pin versions where possible, record returned IDs, finish the run in one short window |
 | Truncation distorts results | Shared cap, logged and reviewed in the pilot |
