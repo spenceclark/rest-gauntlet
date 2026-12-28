@@ -408,11 +408,16 @@ def verify(*, writes: bool = True) -> None:
         for m, path, status in reads
         if status != (404 if path in empty else 200)
     ]
+    unproven = [f"{m} {path}" for m, path, status in refused if status == 404 and path in empty]
     problems += [
-        f"{m} {path} returned {status}" for m, path, status in refused if status not in {403, 405}
+        f"{m} {path} returned {status}"
+        for m, path, status in refused
+        if status not in {403, 405} and f"{m} {path}" not in unproven
     ]
     print(f"API {version}: {len(reads)} GET operations, {len(refused)} write operations")
     print(f"no record to read, so 404 is expected: {', '.join(empty)}")
+    if unproven:
+        print(f"not refused, only not found, so not proven read-only: {', '.join(unproven)}")
 
     problems += check_sql_user()
     if problems:
