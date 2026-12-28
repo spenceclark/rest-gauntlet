@@ -34,5 +34,6 @@ uv run pytest
 | `src/rest_gauntlet/stubs/` | Stand-in API, gateway, model, strategy and run loop for testing |
 | `src/rest_gauntlet/strategies/` | Strategy adapters, plus the GET tool that A to D share |
 | `config/limits.toml` | The shared run limits |
+| `fixture/` | The pinned InvenTree server and its reset script. See [fixture/README.md](fixture/README.md) |
 | `worker/` | Pinned packages for strategy F's Cloudflare Worker |
 | `effort/log.csv` | Engineering effort. Add entries with `uv run rest-gauntlet effort --help` |
