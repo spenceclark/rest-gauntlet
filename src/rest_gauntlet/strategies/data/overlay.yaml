@@ -1,0 +1,622 @@
+overlay: 1.0.0
+info:
+  title: InvenTree API annotations
+  version: '1'
+actions:
+- target: $.components.schemas['Category'].properties['part_count']
+  update:
+    x-note: Includes parts in every category below this one.
+- target: $.components.schemas['Category'].properties['subcategories']
+  update:
+    x-note: Counts categories at every level below, not only direct children.
+- target: $.components.schemas['Location'].properties['items']
+  update:
+    x-note: Counts stock item records, not quantity. Includes every location below this one, and records
+      that are not in stock.
+- target: $.components.schemas['Location'].properties['sublocations']
+  update:
+    x-note: Counts locations at every level below, not only direct children.
+- target: $.components.schemas['Part'].properties['IPN']
+  update:
+    x-note: Not unique, and can be empty. Only `pk` identifies one part.
+- target: $.components.schemas['Part'].properties['in_stock']
+  update:
+    x-note: Stock of this exact part only. Stock of its variants is not included.
+- target: $.components.schemas['Part'].properties['minimum_stock']
+  update:
+    x-note: 0 means that no minimum is set.
+- target: $.components.schemas['Part'].properties['name']
+  update:
+    x-note: Not unique. Only `pk` identifies one part.
+- target: $.components.schemas['Part'].properties['ordering']
+  update:
+    x-note: Quantity still to be received on open purchase orders, in units of the internal part, not
+      supplier packs.
+- target: $.components.schemas['Part'].properties['total_in_stock']
+  update:
+    x-note: '`in_stock` plus `variant_stock`.'
+- target: $.components.schemas['Part'].properties['unallocated_stock']
+  update:
+    x-note: '`total_in_stock` minus this part''s own allocations to build orders and sales orders, and
+      never below zero. Includes variant stock, but does not subtract allocations of variants or allocations
+      to transfer orders. The part requirements field with the same name can differ.'
+- target: $.components.schemas['Part'].properties['variant_stock']
+  update:
+    x-note: Stock of all variants of this part, at any depth, without the part itself.
+- target: $.components.schemas['PartRequirements'].properties['unallocated_stock']
+  update:
+    x-note: Also subtracts allocations of variants, so it can differ from the part record's field with
+      the same name.
+- target: $.components.schemas['PurchaseOrder'].properties['completed_lines']
+  update:
+    x-note: Counts regular lines only. Extra lines, such as freight or fees, have their own list endpoint.
+- target: $.components.schemas['PurchaseOrder'].properties['line_items']
+  update:
+    x-note: Counts regular lines only. Extra lines, such as freight or fees, have their own list endpoint.
+- target: $.components.schemas['PurchaseOrder'].properties['status']
+  update:
+    x-note: This field is always a built-in code. If the record has a custom status, this is the code
+      that the custom one is based on, and `status_custom_key` has the custom code. Code 20 is Placed.
+      It has other meanings for other order types.
+- target: $.components.schemas['PurchaseOrder'].properties['status_custom_key']
+  update:
+    x-note: The custom status code, if the record has one. The status endpoint for this record type lists
+      the codes and labels.
+- target: $.components.schemas['PurchaseOrder'].properties['status_text']
+  update:
+    x-note: The label of the custom status if the record has one, or of the built-in status.
+- target: $.components.schemas['PurchaseOrder'].properties['total_price']
+  update:
+    x-note: Includes extra lines, such as freight or fees, as well as regular lines, after discounts.
+- target: $.components.schemas['PurchaseOrderLineItem'].properties['discount']
+  update:
+    x-note: A percentage. `purchase_price` is before it and `total_price` is after it.
+- target: $.components.schemas['PurchaseOrderLineItem'].properties['internal_part']
+  update:
+    x-semantic-type: InternalPartId
+    x-note: The internal part ID.
+- target: $.components.schemas['PurchaseOrderLineItem'].properties['part']
+  update:
+    x-semantic-type: SupplierPartId
+    x-note: A supplier part ID, not an internal part ID.
+- target: $.components.schemas['PurchaseOrderLineItem'].properties['purchase_price']
+  update:
+    x-note: This is the price of one supplier pack, not of one unit of the internal part. This price is
+      before the line's `discount`, which is a percentage.
+- target: $.components.schemas['PurchaseOrderLineItem'].properties['quantity']
+  update:
+    x-note: Counts supplier packs. Multiply by the supplier part's `pack_quantity_native` to get units
+      of the internal part.
+- target: $.components.schemas['PurchaseOrderLineItem'].properties['received']
+  update:
+    x-note: Counts supplier packs. Multiply by the supplier part's `pack_quantity_native` to get units
+      of the internal part.
+- target: $.components.schemas['PurchaseOrderLineItem'].properties['total_price']
+  update:
+    x-note: Quantity times `purchase_price`, after the line's percentage `discount`.
+- target: $.components.schemas['ReturnOrder'].properties['status']
+  update:
+    x-note: Code 20 is In Progress. It has other meanings for other order types.
+- target: $.components.schemas['ReturnOrderLineItem'].properties['item']
+  update:
+    x-semantic-type: StockItemId
+    x-note: A stock item ID, not a part ID. The line has no part ID field of its own. Its part is the
+      part of this stock item.
+- target: $.components.schemas['SalesOrder'].properties['completed_lines']
+  update:
+    x-note: Counts regular lines only. Extra lines, such as freight or fees, have their own list endpoint.
+- target: $.components.schemas['SalesOrder'].properties['line_items']
+  update:
+    x-note: Counts regular lines only. Extra lines, such as freight or fees, have their own list endpoint.
+- target: $.components.schemas['SalesOrder'].properties['status']
+  update:
+    x-note: This field is always a built-in code. If the record has a custom status, this is the code
+      that the custom one is based on, and `status_custom_key` has the custom code. Code 15 is In Progress
+      and code 20 is Shipped. Code 20 has other meanings for other order types.
+- target: $.components.schemas['SalesOrder'].properties['status_custom_key']
+  update:
+    x-note: The custom status code, if the record has one. The status endpoint for this record type lists
+      the codes and labels.
+- target: $.components.schemas['SalesOrder'].properties['status_text']
+  update:
+    x-note: The label of the custom status if the record has one, or of the built-in status.
+- target: $.components.schemas['SalesOrder'].properties['total_price']
+  update:
+    x-note: Includes extra lines, such as freight or fees, as well as regular lines, after discounts.
+- target: $.components.schemas['SalesOrderAllocation'].properties['item']
+  update:
+    x-semantic-type: StockItemId
+    x-note: A stock item ID, not a part ID.
+- target: $.components.schemas['SalesOrderAllocation'].properties['part']
+  update:
+    x-semantic-type: InternalPartId
+    x-note: An internal part ID.
+- target: $.components.schemas['SalesOrderLineItem'].properties['allocated']
+  update:
+    x-note: All stock ever allocated to the line. Stock stays in it after it is shipped, so it overlaps
+      with `shipped`. It is always 0 for virtual parts, even when shipped.
+- target: $.components.schemas['SalesOrderLineItem'].properties['discount']
+  update:
+    x-note: A percentage. `sale_price` is before it.
+- target: $.components.schemas['SalesOrderLineItem'].properties['part']
+  update:
+    x-semantic-type: InternalPartId
+    x-note: An internal part ID.
+- target: $.components.schemas['SalesOrderLineItem'].properties['sale_price']
+  update:
+    x-note: This price is before the line's `discount`, which is a percentage.
+- target: $.components.schemas['SalesOrderLineItem'].properties['shipped']
+  update:
+    x-note: Shipped stock also stays in `allocated`, so the two overlap. The quantity left to ship is
+      `quantity` minus `shipped`.
+- target: $.components.schemas['SalesOrderShipment'].properties['allocated_items']
+  update:
+    x-note: The number of allocation records in the shipment, not the quantity of stock.
+- target: $.components.schemas['SalesOrderShipment'].properties['delivery_date']
+  update:
+    x-note: Empty means that the shipment has not been marked as delivered.
+- target: $.components.schemas['SalesOrderShipment'].properties['shipment_date']
+  update:
+    x-note: Empty means that the shipment has not been sent.
+- target: $.components.schemas['StockItem'].properties['allocated']
+  update:
+    x-note: The quantity still allocated. Can be 0 on items that match the filter `allocated=true`, which
+      also counts allocations already shipped.
+- target: $.components.schemas['StockItem'].properties['batch']
+  update:
+    x-note: Not unique. The same value can appear on stock of different parts. Only `pk` identifies one
+      stock item.
+- target: $.components.schemas['StockItem'].properties['in_stock']
+  update:
+    x-note: True only if quantity is above zero, the item is not assigned to a customer or sales order,
+      not installed, consumed or in production, has an available status, and is not in a location marked
+      `exclude_from_stock`.
+- target: $.components.schemas['StockItem'].properties['part']
+  update:
+    x-semantic-type: InternalPartId
+    x-note: An internal part ID.
+- target: $.components.schemas['StockItem'].properties['serial']
+  update:
+    x-note: Not unique. The same value can appear on stock of different parts. Only `pk` identifies one
+      stock item.
+- target: $.components.schemas['StockItem'].properties['status']
+  update:
+    x-note: Stock with status OK, Attention needed, Damaged or Returned counts as in stock. Stock that
+      is Destroyed, Rejected, Lost or Quarantined does not. This field is always a built-in code. If the
+      record has a custom status, this is the code that the custom one is based on, and `status_custom_key`
+      has the custom code.
+- target: $.components.schemas['StockItem'].properties['status_custom_key']
+  update:
+    x-note: The custom status code, if the record has one. The status endpoint for this record type lists
+      the codes and labels.
+- target: $.components.schemas['StockItem'].properties['status_text']
+  update:
+    x-note: The label of the custom status if the record has one, or of the built-in status.
+- target: $.components.schemas['StockItem'].properties['supplier_part']
+  update:
+    x-semantic-type: SupplierPartId
+    x-note: A supplier part ID.
+- target: $.components.schemas['SupplierPart'].properties['on_order']
+  update:
+    x-note: Quantity still to be received on open purchase orders, counted in supplier packs, not units
+      of the internal part.
+- target: $.components.schemas['SupplierPart'].properties['pack_quantity_native']
+  update:
+    x-note: Units of the internal part in one supplier pack.
+- target: $.components.schemas['SupplierPart'].properties['part']
+  update:
+    x-semantic-type: InternalPartId
+    x-note: The internal part ID. The supplier part's own ID is `pk`.
+- target: $.components.schemas['SupplierPriceBreak'].properties['part']
+  update:
+    x-semantic-type: SupplierPartId
+    x-note: A supplier part ID, not an internal part ID.
+- target: $.components.schemas['SupplierPriceBreak'].properties['price']
+  update:
+    x-note: The price of one supplier pack. Divide by the supplier part's `pack_quantity_native` to get
+      the price per unit of the internal part.
+- target: $.components.schemas['TransferOrder'].properties['status']
+  update:
+    x-note: Code 20 is Issued. It has other meanings for other order types.
+- target: $.components.schemas['TransferOrderAllocation'].properties['item']
+  update:
+    x-semantic-type: StockItemId
+    x-note: A stock item ID, not a part ID.
+- target: $.paths['/api/company/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/company/'].get.parameters[?@.name=='name']
+  update:
+    x-note: Needs the whole name with the same case. For a partial match, use `search`.
+- target: $.paths['/api/company/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.
+- target: $.paths['/api/company/'].get.parameters[?@.name=='search']
+  update:
+    x-note: Finds partial matches, ignores case, and needs every word to match.
+- target: $.paths['/api/company/part/'].get.parameters[?@.name=='SKU']
+  update:
+    x-note: Needs the whole SKU with the same case. For a partial match, use `search`.
+- target: $.paths['/api/company/part/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/company/part/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.
+- target: $.paths['/api/company/part/'].get.parameters[?@.name=='part']
+  update:
+    x-semantic-type: InternalPartId
+    x-note: Takes an internal part ID.
+- target: $.paths['/api/company/part/'].get.parameters[?@.name=='search']
+  update:
+    x-note: Finds partial matches, ignores case, and needs every word to match.
+- target: $.paths['/api/company/price-break/'].get.parameters[?@.name=='base_part']
+  update:
+    x-semantic-type: InternalPartId
+    x-note: Takes an internal part ID. For a supplier part ID, use `part`.
+- target: $.paths['/api/company/price-break/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/company/price-break/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.
+- target: $.paths['/api/company/price-break/'].get.parameters[?@.name=='part']
+  update:
+    x-semantic-type: SupplierPartId
+    x-note: Takes a supplier part ID. For an internal part ID, use `base_part`.
+- target: $.paths['/api/order/po-line/'].get.parameters[?@.name=='base_part']
+  update:
+    x-semantic-type: InternalPartId
+    x-note: Takes an internal part ID. For a supplier part ID, use `part`.
+- target: $.paths['/api/order/po-line/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/order/po-line/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.
+- target: $.paths['/api/order/po-line/'].get.parameters[?@.name=='order_status']
+  update:
+    x-note: Matches the order's built-in code, so it includes orders with a custom status based on it.
+      A custom code finds nothing.
+- target: $.paths['/api/order/po-line/'].get.parameters[?@.name=='part']
+  update:
+    x-semantic-type: SupplierPartId
+    x-note: Takes a supplier part ID. For an internal part ID, use `base_part`.
+- target: $.paths['/api/order/po-line/'].get.parameters[?@.name=='received']
+  update:
+    x-note: '`true` returns lines received in full. `false` returns lines not received in full, but only
+      on open orders, so it leaves out those of cancelled, lost, returned or complete orders.'
+- target: $.paths['/api/order/po/'].get.parameters[?@.name=='completed_after']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day before. This filter
+      compares the purchase order's `complete_date`.
+- target: $.paths['/api/order/po/'].get.parameters[?@.name=='completed_before']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day after. This filter compares
+      the purchase order's `complete_date`.
+- target: $.paths['/api/order/po/'].get.parameters[?@.name=='created_after']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day before.
+- target: $.paths['/api/order/po/'].get.parameters[?@.name=='created_before']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day after.
+- target: $.paths['/api/order/po/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/order/po/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.
+- target: $.paths['/api/order/po/'].get.parameters[?@.name=='outstanding']
+  update:
+    x-note: '`true` returns open orders: Pending, On Hold and Placed.'
+- target: $.paths['/api/order/po/'].get.parameters[?@.name=='part']
+  update:
+    x-semantic-type: InternalPartId
+    x-note: Takes an internal part ID, unlike `part` on purchase order lines, which is a supplier part
+      ID.
+- target: $.paths['/api/order/po/'].get.parameters[?@.name=='search']
+  update:
+    x-note: Finds partial matches, ignores case, and needs every word to match.
+- target: $.paths['/api/order/po/'].get.parameters[?@.name=='start_date_after']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day before.
+- target: $.paths['/api/order/po/'].get.parameters[?@.name=='start_date_before']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day after.
+- target: $.paths['/api/order/po/'].get.parameters[?@.name=='status']
+  update:
+    x-note: A built-in code leaves out records that have a custom status based on it. Send the custom
+      code to find those.
+- target: $.paths['/api/order/po/'].get.parameters[?@.name=='supplier_part']
+  update:
+    x-semantic-type: SupplierPartId
+    x-note: Takes a supplier part ID.
+- target: $.paths['/api/order/po/'].get.parameters[?@.name=='target_date_after']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day before.
+- target: $.paths['/api/order/po/'].get.parameters[?@.name=='target_date_before']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day after.
+- target: $.paths['/api/order/ro-line/'].get.parameters[?@.name=='item']
+  update:
+    x-semantic-type: StockItemId
+    x-note: Takes a stock item ID, not a part ID.
+- target: $.paths['/api/order/ro-line/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/order/ro-line/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.
+- target: $.paths['/api/order/ro/'].get.parameters[?@.name=='completed_after']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day before.
+- target: $.paths['/api/order/ro/'].get.parameters[?@.name=='completed_before']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day after.
+- target: $.paths['/api/order/ro/'].get.parameters[?@.name=='created_after']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day before.
+- target: $.paths['/api/order/ro/'].get.parameters[?@.name=='created_before']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day after.
+- target: $.paths['/api/order/ro/'].get.parameters[?@.name=='include_variants']
+  update:
+    x-note: Defaults to false, so filtering by `part` leaves out its variants. Has no effect without `part`.
+- target: $.paths['/api/order/ro/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/order/ro/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.
+- target: $.paths['/api/order/ro/'].get.parameters[?@.name=='outstanding']
+  update:
+    x-note: '`true` returns open orders: Pending, On Hold and In Progress.'
+- target: $.paths['/api/order/ro/'].get.parameters[?@.name=='start_date_after']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day before.
+- target: $.paths['/api/order/ro/'].get.parameters[?@.name=='start_date_before']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day after.
+- target: $.paths['/api/order/ro/'].get.parameters[?@.name=='target_date_after']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day before.
+- target: $.paths['/api/order/ro/'].get.parameters[?@.name=='target_date_before']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day after.
+- target: $.paths['/api/order/so-allocation/'].get.parameters[?@.name=='include_variants']
+  update:
+    x-note: Defaults to false, so filtering by `part` leaves out its variants. Has no effect without `part`.
+- target: $.paths['/api/order/so-allocation/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/order/so-allocation/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.
+- target: $.paths['/api/order/so-allocation/'].get.parameters[?@.name=='part']
+  update:
+    x-semantic-type: InternalPartId
+    x-note: Takes an internal part ID.
+- target: $.paths['/api/order/so-line/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/order/so-line/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.
+- target: $.paths['/api/order/so-line/'].get.parameters[?@.name=='order_status']
+  update:
+    x-note: Matches the order's built-in code, so it includes orders with a custom status based on it.
+      A custom code finds nothing.
+- target: $.paths['/api/order/so-line/'].get.parameters[?@.name=='part']
+  update:
+    x-semantic-type: InternalPartId
+    x-note: Takes an internal part ID.
+- target: $.paths['/api/order/so/'].get.parameters[?@.name=='completed_after']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day before. This filter
+      compares the sales order's `shipment_date`.
+- target: $.paths['/api/order/so/'].get.parameters[?@.name=='completed_before']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day after. This filter compares
+      the sales order's `shipment_date`.
+- target: $.paths['/api/order/so/'].get.parameters[?@.name=='created_after']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day before.
+- target: $.paths['/api/order/so/'].get.parameters[?@.name=='created_before']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day after.
+- target: $.paths['/api/order/so/'].get.parameters[?@.name=='include_variants']
+  update:
+    x-note: Defaults to false, so filtering by `part` leaves out its variants. Has no effect without `part`.
+- target: $.paths['/api/order/so/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/order/so/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.
+- target: $.paths['/api/order/so/'].get.parameters[?@.name=='outstanding']
+  update:
+    x-note: '`true` returns open orders: Pending, On Hold, In Progress and Shipped. A Shipped order stays
+      open until it is Complete.'
+- target: $.paths['/api/order/so/'].get.parameters[?@.name=='search']
+  update:
+    x-note: Finds partial matches, ignores case, and needs every word to match.
+- target: $.paths['/api/order/so/'].get.parameters[?@.name=='start_date_after']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day before.
+- target: $.paths['/api/order/so/'].get.parameters[?@.name=='start_date_before']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day after.
+- target: $.paths['/api/order/so/'].get.parameters[?@.name=='status']
+  update:
+    x-note: A built-in code leaves out records that have a custom status based on it. Send the custom
+      code to find those.
+- target: $.paths['/api/order/so/'].get.parameters[?@.name=='target_date_after']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day before.
+- target: $.paths['/api/order/so/'].get.parameters[?@.name=='target_date_before']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day after.
+- target: $.paths['/api/order/so/shipment/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/order/so/shipment/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.
+- target: $.paths['/api/order/transfer-order-line/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/order/transfer-order-line/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.
+- target: $.paths['/api/order/transfer-order/'].get.parameters[?@.name=='completed_after']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day before.
+- target: $.paths['/api/order/transfer-order/'].get.parameters[?@.name=='completed_before']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day after.
+- target: $.paths['/api/order/transfer-order/'].get.parameters[?@.name=='created_after']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day before.
+- target: $.paths['/api/order/transfer-order/'].get.parameters[?@.name=='created_before']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day after.
+- target: $.paths['/api/order/transfer-order/'].get.parameters[?@.name=='include_variants']
+  update:
+    x-note: Defaults to false, so filtering by `part` leaves out its variants. Has no effect without `part`.
+- target: $.paths['/api/order/transfer-order/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/order/transfer-order/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.
+- target: $.paths['/api/order/transfer-order/'].get.parameters[?@.name=='outstanding']
+  update:
+    x-note: '`true` returns open orders: Pending, On Hold and Issued.'
+- target: $.paths['/api/order/transfer-order/'].get.parameters[?@.name=='start_date_after']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day before.
+- target: $.paths['/api/order/transfer-order/'].get.parameters[?@.name=='start_date_before']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day after.
+- target: $.paths['/api/order/transfer-order/'].get.parameters[?@.name=='target_date_after']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day before.
+- target: $.paths['/api/order/transfer-order/'].get.parameters[?@.name=='target_date_before']
+  update:
+    x-note: This filter leaves out the date you send. To include it, send the day after.
+- target: $.paths['/api/part/'].get.parameters[?@.name=='ancestor']
+  update:
+    x-semantic-type: InternalPartId
+    x-note: Returns variants at every depth, without the part itself.
+- target: $.paths['/api/part/'].get.parameters[?@.name=='cascade']
+  update:
+    x-note: Filtering by `category` includes all categories below it, unless you send `cascade=false`.
+- target: $.paths['/api/part/'].get.parameters[?@.name=='category']
+  update:
+    x-note: Filtering by `category` includes all categories below it, unless you send `cascade=false`.
+      `null` finds parts with no category, but only with `cascade=false`. Otherwise `null`, or an ID that
+      does not exist, is ignored and every part is returned.
+- target: $.paths['/api/part/'].get.parameters[?@.name=='has_stock']
+  update:
+    x-note: Tests `in_stock`, so it ignores stock held only as variants.
+- target: $.paths['/api/part/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/part/'].get.parameters[?@.name=='low_stock']
+  update:
+    x-note: '`true` matches parts whose `total_in_stock`, which includes variants, is below `minimum_stock`.
+      Parts with a `minimum_stock` of 0 never match.'
+- target: $.paths['/api/part/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.
+- target: $.paths['/api/part/'].get.parameters[?@.name=='search']
+  update:
+    x-note: Finds partial matches, ignores case, and needs every word to match.
+- target: $.paths['/api/part/'].get.parameters[?@.name=='variant_of']
+  update:
+    x-semantic-type: InternalPartId
+    x-note: Returns direct variants only. For variants at every depth, use `ancestor`.
+- target: $.paths['/api/part/category/'].get.parameters[?@.name=='cascade']
+  update:
+    x-note: '`parent` returns direct children only, unless you send `cascade=true`.'
+- target: $.paths['/api/part/category/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/part/category/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.
+- target: $.paths['/api/part/category/'].get.parameters[?@.name=='parent']
+  update:
+    x-note: '`parent` returns direct children only, unless you send `cascade=true`.'
+- target: $.paths['/api/stock/'].get.parameters[?@.name=='allocated']
+  update:
+    x-note: '`true` matches items with any allocation record, including allocations already shipped. The
+      `allocated` field can be 0 on these items.'
+- target: $.paths['/api/stock/'].get.parameters[?@.name=='cascade']
+  update:
+    x-note: Filtering by `location` includes all locations below it, unless you send `cascade=false`.
+- target: $.paths['/api/stock/'].get.parameters[?@.name=='in_stock']
+  update:
+    x-note: 'Without this filter, results include stock that was sold, used up, installed or is still
+      being built. `true` keeps items on hand: quantity above zero, not assigned to a customer or sales
+      order, not installed, consumed or in production, with an available status, and not in a location
+      marked `exclude_from_stock`.'
+- target: $.paths['/api/stock/'].get.parameters[?@.name=='include_variants']
+  update:
+    x-note: Defaults to true, so filtering by `part` includes its variants. Send `false` for the exact
+      part only. Has no effect without `part`.
+- target: $.paths['/api/stock/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/stock/'].get.parameters[?@.name=='location']
+  update:
+    x-note: Filtering by `location` includes all locations below it, unless you send `cascade=false`.
+      `null` finds items with no location, but only with `cascade=false`. Otherwise `null`, or an ID that
+      does not exist, is ignored and every item is returned.
+- target: $.paths['/api/stock/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.
+- target: $.paths['/api/stock/'].get.parameters[?@.name=='part']
+  update:
+    x-semantic-type: InternalPartId
+    x-note: Takes an internal part ID.
+- target: $.paths['/api/stock/'].get.parameters[?@.name=='search']
+  update:
+    x-note: Finds partial matches, ignores case, and needs every word to match.
+- target: $.paths['/api/stock/'].get.parameters[?@.name=='status']
+  update:
+    x-note: A built-in code leaves out records that have a custom status based on it. Send the custom
+      code to find those.
+- target: $.paths['/api/stock/'].get.parameters[?@.name=='supplier_part']
+  update:
+    x-semantic-type: SupplierPartId
+    x-note: Takes a supplier part ID.
+- target: $.paths['/api/stock/location/'].get.parameters[?@.name=='cascade']
+  update:
+    x-note: '`parent` returns direct children only, unless you send `cascade=true`.'
+- target: $.paths['/api/stock/location/'].get.parameters[?@.name=='limit']
+  update:
+    x-note: With 1 or more, the response has `results` and a `count` of all matching records, not only
+      those on the page. Without it, or with 0, the response is a plain array of every match.
+- target: $.paths['/api/stock/location/'].get.parameters[?@.name=='offset']
+  update:
+    x-note: Ignored unless `limit` is 1 or more.
+- target: $.paths['/api/stock/location/'].get.parameters[?@.name=='parent']
+  update:
+    x-note: '`parent` returns direct children only, unless you send `cascade=true`.'
