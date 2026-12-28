@@ -493,12 +493,14 @@ $63.36 is an upper bound. It counts $2.10 for 19 requests whose cost is unknown,
 
 ## 13. Sources
 
+The files in `~/.rest-gauntlet` and the run records are not in this repository.
+
 | Figures | Source |
 |---|---|
 | Sections 4 and 6 | `headline.md`, `headline-frozen-keys.md` and `s25-and-requests.md` in `~/.rest-gauntlet/scored-report` |
 | Section 5 | `frontier.md` in the same folder |
 | Tokens, model requests, typical-question ratios for Opus and Sol | Recalculated for this report from the run records, with [report_figures.py](../scripts/report_figures.py), which gives the same mean costs and request counts as the reports. Exploratory |
-| F2 in sections 5 and 7 | `f2.md` and `f2-without-accuracy.md` in the same folder. The request counts were recounted with the script above and match. The design is `docs/code-mode-full-responses.md` on the branch `phase-12-frontier-models` |
+| F2 in sections 5 and 7 | `f2.md` and `f2-without-accuracy.md` in the same folder. The request counts were recounted with the script above and match. The design is [code-mode-full-responses.md](code-mode-full-responses.md) |
 | The rest of section 7, and the ledger totals in section 12 | Counted for this report from the gateway events and spend ledgers, with the same script |
 | Frontier gap by key version | Worked out from the pass counts in the reports |
 | Design, limits and pilots | [analysis-plan.md](analysis-plan.md), [spec-150.md](spec-150.md), [pilot-150.md](pilot-150.md), [discovery.md](discovery.md), [strategy-e.md](strategy-e.md), [code-mode.md](code-mode.md), [facts.md](facts.md) |
