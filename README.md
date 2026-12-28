@@ -26,7 +26,7 @@ Section 11 of the report lists this and everything else to know before relying o
 
 | Missing | What that means for you |
 |---|---|
-| The 40 scored questions, their answers and SQL | `cases/sealed.sha256` is the hash committed before the run. One answer was corrected afterwards, as the report explains, so the corrected set has a different hash. You can run the 20 development questions in `cases/dev` and `cases/dev-hard` |
+| The 40 scored questions, their answers and SQL | `cases/sealed.sha256` is the hash committed before the run. One answer was corrected afterwards, as the report explains, so the corrected set has a different hash. The design planned to publish them after the run, and no date is set for that. You can run the 20 development questions in `cases/dev` and `cases/dev-hard` |
 | Raw run records, and the summaries that the report names as sources | You cannot recalculate the report's figures. `scripts/report_figures.py` and `scripts/compare_full_responses.py` show how they were made |
 | The fixture's database snapshot, server image and credentials | You build your own from the same pinned InvenTree commit and demo data. New credentials are made for you |
 
@@ -111,6 +111,7 @@ InvenTree's work is also under the MIT licence, and keeps its own copyright noti
 - `third_party/inventree-schema/` is an unmodified copy of its API schema, with [its licence](third_party/inventree-schema/LICENSE).
 - `src/rest_gauntlet/spec/data/` and `src/rest_gauntlet/strategies/data/` hold reduced or annotated versions of that schema,
   so the same notice applies to them.
+- `src/rest_gauntlet/facts/data/facts.yaml` quotes short pieces of InvenTree's source, with the file each came from.
 - The [demo data](https://github.com/inventree/demo-dataset) and the server are downloaded when you build the fixture, and
   are not in this repository. The development questions and their answers refer to records in that data.
 
