@@ -174,16 +174,19 @@ async def test_a_bare_list_reaches_the_model_as_a_list() -> None:
     assert seen == [[{"pk": 1}]]
 
 
-@pytest.mark.parametrize("body", [{"results": ["é" * 500]}, ["é" * 500]])
+@pytest.mark.parametrize("body", [{"count": 9, "results": ["é" * 99] * 9}, ["é" * 99] * 9])
 async def test_a_truncated_body_is_readable_and_marked(body: Any) -> None:
     record, seen = await run(
         [call("part_list")],
         GOOD,
         handler=lambda _: httpx2.Response(200, json=body),
-        response_chars=100,
+        response_chars=800,
     )
-    whole = httpx2.Response(200, json=body).text
-    assert seen == [{"status": 200, "body": whole[:100], "truncated": True}]
+    (result,) = seen
+    assert "of the 9 items" in result["response_incomplete"]
+    kept = result["results" if isinstance(body, dict) else "items"]
+    assert 0 < len(kept) < 9
+    assert set(kept) == {"é" * 99}
     assert not record.tool_calls[0].failed
     assert record.gateway_events[0].truncated
 

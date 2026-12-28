@@ -25,7 +25,7 @@ the strategy by hand.
 | Response | What the model gets |
 |---|---|
 | 2xx | The JSON body |
-| Cut by the response cap | `status`, `body` as text, and `truncated: true`, as from the generic GET tool |
+| Shortened to the response cap | The shortened JSON body, which starts with a `response_incomplete` message |
 | 4xx or 5xx | A failed call with the status and up to 1,000 characters of the body |
 | Denied, timed out or lost connection | A failed call with the gateway's message |
 | A run limit is used up | Nothing. The run ends |
@@ -37,8 +37,6 @@ the strategy by hand.
 - **Client headers are not forwarded.** There is no outside MCP client.
 - **Tool errors are reported as failed calls**, not as Pydantic AI retry prompts, which add "Fix the
   errors and try again". A 404 can be a correct finding.
-- **Truncated bodies are wrapped** as in the table. FastMCP would otherwise return the cut JSON as
-  base64.
 
 FastMCP parses each JSON body and writes it out again, so a number could be spelled differently from
 the API's own text. The generic GET tool passes the text through.

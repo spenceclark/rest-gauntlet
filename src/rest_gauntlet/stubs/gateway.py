@@ -24,6 +24,7 @@ from rest_gauntlet.contracts import (
     RequestDenied,
     RunKey,
 )
+from rest_gauntlet.gateway.shorten import shorten
 
 from .api import ORIGIN, stub_api_transport
 
@@ -73,7 +74,7 @@ class StubGateway:
         result = GatewayResponse(
             status_code=response.status_code,
             content_type=response.headers.get("content-type"),
-            text=response.text[:cap],
+            text=shorten(response.text, cap),
             truncated=len(response.text) > cap,
             body_bytes=len(response.content),
         )

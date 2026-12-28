@@ -1,4 +1,5 @@
 import asyncio
+import json
 import time
 from collections.abc import AsyncIterator, Callable, Coroutine
 from contextlib import asynccontextmanager
@@ -32,7 +33,7 @@ from rest_gauntlet.contracts import (
     StrategyId,
     TargetRequestFailed,
 )
-from rest_gauntlet.gateway import HttpGateway, Scope, http_gateway_factory
+from rest_gauntlet.gateway import NOTICE, HttpGateway, Scope, http_gateway_factory
 from rest_gauntlet.stubs import (
     STUB_MODEL,
     StubRunLoop,
@@ -162,11 +163,13 @@ async def test_long_responses_are_cut_by_characters_and_logged() -> None:
     async def handler(request: httpx2.Request) -> httpx2.Response:
         return httpx2.Response(200, text="é" * int(request.url.params["n"]))
 
-    async with opened(handler, response_chars=20) as gateway:
-        exact = await gateway.get("/api/part/", {"n": 20})
-        over = await gateway.get("/api/part/", {"n": 21})
-    assert (exact.text, exact.truncated, exact.body_bytes) == ("é" * 20, False, 40)
-    assert (over.text, over.truncated, over.body_bytes) == ("é" * 20, True, 42)
+    async with opened(handler, response_chars=500) as gateway:
+        exact = await gateway.get("/api/part/", {"n": 500})
+        over = await gateway.get("/api/part/", {"n": 501})
+    assert (exact.text, exact.truncated, exact.body_bytes) == ("é" * 500, False, 1000)
+    assert (over.truncated, over.body_bytes, over.content_type) == (True, 1002, "application/json")
+    assert len(over.text) == 500
+    assert set(json.loads(over.text)) == {NOTICE, "text"}
     assert [event.truncated for event in gateway.events] == [False, True]
 
 

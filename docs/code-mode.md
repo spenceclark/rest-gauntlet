@@ -34,6 +34,7 @@ The article has to disclose this. Versions are pinned in `worker/package-lock.js
 | Piece | Status | Detail |
 |---|---|---|
 | `openApiMcpServer` from `@cloudflare/codemode` | Used unchanged | Defines both tools and their descriptions, resolves `$ref`s in the spec, and cuts long script results |
+| Notice after a script that read shortened responses | Ours | Added to the tool result, outside Cloudflare's package |
 | `DynamicWorkerExecutor` from `@cloudflare/codemode` | Used unchanged | Runs the code, with its default 60 s timeout and network block |
 | Worker Loader and `workerd` | Used, on this computer | Cloudflare's sandbox and runtime. We set the 128 MB memory limit |
 | `request` callback and `description` text | Ours, as the package intends | The callback calls the shared gateway, so every strategy has the same limits. The text says what a request returns |
@@ -48,7 +49,8 @@ The article has to disclose this. Versions are pinned in `worker/package-lock.js
 | Instructions | Only the shared opening sentence. Cloudflare's tool descriptions explain the rest. |
 | Our text in the `execute` description | What `codemode.request()` returns, and that only GET is allowed. |
 | Result of a request | `{ status, body }`, like the shared GET tool. `body` is parsed JSON. |
-| Truncated response | `truncated` is true and `body` is the text that was kept, which will not parse as JSON. |
+| Shortened response | `truncated` is true and `body` is parsed JSON with some items missing. See [integration.md](integration.md). |
+| A script read a shortened response | Our Worker adds a second text item to the tool result, saying so. |
 | Denied, failed or malformed request | Throws inside the script, which may catch it. |
 | A run limit runs out | The run ends at once, even if the script catches the error. |
 | Script time | Cloudflare's default of 60 s. This cannot stop code that never yields, such as `for (;;) {}`. That lasts until the run's 180 s limit. |
@@ -60,6 +62,9 @@ The article has to disclose this. Versions are pinned in `worker/package-lock.js
   scripts can read whole pages and return a summary, which is much of its appeal. Here a script gets
   about 16 stock items per request, as the other strategies do. It can still make many requests in
   one tool call. Say this in the article.
+- **A script can use a shortened response without noticing.** It might add up the 16 items it got. The
+  other strategies' models read the notice in the response itself. Here only the script does, so the
+  Worker adds a notice to the tool result.
 - **Code Mode has a second cap of its own.** It cuts what the script returns to the model at 24,000
   characters, and marks the cut with `--- TRUNCATED ---` in the stored tool result. It is fixed in
   the package. It equals `response_chars` today, so changing that limit would make them differ.
