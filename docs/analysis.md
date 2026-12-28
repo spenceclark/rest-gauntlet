@@ -52,9 +52,10 @@ same questions. The 95% limits are percentiles of the resampled mean.
 The code works out the resampling distribution exactly instead of drawing at random, so there is no
 seed. Tests check it against a list of every possible resample.
 
-In 14,331 simulated comparisons of 40 questions with no true difference, the interval contained
-zero 95.0% of the time. Treating the three attempts as independent gave 92.3%. The simulation is
-made up, so the real coverage may differ. With the pilot's 10 questions, treat intervals as rough.
+`uv run python scripts/check_intervals.py` simulates 10,000 comparisons of 40 questions with no true
+difference. The interval contains zero 94.6% of the time. Treating the three attempts as independent
+gives 91.8%. The simulation is made up, so the real coverage may differ. With the pilot's 10
+questions, treat intervals as rough.
 
 The intervals are not adjusted for the number of comparisons. Five models with 15 pairs each give
 75, so a few will exclude zero by chance.

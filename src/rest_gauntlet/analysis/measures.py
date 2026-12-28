@@ -113,6 +113,8 @@ class Cell:
     estimated_cost: Total[Decimal]
     uncached_equivalent: Total[Decimal]
     spend: Total[Decimal]
+    outage_spend: Total[Decimal]
+    """The part of `spend` that went on outages, replaced or not."""
 
     @property
     def outages(self) -> int:
@@ -239,14 +241,16 @@ def _cell(
         provider_cost=_costs(requests, price, provider_cost),
         estimated_cost=_costs(requests, price, estimated_cost),
         uncached_equivalent=_costs(requests, price, uncached_equivalent),
-        spend=_costs(
-            requests,
+        spend=_costs(requests, price, _spend),
+        outage_spend=_costs(
+            [
+                usage
+                for run in runs
+                if run.grade.verdict is Verdict.INFRASTRUCTURE_ERROR
+                for usage in run.record.usage
+            ],
             price,
-            lambda usage, price: (
-                estimated_cost(usage, price)
-                if usage.provider_cost is None
-                else provider_cost(usage, price)
-            ),
+            _spend,
         ),
     )
 
@@ -271,6 +275,13 @@ def provider_cost(usage: UsageRecord, price: Price) -> Decimal | None:
     if usage.provider_cost is not None and usage.provider_cost_currency != price.currency:
         raise ValueError(f"cannot add {usage.provider_cost_currency} to {price.currency}")
     return usage.provider_cost
+
+
+def _spend(usage: UsageRecord, price: Price) -> Decimal | None:
+    """The provider's own figure where there is one, otherwise the estimate."""
+    if usage.provider_cost is None:
+        return estimated_cost(usage, price)
+    return provider_cost(usage, price)
 
 
 def _costs(

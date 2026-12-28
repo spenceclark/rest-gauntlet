@@ -87,6 +87,7 @@ def test_a_replaced_outage_costs_money_but_is_not_scored() -> None:
     )
     assert (cell.scored, cell.passes, cell.replaced, cell.outages) == (1, 1, 1, 0)
     assert cell.spend == Total(Decimal("0.006"), 2, 2)
+    assert cell.outage_spend == Total(Decimal("0.003"), 1, 1)
     assert cell.tokens["output_tokens"].known == 200
     assert cell.cost_per_correct == Decimal("0.006")
     assert [load.run_seconds for load in cell.loads] == [10]

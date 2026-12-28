@@ -357,6 +357,7 @@ def _cost(study: Study, cells: Sequence[Cell]) -> str:
             "Estimated",
             "Uncached equivalent",
             "Spend",
+            "Of which outages",
             "Per correct answer",
         ),
         [
@@ -366,6 +367,7 @@ def _cost(study: Study, cells: Sequence[Cell]) -> str:
                 _usd(c.estimated_cost),
                 _usd(c.uncached_equivalent),
                 _usd(c.spend),
+                _usd(c.outage_spend),
                 "undefined"
                 if c.cost_per_correct is None
                 else _usd(Total(c.cost_per_correct, c.spend.requests, c.spend.of)),
@@ -497,7 +499,9 @@ def _at_least[T: (int, Decimal)](total: Total[T], text: str) -> str:
 
 
 def _usd(total: Total[Decimal]) -> str:
-    return _at_least(total, f"{total.known:.4f}")
+    """At least three significant figures, since one cheap run can cost far below a cent."""
+    places = max(4, 2 - total.known.adjusted()) if total.known else 4
+    return _at_least(total, f"{total.known:.{places}f}")
 
 
 def _cell_values(cell: Cell) -> dict[str, object]:
@@ -533,6 +537,7 @@ def _cell_values(cell: Cell) -> dict[str, object]:
         "estimated_cost_usd": cell.estimated_cost,
         "uncached_equivalent_usd": cell.uncached_equivalent,
         "spend_usd": cell.spend,
+        "outage_spend_usd": cell.outage_spend,
     }
     row["billable_model_requests"] = cell.spend.of
     for name, total in totals.items():
