@@ -18,3 +18,4 @@ date,phase,bucket,hands_on_minutes,agent_minutes,changed_lines,manual_correction
 2026-12-28,9,shared,0,20,1717,0,"Schedule commands, preflight and forecast. Agent minutes are approximate."
 2026-12-28,6C,C,0,5,201,0,Skill generated from the fact register. The code shared with D is split evenly. Agent minutes are approximate.
 2026-12-28,6D,D,0,8,281,0,"Overlay generated from the fact register, and the code that applies it. The code shared with C is split evenly. Agent minutes are approximate."
+2026-12-28,9,shared,0,40,140,0,"Pilot stage 1: runs, review and forecast. Agent minutes are approximate."

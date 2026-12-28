@@ -163,7 +163,7 @@ Each strategy is an adapter only: no calculations, automatic pagination, joins o
 - Check context capacity, 74-tool acceptance, parameters, tool execution and final format for every model and strategy pair: 30 in the benchmark, plus 12 for the extra tier candidates. Report unsupported pairs; do not work around them.
 
 ### 9. Development pilot
-- **Stage 1:** DeepSeek and Qwen, 120 runs. Fix problems before continuing.
+- **Stage 1:** DeepSeek and Qwen, 120 runs. Fix problems before continuing. Run on 28 December: see [pilot-stage-1.md](pilot-stage-1.md).
 - **Tier decision:** Spencer reviews stage 1 accuracy and cost, then picks Haiku and Luna or Sonnet and Terra.
 - **Stage 2:** Mistral, plus the chosen Claude and GPT models, 180 runs.
 - Review p95s, every limit hit and all truncation. Revise limits globally only.

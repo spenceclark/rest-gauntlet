@@ -49,17 +49,21 @@ not fill the context, so a full run's size is only checked against the listing.
 
 ### Results so far
 
-28 December 2026, question `smoke-ipn`, one attempt each, $0.0081 in total. All eight answers were
-also graded correct. Strategies C and D were not built yet. The upstreams' regions are not listed.
+28 December 2026, question `smoke-ipn`, one attempt each, $0.0093 in total. All 12 pairs are
+supported. The upstreams' regions are not listed.
 
 | Model | Strategy | Result | First request, input tokens | Requests | Cache reads | Cache writes | Cost |
 |---|---|---|---:|---:|---:|---:|---:|
 | deepseek-v4.1-flash | A | supported | 59,527 | 2 | 119,424 | 0 | $0.00038 |
 | deepseek-v4.1-flash | B | supported | 909 | 4 | 8,192 | 0 | $0.00045 |
+| deepseek-v4.1-flash | C | supported | 2,729 | 2 | 5,376 | 0 | $0.00009 |
+| deepseek-v4.1-flash | D | supported | 909 | 4 | 6,528 | 0 | $0.00038 |
 | deepseek-v4.1-flash | E | supported | 19,039 | 2 | 38,272 | 0 | $0.00015 |
 | deepseek-v4.1-flash | F | supported | 1,795 | 3 | 6,144 | 0 | $0.00019 |
 | qwen4-35b | A | supported | 54,871 | 2 | 54,865 | 55,283 | $0.00435 |
 | qwen4-35b | B | supported | 830 | 4 | 1,934 | 7,834 | $0.00069 |
+| qwen4-35b | C | supported | 2,633 | 4 | 8,421 | 3,500 | $0.00033 |
+| qwen4-35b | D | supported | 830 | 4 | 6,608 | 4,304 | $0.00039 |
 | qwen4-35b | E | supported | 19,129 | 2 | 19,123 | 19,503 | $0.00154 |
 | qwen4-35b | F | supported | 1,667 | 3 | 4,495 | 3,225 | $0.00031 |
 
