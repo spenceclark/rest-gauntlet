@@ -1,0 +1,133 @@
+{
+  "source": {
+    "name": "InvenTree API",
+    "identifier": "/specs/original.json",
+    "inputType": "FILE_PATH"
+  },
+  "sourceType": "specification",
+  "complexity": {
+    "rcs": 10,
+    "adjustment": -1,
+    "ecs": 9,
+    "score_0_10": 4.5,
+    "bucket": "Moderate"
+  },
+  "readiness": {
+    "score_0_100": 55,
+    "bucket": "Good"
+  },
+  "confidence": "medium",
+  "docCoverage": {
+    "bucket": "high",
+    "adjustment": -1,
+    "evidence": {
+      "ops_documented_ratio": 1,
+      "params_documented_ratio": 0.7520259319286872,
+      "info_description_present": 1,
+      "blended_coverage": 0.9173419773095625
+    }
+  },
+  "signals": [
+    {
+      "name": "auth_required",
+      "value": "yes",
+      "bucket": "yes",
+      "points": 2,
+      "source": "spec",
+      "evidence": [
+        "securitySchemes: allauth.SessionToken, basicAuth, cookieAuth, oauth2, tokenAuth"
+      ]
+    },
+    {
+      "name": "total_endpoints",
+      "value": 74,
+      "bucket": "21-100",
+      "points": 2,
+      "source": "spec"
+    },
+    {
+      "name": "schema_depth",
+      "value": 7,
+      "bucket": "deep",
+      "points": 2,
+      "source": "spec"
+    },
+    {
+      "name": "avg_response_size_kb",
+      "value": "unknown",
+      "bucket": "unknown",
+      "points": 0,
+      "source": "unknown"
+    },
+    {
+      "name": "error_surface",
+      "value": 1,
+      "bucket": "low",
+      "points": 0,
+      "source": "spec",
+      "evidence": [
+        "documented responses: 400"
+      ]
+    },
+    {
+      "name": "error_codes_count",
+      "value": 1,
+      "bucket": "0-3",
+      "points": 0,
+      "source": "spec",
+      "evidence": [
+        "documented responses: 400"
+      ]
+    },
+    {
+      "name": "pagination_supported",
+      "value": true,
+      "bucket": "yes",
+      "points": 1,
+      "source": "spec"
+    },
+    {
+      "name": "pagination_pattern",
+      "value": "offset_limit",
+      "bucket": "offset_limit",
+      "points": 1,
+      "source": "spec",
+      "evidence": [
+        "param 'offset'",
+        "param 'limit'"
+      ]
+    },
+    {
+      "name": "parameter_complexity",
+      "value": "high",
+      "bucket": "high",
+      "points": 2,
+      "source": "spec"
+    },
+    {
+      "name": "rate_limiting",
+      "value": "unknown",
+      "bucket": "unknown",
+      "points": 0,
+      "source": "unknown"
+    }
+  ],
+  "recommendations": [
+    "Authentication is declared — make sure credential acquisition is also documented (where to obtain keys/tokens, scopes needed) so an agent operator can set up access.",
+    "Large surface area: scope the AI agent to a focused subset of endpoints, or split the spec into smaller domains.",
+    "Flatten deeply-nested response schemas; AI agents struggle to navigate >5 levels of nesting reliably.",
+    "Reduce parameter count, simplify nested object parameters, or document each parameter's role; AI selects parameters from descriptions.",
+    "Document the pagination contract: how to request the next page, and how the client knows when it is done.",
+    "Cursor-style pagination is opaque to AI; include explicit `nextCursor` semantics in docs and at least one example showing the pagination roundtrip.",
+    "Save example responses on the collection so payload size can be measured.",
+    "Save example responses with their headers (collection) or add `x-ratelimit-*` extensions (spec) so rate limiting can be detected."
+  ],
+  "stats": {
+    "totalEndpoints": 74,
+    "totalFolders": 0,
+    "totalSchemas": 110,
+    "totalExamples": 0,
+    "specVersion": "3.0.3",
+    "unknownSignals": 2
+  }
+}

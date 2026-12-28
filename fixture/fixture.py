@@ -17,6 +17,8 @@ from typing import Any
 
 import httpx2
 
+from rest_gauntlet.contracts import ALLOWED_PATHS
+
 HERE = Path(__file__).parent
 LOCK = HERE / "lock.json"
 # Outside the repository, because it holds credentials and must outlive any one worktree.
@@ -32,7 +34,26 @@ API_PORT = 8608
 SQL_PORT = 55432
 ORIGIN = f"http://127.0.0.1:{API_PORT}"
 API_VERSION = 608
-PREFIXES = ("/api/part/", "/api/stock/", "/api/order/", "/api/company/")
+# Detail paths that take a part, because their own collection has no key or does not exist.
+PART_KEYED = {"/api/part/thumbs/": "/api/part/", "/api/pricing/part/": "/api/part/"}
+# These check the body before the user's permission on the record it names, or have no such check.
+# An empty body fails with a 400, which does not show that a complete one would be refused. The
+# gateway sends only GET, so no run can reach them.
+VALIDATED_FIRST = {
+    ("POST", "/api/attachment/"),
+    ("DELETE", "/api/attachment/"),
+    ("DELETE", "/api/data-output/"),
+    ("DELETE", "/api/importer/row/"),
+    ("POST", "/api/importer/session/"),
+    ("DELETE", "/api/importer/session/"),
+    ("POST", "/api/note/"),
+    ("PUT", "/api/note/{id}/"),
+    ("POST", "/api/note/image/"),
+    ("DELETE", "/api/notifications/"),
+    ("POST", "/api/parameter/"),
+    ("DELETE", "/api/parameter/"),
+    ("PUT", "/api/parameter/{id}/"),
+}
 POSTGRES = "postgres:17@sha256:0027bef26712baaee437a4ea48fdf3d2d2e2bc5f0d81615374408ca320f3c7e3"
 SOURCES = {
     "inventree": (
@@ -327,29 +348,44 @@ def client() -> httpx2.Client:
 
 def operations(schema: dict[str, Any]) -> Iterable[tuple[str, str]]:
     for path, methods in schema["paths"].items():
-        if path.startswith(PREFIXES):
+        if path in ALLOWED_PATHS:
             for method in methods:
                 if method in {"get", "post", "put", "patch", "delete"}:
                     yield method.upper(), path
 
 
-def list_path(path: str) -> str:
-    """The collection that a path's first parameter belongs to."""
-    return path.split("{")[0]
+class Samples:
+    """Real records to put in the paths, so that a refusal is not just a 404."""
+
+    def __init__(self, api: httpx2.Client) -> None:
+        self.api = api
+        self.rows: dict[str, dict[str, Any] | None] = {}
+
+    def first(self, collection: str) -> dict[str, Any] | None:
+        if collection not in self.rows:
+            body = self.api.get(collection, params={"limit": 1}).raise_for_status().json()
+            rows = body["results"] if isinstance(body, dict) else body
+            self.rows[collection] = rows[0] if rows else None
+        return self.rows[collection]
+
+    def fill(self, path: str) -> tuple[str, bool]:
+        """The path with its placeholders filled in, and whether the record exists."""
+        found = True
+        while "{" in path:
+            collection, _, rest = path.partition("{")
+            name, _, rest = rest.partition("}")
+            if name == "statusmodel":
+                value: Any = "StockStatus"
+            else:
+                row = self.first(PART_KEYED.get(collection, collection))
+                found = found and row is not None
+                row = row or {"pk": 1}
+                value = row["key"] if name in {"key", "plugin"} else row.get("pk", row.get("id"))
+            path = f"{collection}{value}{rest}"
+        return path, found
 
 
-def sample_ids(api: httpx2.Client, paths: Iterable[str]) -> dict[str, int]:
-    """A real record for each collection, so that a refusal is not just a 404."""
-    found: dict[str, int] = {}
-    for collection in sorted({list_path(path) for path in paths if "{" in path}):
-        response = api.get(collection, params={"limit": 1})
-        if response.status_code == 200 and (rows := response.json()["results"]):
-            # Thumbnails are the one collection without a key. Its detail path takes a part.
-            found[collection] = rows[0].get("pk", found.get("/api/part/"))
-    return found
-
-
-def verify() -> None:
+def verify(*, writes: bool = True) -> None:
     """Checks the running server. Sends real write requests, which must all be refused."""
     problems: list[str] = []
     with client() as api:
@@ -364,25 +400,47 @@ def verify() -> None:
             problems.append(f"the next page is on another origin: {page['next']}")
 
         schema = api.get("/api/schema/", headers={"Accept": "application/json"}).json()
-        calls = list(operations(schema))
-        ids = sample_ids(api, (path for _, path in calls))
+        calls = [call for call in operations(schema) if writes or call[0] == "GET"]
+        missing = set(ALLOWED_PATHS) - {path for method, path in calls if method == "GET"}
+        problems += [f"the server has no GET {path}" for path in sorted(missing)]
+        samples = Samples(api)
+        urls = {path: samples.fill(path) for _, path in calls}
+        about = {"model_type": "part", "model_id": (samples.first("/api/part/") or {})["pk"]}
 
         def send(call: tuple[str, str]) -> tuple[str, str, int]:
             method, path = call
-            url = path.replace("{id}", str(ids.get(list_path(path), 1)))
-            params = {"limit": 1} if method == "GET" and "{" not in path else None
+            params = None
+            if method == "GET" and "{" not in path:
+                # More than one row, because reading can write for some records and not others.
+                params = about if path == "/api/instance-info/" else {"limit": 100}
             body: dict[str, str] | None = None if method == "GET" else {}
-            return method, path, api.request(method, url, params=params, json=body).status_code
+            done = api.request(method, urls[path][0], params=params, json=body)
+            return method, path, done.status_code
 
         # GETs run first, so that a write that got through cannot affect them.
         with ThreadPoolExecutor(4) as pool:
             reads = list(pool.map(send, [call for call in calls if call[0] == "GET"]))
-            writes = list(pool.map(send, [call for call in calls if call[0] != "GET"]))
-    problems += [f"{m} {path} returned {status}" for m, path, status in reads if status != 200]
+            refused = list(pool.map(send, [call for call in calls if call[0] != "GET"]))
+    empty = sorted(path for path, (_, found) in urls.items() if not found)
     problems += [
-        f"{m} {path} returned {status}" for m, path, status in writes if status not in {403, 405}
+        f"{m} {path} returned {status}"
+        for m, path, status in reads
+        if status != (404 if path in empty else 200)
     ]
-    print(f"API {version}: {len(reads)} GET operations, {len(writes)} write operations")
+    unproven = [
+        f"{m} {path}"
+        for m, path, status in refused
+        if (status == 404 and path in empty) or (status == 400 and (m, path) in VALIDATED_FIRST)
+    ]
+    problems += [
+        f"{m} {path} returned {status}"
+        for m, path, status in refused
+        if status not in {403, 405} and f"{m} {path}" not in unproven
+    ]
+    print(f"API {version}: {len(reads)} GET operations, {len(refused)} write operations")
+    print(f"no record to read, so 404 is expected: {', '.join(empty)}")
+    if unproven:
+        print(f"answered 404 or 400, so not proven to be refused: {', '.join(unproven)}")
 
     problems += check_sql_user()
     if problems:
@@ -429,7 +487,10 @@ def main() -> None:
     importer.add_argument("--replace", action="store_true", help="discard the current snapshot")
     commands.add_parser("reset", help="restore the snapshot and start the server")
     commands.add_parser("check", help="compare the data with lock.json")
-    commands.add_parser("verify", help="check version, access and refused writes, then the data")
+    verifier = commands.add_parser(
+        "verify", help="check version, access and refused writes, then the data"
+    )
+    verifier.add_argument("--reads-only", action="store_true", help="send no write requests")
     commands.add_parser("stop", help="stop the containers and keep the data")
     args = parser.parse_args()
     if shutil.which("docker") is None:
@@ -444,7 +505,7 @@ def main() -> None:
         case "check":
             check_content()
         case "verify":
-            verify()
+            verify(writes=not args.reads_only)
         case "stop":
             compose("stop")
 

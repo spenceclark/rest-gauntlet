@@ -1,0 +1,176 @@
+# Answers to the development questions. Never load this file in a process that serves an agent.
+#
+# Each query returns the expected value as JSON. For dev-09 it counts the different dates the
+# question could mean.
+keys:
+  - case_id: dev-01
+    expected:
+      status: answered
+      value: [PO0039, PO0043, PO0049, PO0059, PO0060, PO0068]
+    sql: >-
+      SELECT json_agg(o.reference ORDER BY o.reference)
+      FROM order_purchaseorder o JOIN company_company c ON c.id = o.supplier_id
+      WHERE c.name = 'LCSC' AND o.status = 30
+      AND o.complete_date BETWEEN '2026-03-01' AND '2026-05-31'
+    reference_seconds: 0.12
+    reference_requests:
+      - {path: /api/company/, query: {search: LCSC, limit: 5}}
+      - path: /api/order/po/
+        query:
+          {supplier: 39, completed_after: "2026-03-01", completed_before: "2026-05-31", limit: 15}
+  - case_id: dev-02
+    expected:
+      status: answered
+      value: [PO0014, PO0056, PO0070, PO0084, PO0105, PO0117, PO0124, PO0127]
+    sql: >-
+      SELECT json_agg(DISTINCT o.reference)
+      FROM order_purchaseorderlineitem l
+      JOIN order_purchaseorder o ON o.id = l.order_id
+      JOIN part_supplierpart sp ON sp.id = l.part_id
+      WHERE sp.part_id = 912
+    reference_seconds: 0.10
+    reference_requests:
+      - {path: /api/order/po-line/, query: {base_part: 912, order_detail: true, limit: 10}}
+  - case_id: dev-03
+    expected: {status: answered, value: "770647779740"}
+    sql: >-
+      SELECT to_json(sh.tracking_number)
+      FROM stock_stockitem s
+      JOIN part_part p ON p.id = s.part_id
+      JOIN order_salesorderallocation a ON a.item_id = s.id
+      JOIN order_salesordershipment sh ON sh.id = a.shipment_id
+      WHERE p.name = 'Lyrebird Probe Sensor' AND s.serial = '1057'
+    reference_seconds: 0.24
+    reference_requests:
+      - {path: /api/part/, query: {search: Lyrebird Probe Sensor, limit: 5}}
+      - {path: /api/stock/, query: {part: 11309, serial: "1057", limit: 5}}
+      - {path: /api/order/so-allocation/, query: {part: 11309, search: "1057", limit: 5}}
+  - case_id: dev-04
+    expected: {status: answered, value: [4, 5, 15, 23, 25]}
+    sql: >-
+      SELECT json_agg(DISTINCT mp.manufacturer_id)
+      FROM order_purchaseorderlineitem l
+      JOIN order_purchaseorder o ON o.id = l.order_id
+      JOIN part_supplierpart sp ON sp.id = l.part_id
+      JOIN company_manufacturerpart mp ON mp.id = sp.manufacturer_part_id
+      WHERE o.reference = 'PO0061'
+    reference_seconds: 0.48
+    reference_requests:
+      - {path: /api/order/po/, query: {reference: PO0061, limit: 5}}
+      - {path: /api/order/po-line/, query: {order: 698, limit: 20}}
+      - {path: /api/company/part/86/, query: {manufacturer_detail: true}}
+      - {path: /api/company/part/30/, query: {manufacturer_detail: true}}
+      - {path: /api/company/part/51/, query: {manufacturer_detail: true}}
+      - {path: /api/company/part/183/, query: {manufacturer_detail: true}}
+      - {path: /api/company/part/151/, query: {manufacturer_detail: true}}
+      - {path: /api/company/part/36/, query: {manufacturer_detail: true}}
+      - {path: /api/company/part/116/, query: {manufacturer_detail: true}}
+      - {path: /api/company/part/187/, query: {manufacturer_detail: true}}
+  - case_id: dev-05
+    expected:
+      status: answered
+      value:
+        - {batch: B2508-36, units: 16}
+        - {batch: B2511-34, units: 16}
+        - {batch: B2505-30, units: 9}
+        - {batch: B2608-25, units: 5}
+    sql: >-
+      SELECT json_agg(json_build_object('batch', batch, 'units', units) ORDER BY units DESC, batch)
+      FROM (
+        SELECT s.batch, sum(s.quantity)::int AS units
+        FROM stock_stockitem s JOIN part_part p ON p.id = s.part_id
+        WHERE p.name = 'Cockatoo LoRaWAN Gateway'
+        GROUP BY s.batch ORDER BY units DESC, s.batch LIMIT 4
+      ) ranked
+    reference_seconds: 0.53
+    reference_requests:
+      - {path: /api/part/, query: {search: Cockatoo LoRaWAN Gateway, limit: 5}}
+      - {path: /api/stock/, query: {part: 11310, limit: 15, offset: 0}}
+      - {path: /api/stock/, query: {part: 11310, limit: 15, offset: 15}}
+      - {path: /api/stock/, query: {part: 11310, limit: 15, offset: 30}}
+      - {path: /api/stock/, query: {part: 11310, limit: 15, offset: 45}}
+  - case_id: dev-06
+    expected: {status: answered, value: "600"}
+    sql: >-
+      SELECT to_json(sum((l.quantity - l.received) * sp.pack_quantity_native)::text)
+      FROM order_purchaseorderlineitem l
+      JOIN order_purchaseorder o ON o.id = l.order_id
+      JOIN part_supplierpart sp ON sp.id = l.part_id
+      JOIN part_part p ON p.id = sp.part_id
+      WHERE p.name = 'Silicon Wire 10AWG Black' AND p.units = 'm'
+      AND o.status IN (10, 20) AND l.received < l.quantity
+    reference_seconds: 0.52
+    reference_requests:
+      - {path: /api/part/, query: {search: Silicon Wire 10AWG Black, limit: 5}}
+      - {path: /api/order/po-line/, query: {base_part: 896, order_detail: true, limit: 10}}
+      - {path: /api/company/part/1019/}
+  - case_id: dev-07
+    expected: {status: answered, value: {amount: "11367.93", currency: EUR}}
+    sql: >-
+      SELECT json_build_object(
+        'amount', round(sum(l.quantity * l.sale_price * (1 - l.discount / 100)), 2)::text,
+        'currency', min(l.sale_price_currency))
+      FROM order_salesorderlineitem l JOIN order_salesorder o ON o.id = l.order_id
+      WHERE o.reference = 'SO0083'
+      HAVING count(DISTINCT l.sale_price_currency) = 1
+    reference_seconds: 0.13
+    reference_requests:
+      - {path: /api/order/so/, query: {reference: SO0083, limit: 5}}
+      - {path: /api/order/so-line/, query: {order: 1770, limit: 20}}
+  - case_id: dev-08
+    expected:
+      status: answered
+      value:
+        - {part_id: 911, units_short: "1"}
+        - {part_id: 11298, units_short: "9"}
+        - {part_id: 11305, units_short: "10"}
+        - {part_id: 11307, units_short: "2"}
+    # Status codes are InvenTree's own lists of stock that is available and orders that are open.
+    sql: >-
+      WITH needed AS (
+        SELECT l.part_id, sum(l.quantity - l.shipped) AS units
+        FROM order_salesorderlineitem l
+        JOIN order_salesorder o ON o.id = l.order_id
+        JOIN company_company c ON c.id = o.customer_id
+        WHERE c.name = 'Hoshizora Design Studio' AND o.status = 10
+        GROUP BY l.part_id
+      ), in_hand AS (
+        SELECT s.part_id, s.id, s.quantity FROM stock_stockitem s
+        WHERE s.quantity > 0 AND s.status IN (10, 50, 55, 85) AND NOT s.is_building
+        AND s.sales_order_id IS NULL AND s.customer_id IS NULL
+        AND s.belongs_to_id IS NULL AND s.consumed_by_id IS NULL
+      ), free AS (
+        SELECT h.part_id, sum(h.quantity
+          - coalesce((SELECT sum(a.quantity) FROM order_salesorderallocation a
+              WHERE a.item_id = h.id), 0)
+          - coalesce((SELECT sum(b.quantity) FROM build_builditem b
+              WHERE b.stock_item_id = h.id), 0)) AS units
+        FROM in_hand h GROUP BY h.part_id
+      )
+      SELECT json_agg(json_build_object('part_id', n.part_id,
+        'units_short', (n.units - coalesce(f.units, 0))::text) ORDER BY n.part_id)
+      FROM needed n LEFT JOIN free f ON f.part_id = n.part_id
+      WHERE n.units > coalesce(f.units, 0)
+    reference_seconds: 0.16
+    reference_requests:
+      - {path: /api/company/, query: {search: Hoshizora Design Studio, limit: 5}}
+      - {path: /api/order/so/, query: {customer: 169, status: 10, limit: 5}}
+      - {path: /api/order/so-line/, query: {order: 1942, limit: 20}}
+  - case_id: dev-09
+    expected: {status: needs_clarification, reason: ambiguous_term}
+    sql: >-
+      SELECT count(DISTINCT d) FROM order_purchaseorder,
+      unnest(ARRAY[creation_date, issue_date, target_date, complete_date]) d
+      WHERE reference = 'PO0049'
+    reference_seconds: 0.06
+    reference_requests:
+      - {path: /api/order/po/, query: {reference: PO0049, limit: 5}}
+  # Until the API grew from 74 to 150 endpoints, build orders were out of scope and the answer was
+  # "unavailable". The pilots were graded against that, so do not compare their results on dev-10.
+  # The build order also has a completion date, 2026-07-19, which is not the answer.
+  - case_id: dev-10
+    expected: {status: answered, value: "2026-07-07"}
+    sql: SELECT to_json(target_date) FROM build_build WHERE reference = 'BO0031'
+    reference_seconds: 0.05
+    reference_requests:
+      - {path: /api/build/, query: {reference: BO0031, limit: 5}}

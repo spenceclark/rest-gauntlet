@@ -2,18 +2,20 @@ import copy
 import hashlib
 import json
 from collections import Counter
+from pathlib import Path
 from typing import Any
 
 import pytest
 import yaml
 
-from rest_gauntlet.contracts import ALLOWED_PREFIXES, ReducedSpec
+from rest_gauntlet.contracts import ALLOWED_PATHS, ReducedSpec, in_scope
 from rest_gauntlet.spec import load, load_reduced_spec, reduce_document
 from rest_gauntlet.spec.build import SOURCE_PATH, build
 from rest_gauntlet.spec.reduce import iter_refs
 
 # Changing this changes strategy A's prompt and the input to every other strategy.
-OPENAPI_SHA256 = "ed5f44e09f2f17b2591580c5455f8ac3b8e0d6b2036fc5dc7a0130be30850704"
+OPENAPI_SHA256 = "f050a0f7d58d2a0273adff496ef955e399384c125a350de4654ab47a722d71a3"
+LABELS_PATH = Path(__file__).parents[1] / "cases" / "operation-labels.yaml"
 
 
 @pytest.fixture(scope="module")
@@ -35,23 +37,92 @@ def test_committed_files_are_what_the_source_builds() -> None:
 
 
 def test_operations(spec: ReducedSpec) -> None:
-    assert len(spec.operations) == 74
+    assert len(spec.operations) == 150
     assert Counter(op.tag for op in spec.operations) == {
         "order": 33,
         "part": 18,
         "company": 12,
         "stock": 11,
+        "build": 7,
+        "importer": 7,
+        "user": 7,
+        "report": 6,
+        "pricing": 5,
+        "bom": 4,
+        "generic": 4,
+        "parameter": 4,
+        "selection": 4,
+        "note": 3,
+        "units": 3,
+        "attachment": 2,
+        "audit": 2,
+        "barcode": 2,
+        "contenttype": 2,
+        "data-output": 2,
+        "flags": 2,
+        "label": 2,
+        "notifications": 2,
+        "plugins": 2,
+        "project-code": 2,
+        "currency": 1,
+        "instance-info": 1,
     }
-    assert len({op.operation_id for op in spec.operations}) == 74
+    assert len({op.operation_id for op in spec.operations}) == 150
     assert [op.path for op in spec.operations] == list(spec.document["paths"])
 
 
 def test_every_get_in_scope_is_kept_unchanged(spec: ReducedSpec, source: dict[str, Any]) -> None:
+    assert tuple(spec.document["paths"]) == ALLOWED_PATHS
     assert spec.document["paths"] == {
-        path: {"get": item["get"]}
-        for path, item in source["paths"].items()
-        if path.startswith(ALLOWED_PREFIXES) and "get" in item
+        path: {"get": source["paths"][path]["get"]} for path in ALLOWED_PATHS
     }
+
+
+def test_the_scope_is_exact_for_every_path_in_the_source(source: dict[str, Any]) -> None:
+    def real(path: str, item: dict[str, Any]) -> str:
+        """The path as the server would accept it, with a value of each parameter's type."""
+        parameters = [p for operation in item.values() for p in operation.get("parameters", [])]
+        for p in parameters:
+            if p.get("in") == "path":
+                value = "7" if p["schema"]["type"] == "integer" else "some-key"
+                value = "StockStatus" if p["name"] == "statusmodel" else value
+                path = path.replace(f"{{{p['name']}}}", value)
+        return path
+
+    allowed = {path for path, item in source["paths"].items() if in_scope(real(path, item))}
+    assert allowed == set(ALLOWED_PATHS)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/api/user/",
+        "/api/user/10/",
+        "/api/user/me/",
+        "/api/user/me",
+        "/api/user/me/profile/",
+        "/api/plugins/settings",
+        "/api/bom/x/",
+        "/api/generic/status/PartStatus/",
+        "/api/generic/status/stockstatus/",
+        "/api/generic/status/StockStatusCode/",
+    ],
+)
+def test_a_word_does_not_pass_for_a_record(path: str) -> None:
+    assert not in_scope(path)
+
+
+def test_every_operation_has_one_label(spec: ReducedSpec) -> None:
+    labels = yaml.safe_load(LABELS_PATH.read_text(encoding="utf-8"))
+    assert {label: len(ids) for label, ids in labels.items()} == {
+        "relevant": 74,
+        "lookalike": 40,
+        "unrelated": 36,
+    }
+    listed = [id_ for ids in labels.values() for id_ in ids]
+    assert sorted(listed) == sorted(op.operation_id for op in spec.operations)
+    tags = {op.operation_id: op.tag for op in spec.operations}
+    assert {tags[id_] for id_ in labels["relevant"]} == {"part", "stock", "order", "company"}
 
 
 def test_path_parameters_are_declared(spec: ReducedSpec) -> None:

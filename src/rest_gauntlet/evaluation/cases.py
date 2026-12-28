@@ -4,6 +4,8 @@ The file is a Pydantic Evals dataset without expected outputs, so the harness ca
 in the same process as an agent.
 """
 
+import hashlib
+import json
 from collections import Counter
 from collections.abc import Iterable, Sequence
 from pathlib import Path
@@ -11,6 +13,7 @@ from pathlib import Path
 from pydantic_evals import Dataset
 
 from rest_gauntlet.contracts import AnswerKind, Case, Category, FinalAnswer, ListSpec, Split
+from rest_gauntlet.runner import Manifest
 
 SCORED_COUNTS = {
     Category.LOOKUP: 6,
@@ -35,6 +38,26 @@ def load_cases(path: Path) -> tuple[Case, ...]:
         if row.name != row.inputs.id:
             raise ValueError(f"{path}: name {row.name!r} does not match id {row.inputs.id!r}")
     return tuple(row.inputs for row in dataset.cases)
+
+
+def cases_digest(cases: Iterable[Case]) -> str:
+    """What a schedule's manifest stores to identify its questions, in file order."""
+    return hashlib.sha256(json.dumps([c.model_dump_json() for c in cases]).encode()).hexdigest()
+
+
+def check_used(cases: Sequence[Case], manifest: Manifest) -> None:
+    """Raises ValueError if the schedule ran with other questions, or other versions of them.
+
+    `cases` may hold more than the schedule used. A manifest without a digest is not checked. A
+    change to a key alone does not show here.
+    """
+    used = {key.case_id for key in manifest.schedule}
+    stored = manifest.inputs.get("cases")
+    if stored and cases_digest(c for c in cases if c.id in used) != stored:
+        raise ValueError(
+            "these runs used a different version of the questions. Use the case and key files "
+            "from the commit they ran on"
+        )
 
 
 def case_problems(cases: Sequence[Case], other_templates: Iterable[str] = ()) -> list[str]:

@@ -8,13 +8,16 @@ Source: [rest-gauntlet-spec.md](rest-gauntlet-spec.md). Written 28 December 2026
 |---|---|---|
 | Sealed questions | A separate Claude thread writes the 40 cases and their SQL. Spencer spot-checks them. | Decided by Spencer |
 | Models | Five models: DeepSeek, Qwen, Mistral, Claude and GPT. Muse is dropped, which departs from the spec's six. | Decided by Spencer |
-| Claude and GPT tier | Haiku and Luna, or Sonnet and Terra. | Spencer decides after pilot stage 1 (DeepSeek and Qwen) |
+| Claude and GPT tier | Haiku 5.5 and Luna, not Sonnet and Terra. | Decided by Spencer after pilot stage 1 |
 | InvenTree image | Build from source at commit `0c74e31`, then pin the resulting digest. | Default, see finding 1 |
-| Spend cap | Spencer sets it from the pilot's cost forecast. No scored run starts without it. | Set at gate G3 |
+| Tool call limit | 60 for each run, not the spec's starting value of 40. | Decided by Spencer after pilot stage 2 |
+| Run time limit | 240 seconds, not the spec's starting value of 180. The other limits are unchanged. | Decided by Spencer after the pilot of the harder questions |
+| Lost connections | Retried once for each run, and counted apart from retries of 429 and 5xx. | Decided by Spencer after the pilot of the harder questions |
+| Spend cap | $50 in total for all five models, covering the pilot of the harder questions and the scored run. | Set by Spencer. The scored run still needs Spencer's go-ahead at gate G3 |
 
 ## Assessment
 
-The spec is ready to build from. Its run counts and question totals add up. Reducing schema 608 by its rules gives exactly 74 GET operations: 33 order, 18 part, 12 company and 11 stock. The Qwen 3.5 tokenizer gives 54,397 tokens, which confirms the spec's figure of roughly 54,400.
+The spec is ready to build from. Its run counts and question totals add up. Reducing schema 608 by its rules gives exactly 74 GET operations: 33 order, 18 part, 12 company and 11 stock. (The scope later grew to [150](spec-150.md).) The Qwen 3.5 tokenizer gives 54,397 tokens, which confirms the spec's figure of roughly 54,400.
 
 These points need handling. Each has a default, so none blocks the start.
 
@@ -22,7 +25,7 @@ These points need handling. Each has a default, so none blocks the start.
 2. **F has its own response cap.** Cloudflare's docs say `openApiMcpServer` limits final responses to about 6,000 tokens. The spec asks for comparable limits. Default: apply the same cap to API results in every strategy, log each truncation, and review it in the pilot. A's document in the prompt is exempt.
 3. **Some answers depend on today's date.** Orders carry an `overdue` field and filter. Exclude these from the cases.
 4. **Money can drift.** The dataset has automatic exchange-rate updates configured, and purchase lines in USD, AUD and EUR. Keep the background worker off, and require a stated currency in each money case.
-5. **The scope excludes useful data.** BOM, build, pricing and parameter endpoints sit outside the four allowed prefixes. Cases must not need them, except as deliberate "information unavailable" cases.
+5. **The scope excluded useful data.** BOM, build, pricing and parameter endpoints sat outside the four original prefixes. They are [in scope since the API grew to 150 operations](spec-150.md), so check that "information unavailable" cases still have no answer.
 6. **Some fixture areas are thin.** There are 7 return orders, 5 transfer orders and no stock items with an expiry date. Avoid expiry questions.
 7. **Abstention reasons are not fully defined.** Fix one short list of statuses and reasons, and show the same list in every strategy and question. Otherwise the format hints at which questions cannot be answered.
 8. **`limit` is marked required on the main list endpoints checked.** The server does not enforce it. Without it, the purchase order list comes back as a bare array. Both are candidate facts.
@@ -94,10 +97,10 @@ The two best points to split work are after Phase 0 (five tracks) and after G1 (
 **Done when** the server reports API 608, two resets give identical hashes, and write requests are refused.
 
 ### 2. Reduced spec and manifest
-- Vendor schema 608 with its hash. Filter to GET under the four prefixes, keeping path parameters, security definitions and all referenced components.
+- Vendor schema 608 with its hash. Filter to GET on the paths in scope, keeping path parameters, security definitions and all referenced components.
 - Emit compact JSON and an operation manifest. Measure size per model tokenizer or provider count.
 
-**Done when** a test confirms 74 operations and no unresolved references, and the output is byte-identical on each run.
+**Done when** a test confirms 150 operations and no unresolved references, and the output is byte-identical on each run.
 
 ### 3. API gateway
 - Enforce allowed origin, method and paths. Reject redirects outside scope.
@@ -107,7 +110,7 @@ The two best points to split work are after Phase 0 (five tracks) and after G1 (
 **Done when** tests cover every limit, including concurrent requests, against the stub API.
 
 ### 4. Run loop, providers and usage records
-- Build one Pydantic AI loop for all strategies, with the 180 s, 24-request and 40-tool-call limits, one format repair, and one retry on a transient 429 or 5xx.
+- Build one Pydantic AI loop for all strategies, with the 240 s, 24-request and 60-tool-call limits, one format repair, one retry on a transient 429 or 5xx, and one on a lost connection.
 - Add OpenAI, Anthropic and OpenRouter routes. Pin upstreams and disable fallbacks. Add cache controls.
 - Store one redacted usage record per model request. Map cached and reasoning tokens per provider so they are not counted twice.
 - Add the seeded balanced scheduler, resume support and a hard spend ceiling.
@@ -133,7 +136,7 @@ Each strategy is an adapter only: no calculations, automatic pagination, joins o
 - **6B.** Resource list, keyword search, operation lookup and schema lookup, plus the same GET tool. Freeze tokenisation, fields, ranking, tie-breaks, result limits and reference expansion.
 - **6C.** 6B plus an always-loaded SKILL.md generated from verified fact IDs.
 - **6D.** 6B over the spec with an OpenAPI Overlay generated from the same fact IDs. Test that annotations survive lookup, and that search ranking is identical to 6B.
-- **6E.** All 74 tools generated by FastMCP from the reduced spec, with no deferred loading.
+- **6E.** All 150 tools generated by FastMCP from the reduced spec, with no deferred loading.
 - **6F.** Cloudflare Code Mode in a separate local Worker. Its host callback calls the gateway. Test that generated code has no direct network access.
 
 **Done when** each strategy answers a simple lookup through the gateway, using a low-cost model.
@@ -163,9 +166,10 @@ Each strategy is an adapter only: no calculations, automatic pagination, joins o
 - Check context capacity, 74-tool acceptance, parameters, tool execution and final format for every model and strategy pair: 30 in the benchmark, plus 12 for the extra tier candidates. Report unsupported pairs; do not work around them.
 
 ### 9. Development pilot
-- **Stage 1:** DeepSeek and Qwen, 120 runs. Fix problems before continuing.
-- **Tier decision:** Spencer reviews stage 1 accuracy and cost, then picks Haiku and Luna or Sonnet and Terra.
-- **Stage 2:** Mistral, plus the chosen Claude and GPT models, 180 runs.
+- **Stage 1:** DeepSeek and Qwen, 120 runs. Fix problems before continuing. Run on 28 December: see [pilot-stage-1.md](pilot-stage-1.md).
+- **Tier decision:** Spencer picked Haiku and Luna over Sonnet and Terra after stage 1.
+- **Stage 2:** Mistral 5 Flash, Haiku 5.5 and Luna, 180 runs. Run on 28 December: see [pilot-stage-2.md](pilot-stage-2.md).
+- **Harder questions:** ten more, on all five models, 300 runs. Run on 28 December: see [pilot-hard.md](pilot-hard.md).
 - Review p95s, every limit hit and all truncation. Revise limits globally only.
 - Produce the cost and duration forecast by model and strategy. Repeat affected pilot runs if a change alters behaviour.
 
@@ -194,19 +198,20 @@ Each strategy is an adapter only: no calculations, automatic pagination, joins o
 
 The scored run is 40 questions × 6 strategies × 5 models × 3 attempts = 3,600 runs. The pilot adds 300 runs, about 8% more. The spec's six-model figures were 4,320 and 360.
 
-| Step | Estimate |
-|---|---:|
-| Pilot stage 1: DeepSeek and Qwen, 120 runs | $3 to $5 |
-| Scored run with Haiku and Luna | $60 to $110 |
-| Scored run with Sonnet and Terra | $270 to $480 |
+| Step | Cost | Basis |
+|---|---:|---|
+| Pilot stage 1: DeepSeek and Qwen, 120 runs | $0.38 | Measured |
+| Pilot stage 2: Haiku, Luna and Mistral, 180 runs | $1.29 | Measured, with preflight. Haiku and Luna are our estimate from token counts |
+| Pilot of ten harder questions, five models, 300 runs | $1.40 | Measured in the same way |
+| Scored run: Haiku 5.5 | $7.73 | Forecast from 20 pilot questions, weighted to the planned mix |
+| Scored run: Mistral 5 Flash | $3.18 | The same, at OpenRouter's discounted price |
+| Scored run: DeepSeek and Qwen | $4.93 | The same |
+| Scored run: Luna | $2.38 | The same |
+| **Scored run, five models** | **$18.23** | The same. Unweighted, $17.15 with a range of $12.26 to $23.45 |
 
-These are estimates, not quotes. Each range runs from 90% to 60% of repeated input being served from cache. They assume 8 to 11 model requests and 5,000 to 6,000 output tokens per run, and about 3,000 new input tokens per request. Prices were from a third-party tracker and OpenRouter pages, checked 27 to 28 December 2026. The pilot forecast replaces them.
+The first plan said $3 to $5 for stage 1, and $60 to $110 or $270 to $480 for the scored run.
 
-The ranges were worked out before Phase 4 read the providers' own price pages, and have not been recalculated. `config/prices.toml` has the current rates. Three of them change the estimate:
-
-- **Terra cache reads** cost 5% of the input price, not the 10% assumed here. This lowers the Terra figure.
-- **Cache writes** cost 1.25 times the input price, for GPT and for Claude's 5-minute cache. This raises every GPT and Claude figure.
-- **Haiku 5.5** costs five times as much per token for the whole request once its input passes 100,000 tokens. Strategies A and E start with large prompts, so check in the pilot whether they cross it. Stage 1 does not run Haiku, so the tier decision has to estimate this.
+The range covers only which questions were drawn. [pilot-hard.md](pilot-hard.md) and [pilot-stage-2.md](pilot-stage-2.md) explain what could raise the cost, mainly questions that make Haiku read long lists. Sonnet and Terra were projected at $84 to $122 before Spencer chose. Prices are in `config/prices.toml`, checked 28 December 2026.
 
 ## Main risks
 
@@ -214,7 +219,7 @@ The ranges were worked out before Phase 4 read the providers' own price pages, a
 |---|---|
 | Image build at `0c74e31` fails | Try this first in Phase 1. Ask Spencer before changing the API version |
 | Sealed cases leak into build work | Separate thread and folder, with only the hash in the repository |
-| A model rejects 74 tools or A's context | Found at G2 and reported as unsupported |
+| A model rejects 150 tools or A's context | Found at G2 and reported as unsupported |
 | Low-cost models fail so often that strategies look alike | Check at the tier decision after stage 1 |
 | Provider changes a model mid-run | Pin versions where possible, record returned IDs, finish the run in one short window |
 | Truncation distorts results | Shared cap, logged and reviewed in the pilot |

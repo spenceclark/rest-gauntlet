@@ -20,8 +20,8 @@ Each track adds its own package and does not edit another track's. Phase 4 does 
 ## Rules the types do not show
 
 **Gateway**
-- `ALLOWED_PREFIXES` is the one definition of the scope. The gateway, the reduced spec and the case
-  checks all use it.
+- `ALLOWED_PATHS` is the one definition of the scope, and `in_scope()` matches a real path against it.
+  The gateway, the reduced spec and the case checks all use it.
 - `get` returns every HTTP response, including 4xx and 5xx.
 - It raises `RequestDenied` or `TargetRequestFailed` when the agent may carry on. Adapters turn
   these into a tool error.
@@ -31,6 +31,7 @@ Each track adds its own package and does not edit another track's. Phase 4 does 
   no event; the run record names the limit.
 - `request` is `get` for adapters whose caller chooses the method, such as strategy F. It denies
   and logs anything but GET.
+- A query with an `export` parameter is denied, because InvenTree writes to its database for one.
 
 **Strategies**
 - `StrategyBundle.instructions` must be byte-identical across runs, or prompt caching fails.
@@ -61,4 +62,5 @@ Each track adds its own package and does not edit another track's. Phase 4 does 
 
 FastMCP 4 and the current model SDKs use `httpx2`, so use that and not `httpx`. All versions are
 pinned exactly in `pyproject.toml`, `uv.lock` and `worker/package-lock.json`.
-`@modelcontextprotocol/sdk` is held at 1.32.2 because `agents` 0.38.1 requires that exact version.
+Strategy F's Worker serves MCP through `@modelcontextprotocol/sdk` 1.32.2. The `agents` package is
+still in `worker/package.json` and also requires that exact version, but the Worker does not use it.

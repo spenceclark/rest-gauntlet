@@ -34,7 +34,7 @@ case order and line endings. The template file lists the other split's template 
   spaces.
 - Prefer a rounding rule to a tolerance. A tolerance applies to every decimal and amount in the
   answer, never to currencies or other fields, and is not allowed on unordered lists.
-- An answerable case needs SQL and at least one reference request within the four allowed prefixes.
+- An answerable case needs SQL and at least one reference request to an endpoint in scope.
 - Only cases in `cannot_be_answered` may expect an abstention.
 
 ## Abstentions

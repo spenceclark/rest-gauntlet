@@ -10,6 +10,7 @@ You need [uv](https://docs.astral.sh/uv/), Node 22 or later and Docker.
 
 ```
 uv sync
+npm --prefix worker ci && npm --prefix worker run build   # strategy F's Worker
 uv run rest-gauntlet doctor     # checks tools and API keys
 uv run rest-gauntlet fake-run   # one run with a stub API and stub model, at no cost
 ```
@@ -36,5 +37,5 @@ uv run pytest -m live   # needs the fixture. See docs/integration.md
 | `src/rest_gauntlet/strategies/` | Strategy adapters, plus the GET tool that A to D share |
 | `config/limits.toml` | The shared run limits |
 | `fixture/` | The pinned InvenTree server and its reset script. See [fixture/README.md](fixture/README.md) |
-| `worker/` | Pinned packages for strategy F's Cloudflare Worker |
+| `worker/` | Strategy F's Cloudflare Worker. See [docs/code-mode.md](docs/code-mode.md) |
 | `effort/log.csv` | Engineering effort. Add entries with `uv run rest-gauntlet effort --help` |

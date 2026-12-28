@@ -1,0 +1,228 @@
+{
+ "qwen/qwen4-35b-a3b": [
+  {
+   "id": "gen-1",
+   "object": "chat.completion",
+   "created": 1798424073,
+   "model": "qwen/qwen4-35b-a3b",
+   "provider": "Alibaba",
+   "system_fingerprint": null,
+   "service_tier": null,
+   "choices": [
+    {
+     "index": 0,
+     "logprobs": null,
+     "finish_reason": "tool_calls",
+     "native_finish_reason": "tool_calls",
+     "message": {
+      "role": "assistant",
+      "content": null,
+      "refusal": null,
+      "reasoning": "The user is asking a general knowledge question. I just need to answer concisely.",
+      "tool_calls": [
+       {
+        "type": "function",
+        "index": 0,
+        "id": "call_51bfe15cd2464b7fbf27f9f4",
+        "function": {
+         "name": "api_get",
+         "arguments": "{\"path\": \"/api/part/73/\"}"
+        }
+       }
+      ],
+      "reasoning_details": [
+       {
+        "type": "reasoning.text",
+        "text": "The user is asking a general knowledge question. I just need to answer concisely.",
+        "format": "unknown",
+        "index": 0
+       }
+      ]
+     }
+    }
+   ],
+   "usage": {
+    "prompt_tokens": 54871,
+    "completion_tokens": 50,
+    "total_tokens": 54921,
+    "cost": 0.004133235,
+    "is_byok": false,
+    "prompt_tokens_details": {
+     "cached_tokens": 0,
+     "cache_write_tokens": 54865,
+     "audio_tokens": 0,
+     "video_tokens": 0
+    },
+    "cost_details": {
+     "upstream_inference_cost": 0.004133235,
+     "upstream_inference_prompt_cost": 0.004115235,
+     "upstream_inference_completions_cost": 1.8e-05
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 18,
+     "image_tokens": 0,
+     "audio_tokens": 0
+    }
+   }
+  },
+  {
+   "id": "gen-2",
+   "object": "chat.completion",
+   "created": 1798424077,
+   "model": "qwen/qwen4-35b-a3b",
+   "provider": "Alibaba",
+   "system_fingerprint": null,
+   "service_tier": null,
+   "choices": [
+    {
+     "index": 0,
+     "logprobs": null,
+     "finish_reason": "stop",
+     "native_finish_reason": "stop",
+     "message": {
+      "role": "assistant",
+      "content": "{\"status\": \"answered\", \"value\": \"widget.green\"}",
+      "refusal": null,
+      "reasoning": "Answer: IPN is \"widget.green\". Note that it is a variant of 71 \u2014 however, the question asked about part ID 73, so there is no ambiguity.",
+      "reasoning_details": [
+       {
+        "type": "reasoning.text",
+        "text": "Answer: IPN is \"widget.green\". Note that it is a variant of 71 \u2014 however, the question asked about part ID 73, so there is no ambiguity.",
+        "format": "unknown",
+        "index": 0
+       }
+      ]
+     }
+    }
+   ],
+   "usage": {
+    "prompt_tokens": 55290,
+    "completion_tokens": 53,
+    "total_tokens": 55343,
+    "cost": 0.000215445,
+    "is_byok": false,
+    "prompt_tokens_details": {
+     "cached_tokens": 54865,
+     "cache_write_tokens": 418,
+     "audio_tokens": 0,
+     "video_tokens": 0
+    },
+    "cost_details": {
+     "upstream_inference_cost": 0.000215445,
+     "upstream_inference_prompt_cost": 0.000196365,
+     "upstream_inference_completions_cost": 1.908e-05
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 38,
+     "image_tokens": 0,
+     "audio_tokens": 0
+    }
+   }
+  }
+ ],
+ "deepseek/deepseek-v4.1-flash-1214": [
+  {
+   "id": "gen-1",
+   "object": "chat.completion",
+   "created": 1798424079,
+   "model": "deepseek/deepseek-v4.1-flash-1214",
+   "provider": "DeepInfra",
+   "system_fingerprint": null,
+   "service_tier": "default",
+   "choices": [
+    {
+     "index": 0,
+     "logprobs": null,
+     "finish_reason": "tool_calls",
+     "native_finish_reason": "tool_calls",
+     "message": {
+      "role": "assistant",
+      "content": null,
+      "refusal": null,
+      "reasoning": null,
+      "tool_calls": [
+       {
+        "type": "function",
+        "index": 0,
+        "id": "call-6a963d88-7728-401e-a459-30c0cb86743d",
+        "function": {
+         "name": "api_get",
+         "arguments": "{\"path\": \"/api/part/73/\"}"
+        }
+       }
+      ]
+     }
+    }
+   ],
+   "usage": {
+    "prompt_tokens": 59527,
+    "completion_tokens": 45,
+    "total_tokens": 59572,
+    "cost": 0.000186524,
+    "is_byok": false,
+    "prompt_tokens_details": {
+     "cached_tokens": 59520,
+     "cache_write_tokens": 0,
+     "audio_tokens": 0,
+     "video_tokens": 0
+    },
+    "cost_details": {
+     "upstream_inference_cost": 0.000186524,
+     "upstream_inference_prompt_cost": 0.000173294,
+     "upstream_inference_completions_cost": 1.323e-05
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0,
+     "image_tokens": 0,
+     "audio_tokens": 0
+    }
+   }
+  },
+  {
+   "id": "gen-2",
+   "object": "chat.completion",
+   "created": 1798424080,
+   "model": "deepseek/deepseek-v4.1-flash-1214",
+   "provider": "DeepInfra",
+   "system_fingerprint": null,
+   "service_tier": "default",
+   "choices": [
+    {
+     "index": 0,
+     "logprobs": null,
+     "finish_reason": "stop",
+     "native_finish_reason": "stop",
+     "message": {
+      "role": "assistant",
+      "content": "{\"status\": \"answered\", \"value\": \"widget.green\"}",
+      "refusal": null,
+      "reasoning": null
+     }
+    }
+   ],
+   "usage": {
+    "prompt_tokens": 60013,
+    "completion_tokens": 16,
+    "total_tokens": 60029,
+    "cost": 0.0001891076,
+    "is_byok": false,
+    "prompt_tokens_details": {
+     "cached_tokens": 59904,
+     "cache_write_tokens": 0,
+     "audio_tokens": 0,
+     "video_tokens": 0
+    },
+    "cost_details": {
+     "upstream_inference_cost": 0.0001891076,
+     "upstream_inference_prompt_cost": 0.0001844036,
+     "upstream_inference_completions_cost": 4.704e-06
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 0,
+     "image_tokens": 0,
+     "audio_tokens": 0
+    }
+   }
+  }
+ ]
+}
