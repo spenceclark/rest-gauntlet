@@ -68,5 +68,5 @@ are the average numbers of default rows that fit:
 | `/api/order/po-line/` | 628 | 38 |
 
 Reading all stock items would take about 300 requests, and a run may make 100. With the generic GET
-tool, a run is also held to 40 tool calls, or about 640 stock items. Cases have to be
+tool, a run is also held to 60 tool calls, or about 960 stock items. Cases have to be
 answerable with filters, so check each reference route against the cap as well as the request limit.

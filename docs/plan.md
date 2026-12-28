@@ -10,7 +10,8 @@ Source: [rest-gauntlet-spec.md](rest-gauntlet-spec.md). Written 28 December 2026
 | Models | Five models: DeepSeek, Qwen, Mistral, Claude and GPT. Muse is dropped, which departs from the spec's six. | Decided by Spencer |
 | Claude and GPT tier | Haiku 5.5 and Luna, not Sonnet and Terra. | Decided by Spencer after pilot stage 1 |
 | InvenTree image | Build from source at commit `0c74e31`, then pin the resulting digest. | Default, see finding 1 |
-| Spend cap | Spencer sets it from the pilot's cost forecast. No scored run starts without it. | Set at gate G3 |
+| Tool call limit | 60 for each run, not the spec's starting value of 40. The other limits are unchanged. | Decided by Spencer after pilot stage 2 |
+| Spend cap | $50 in total for all five models, covering the pilot of the harder questions and the scored run. | Set by Spencer. The scored run still needs Spencer's go-ahead at gate G3 |
 
 ## Assessment
 
@@ -107,7 +108,7 @@ The two best points to split work are after Phase 0 (five tracks) and after G1 (
 **Done when** tests cover every limit, including concurrent requests, against the stub API.
 
 ### 4. Run loop, providers and usage records
-- Build one Pydantic AI loop for all strategies, with the 180 s, 24-request and 40-tool-call limits, one format repair, and one retry on a transient 429 or 5xx.
+- Build one Pydantic AI loop for all strategies, with the 180 s, 24-request and 60-tool-call limits, one format repair, and one retry on a transient 429 or 5xx.
 - Add OpenAI, Anthropic and OpenRouter routes. Pin upstreams and disable fallbacks. Add cache controls.
 - Store one redacted usage record per model request. Map cached and reasoning tokens per provider so they are not counted twice.
 - Add the seeded balanced scheduler, resume support and a hard spend ceiling.
@@ -166,6 +167,7 @@ Each strategy is an adapter only: no calculations, automatic pagination, joins o
 - **Stage 1:** DeepSeek and Qwen, 120 runs. Fix problems before continuing. Run on 28 December: see [pilot-stage-1.md](pilot-stage-1.md).
 - **Tier decision:** Spencer picked Haiku and Luna over Sonnet and Terra after stage 1.
 - **Stage 2:** Mistral 5 Flash, Haiku 5.5 and Luna, 180 runs. Run on 28 December: see [pilot-stage-2.md](pilot-stage-2.md).
+- **Harder questions:** ten more, on all five models, 300 runs. Run on 28 December: see [pilot-hard.md](pilot-hard.md).
 - Review p95s, every limit hit and all truncation. Revise limits globally only.
 - Produce the cost and duration forecast by model and strategy. Repeat affected pilot runs if a change alters behaviour.
 
@@ -198,16 +200,16 @@ The scored run is 40 questions × 6 strategies × 5 models × 3 attempts = 3,600
 |---|---:|---|
 | Pilot stage 1: DeepSeek and Qwen, 120 runs | $0.38 | Measured |
 | Pilot stage 2: Haiku, Luna and Mistral, 180 runs | $1.29 | Measured, with preflight. Haiku and Luna are our estimate from token counts |
-| Scored run: DeepSeek and Qwen | $4.11 | Forecast from their own pilot runs |
-| Scored run: Haiku 5.5 | $8.94 | The same |
-| Scored run: Luna | $1.81 | The same |
-| Scored run: Mistral 5 Flash | $2.63 | The same, at OpenRouter's discounted price |
-| **Scored run, five models** | **$17.49, range $12.49 to $23.21** | The same |
-| Scored run, weighted to the planned mix of questions | about $18.76 | Rough: four of the seven categories have only one pilot question |
+| Pilot of ten harder questions, five models, 300 runs | $1.40 | Measured in the same way |
+| Scored run: Haiku 5.5 | $7.73 | Forecast from 20 pilot questions, weighted to the planned mix |
+| Scored run: Mistral 5 Flash | $3.18 | The same, at OpenRouter's discounted price |
+| Scored run: DeepSeek and Qwen | $4.93 | The same |
+| Scored run: Luna | $2.38 | The same |
+| **Scored run, five models** | **$18.23** | The same. Unweighted, $17.15 with a range of $12.26 to $23.45 |
 
 The first plan said $3 to $5 for stage 1, and $60 to $110 or $270 to $480 for the scored run.
 
-The range covers only which questions were drawn. [pilot-stage-2.md](pilot-stage-2.md) explains what could raise the cost, mainly questions that make Haiku read long lists. Sonnet and Terra were projected at $84 to $122 before Spencer chose. Prices are in `config/prices.toml`, checked 28 December 2026.
+The range covers only which questions were drawn. [pilot-hard.md](pilot-hard.md) and [pilot-stage-2.md](pilot-stage-2.md) explain what could raise the cost, mainly questions that make Haiku read long lists. Sonnet and Terra were projected at $84 to $122 before Spencer chose. Prices are in `config/prices.toml`, checked 28 December 2026.
 
 ## Main risks
 

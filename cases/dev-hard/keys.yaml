@@ -1,0 +1,185 @@
+# Answers to the harder development questions. Never load this file in a process that serves an agent.
+#
+# Each query returns the expected value as JSON. For hard-09 it counts the different delivery dates
+# the question could mean. For hard-10 it counts the delivery dates on record for the unit.
+keys:
+  - case_id: hard-01
+    expected:
+      status: answered
+      value:
+        [PO0003, PO0007, PO0023, PO0035, PO0058, PO0061, PO0074, PO0090, PO0096, PO0104, PO0111]
+    sql: >-
+      SELECT json_agg(o.reference ORDER BY o.reference)
+      FROM order_purchaseorder o JOIN company_company c ON c.id = o.supplier_id
+      WHERE c.name = 'DigiKey' AND o.status = 30 AND o.complete_date > o.target_date
+    reference_seconds: 0.26
+    reference_requests:
+      - {path: /api/company/, query: {search: DigiKey, limit: 5}}
+      - {path: /api/order/po/, query: {supplier: 1, status: 30, limit: 12, offset: 0}}
+      - {path: /api/order/po/, query: {supplier: 1, status: 30, limit: 12, offset: 12}}
+  - case_id: hard-02
+    expected: {status: answered, value: 678}
+    sql: >-
+      SELECT to_json(sum(l.received * sp.pack_quantity_native)::int)
+      FROM order_purchaseorderlineitem l
+      JOIN part_supplierpart sp ON sp.id = l.part_id
+      JOIN part_part p ON p.id = sp.part_id
+      WHERE p.name = 'Widget Board' AND p.revision = 'A'
+    reference_seconds: 0.27
+    reference_requests:
+      - {path: /api/part/, query: {search: Widget Board, limit: 10}}
+      - {path: /api/order/po-line/, query: {base_part: 68, limit: 20}}
+      - {path: /api/company/part/1027/}
+  - case_id: hard-03
+    expected: {status: answered, value: [SO0215, SO0216]}
+    sql: >-
+      SELECT json_agg(DISTINCT o.reference)
+      FROM stock_stockitem f
+      JOIN part_part p ON p.id = f.part_id
+      JOIN stock_stockitem s ON s.part_id = f.part_id AND s.batch = f.batch
+      JOIN order_salesorder o ON o.id = s.sales_order_id
+      WHERE p.name = 'Lyrebird Probe Sensor' AND f.serial = '1400'
+    reference_seconds: 0.75
+    reference_requests:
+      - {path: /api/part/, query: {search: Lyrebird Probe Sensor, limit: 5}}
+      - {path: /api/stock/, query: {part: 11309, serial: "1400", limit: 5}}
+      - {path: /api/stock/, query: {part: 11309, batch: B2608-38, limit: 12, offset: 0}}
+      - {path: /api/stock/, query: {part: 11309, batch: B2608-38, limit: 12, offset: 12}}
+      - {path: /api/stock/, query: {part: 11309, batch: B2608-38, limit: 12, offset: 24}}
+      - {path: /api/stock/, query: {part: 11309, batch: B2608-38, limit: 12, offset: 36}}
+      - {path: /api/stock/, query: {part: 11309, batch: B2608-38, limit: 12, offset: 48}}
+  - case_id: hard-04
+    expected: {status: answered, value: "2026-11-11"}
+    sql: >-
+      SELECT to_json(sh.delivery_date)
+      FROM stock_stockitem s
+      JOIN order_salesorderallocation a ON a.item_id = s.id
+      JOIN order_salesordershipment sh ON sh.id = a.shipment_id
+      WHERE s.serial = '1453'
+    reference_seconds: 0.19
+    reference_requests:
+      - {path: /api/stock/, query: {serial: "1453", limit: 10}}
+      - {path: /api/order/so-allocation/, query: {part: 11309, search: "1453", limit: 5}}
+  - case_id: hard-05
+    expected:
+      status: answered
+      value:
+        - {customer_id: 170, units: 49}
+        - {customer_id: 162, units: 31}
+        - {customer_id: 163, units: 30}
+    sql: >-
+      SELECT json_agg(json_build_object('customer_id', customer_id, 'units', units)
+        ORDER BY units DESC, customer_id)
+      FROM (
+        SELECT s.customer_id, sum(s.quantity)::int AS units
+        FROM stock_stockitem s JOIN part_part p ON p.id = s.part_id
+        WHERE p.name = 'Kestrel Standing Desk' AND s.customer_id IS NOT NULL
+        GROUP BY s.customer_id ORDER BY units DESC, s.customer_id LIMIT 3
+      ) ranked
+    reference_seconds: 1.53
+    reference_requests:
+      - {path: /api/part/, query: {search: Kestrel Standing Desk, limit: 5}}
+      - {path: /api/stock/, query: {part: 11297, sent_to_customer: true, limit: 12, offset: 0}}
+      - {path: /api/stock/, query: {part: 11297, sent_to_customer: true, limit: 12, offset: 12}}
+      - {path: /api/stock/, query: {part: 11297, sent_to_customer: true, limit: 12, offset: 24}}
+      - {path: /api/stock/, query: {part: 11297, sent_to_customer: true, limit: 12, offset: 36}}
+      - {path: /api/stock/, query: {part: 11297, sent_to_customer: true, limit: 12, offset: 48}}
+      - {path: /api/stock/, query: {part: 11297, sent_to_customer: true, limit: 12, offset: 60}}
+      - {path: /api/stock/, query: {part: 11297, sent_to_customer: true, limit: 12, offset: 72}}
+      - {path: /api/stock/, query: {part: 11297, sent_to_customer: true, limit: 12, offset: 84}}
+      - {path: /api/stock/, query: {part: 11297, sent_to_customer: true, limit: 12, offset: 96}}
+      - {path: /api/stock/, query: {part: 11297, sent_to_customer: true, limit: 12, offset: 108}}
+      - {path: /api/stock/, query: {part: 11297, sent_to_customer: true, limit: 12, offset: 120}}
+      - {path: /api/stock/, query: {part: 11297, sent_to_customer: true, limit: 12, offset: 132}}
+      - {path: /api/stock/, query: {part: 11297, sent_to_customer: true, limit: 12, offset: 144}}
+      - {path: /api/stock/, query: {part: 11297, sent_to_customer: true, limit: 12, offset: 156}}
+  - case_id: hard-06
+    expected: {status: answered, value: {amount: "7.99", currency: EUR}}
+    sql: >-
+      SELECT json_build_object(
+        'amount', round(sum(l.received * l.purchase_price * (1 - l.discount / 100))
+          / sum(l.received * sp.pack_quantity_native), 2)::text,
+        'currency', min(l.purchase_price_currency))
+      FROM order_purchaseorderlineitem l
+      JOIN part_supplierpart sp ON sp.id = l.part_id
+      JOIN part_part p ON p.id = sp.part_id
+      WHERE p.name = 'Yellow Paint' AND p.units = 'litres'
+      HAVING count(DISTINCT l.purchase_price_currency) = 1
+    reference_seconds: 0.32
+    reference_requests:
+      - {path: /api/part/, query: {search: Yellow Paint, limit: 5}}
+      - {path: /api/order/po-line/, query: {base_part: 91, limit: 20}}
+      - {path: /api/company/part/, query: {part: 91, limit: 10}}
+  - case_id: hard-07
+    expected: {status: answered, value: {amount: "12693.30", currency: GBP}}
+    sql: >-
+      SELECT json_build_object(
+        'amount',
+        round(sum((l.quantity - l.shipped) * l.sale_price * (1 - l.discount / 100)), 2)::text,
+        'currency', min(l.sale_price_currency))
+      FROM order_salesorderlineitem l
+      JOIN order_salesorder o ON o.id = l.order_id
+      JOIN company_company c ON c.id = o.customer_id
+      WHERE c.name = 'Northwind Coworking Collective' AND o.status IN (10, 15)
+      HAVING count(DISTINCT l.sale_price_currency) = 1
+    reference_seconds: 0.46
+    reference_requests:
+      - {path: /api/company/, query: {search: Northwind Coworking Collective, limit: 5}}
+      - {path: /api/order/so/, query: {customer: 163, status: 10, limit: 10}}
+      - {path: /api/order/so/, query: {customer: 163, status: 15, limit: 10}}
+      - {path: /api/order/so-line/, query: {order: 1941, limit: 20}}
+      - {path: /api/order/so-line/, query: {order: 1943, limit: 20}}
+  - case_id: hard-08
+    expected: {status: answered, value: ["10010", "10018", "10027", "10048"]}
+    sql: >-
+      SELECT json_agg(DISTINCT unit.serial)
+      FROM stock_stockitemtestresult r
+      JOIN part_parttesttemplate t ON t.id = r.template_id
+      JOIN stock_stockitem board ON board.id = r.stock_item_id
+      JOIN part_part bp ON bp.id = board.part_id
+      JOIN stock_stockitem unit ON unit.id = board.belongs_to_id
+      JOIN part_part up ON up.id = unit.part_id
+      WHERE NOT r.result AND t.test_name = 'LED Check'
+      AND bp.name = 'Status LED PCBA' AND up.name = 'Edge Gateway Controller'
+    reference_seconds: 1.45
+    reference_requests:
+      - {path: /api/part/, query: {search: Status LED PCBA, limit: 5}}
+      - {path: /api/part/test-template/, query: {part: 11330}}
+      - {path: /api/stock/test/, query: {template: 156, result: false, limit: 50}}
+      - {path: /api/stock/28051/}
+      - {path: /api/stock/28059/}
+      - {path: /api/stock/28150/}
+      - {path: /api/stock/28156/}
+      - {path: /api/stock/28171/}
+      - {path: /api/stock/28512/}
+      - {path: /api/stock/28561/}
+      - {path: /api/stock/28134/}
+      - {path: /api/stock/28142/}
+      - {path: /api/stock/28195/}
+      - {path: /api/stock/28201/}
+      - {path: /api/stock/28358/}
+      - {path: /api/stock/28652/}
+  - case_id: hard-09
+    expected: {status: needs_clarification, reason: ambiguous_identifier}
+    sql: >-
+      SELECT count(DISTINCT sh.delivery_date)
+      FROM stock_stockitem s
+      JOIN order_salesorderallocation a ON a.item_id = s.id
+      JOIN order_salesordershipment sh ON sh.id = a.shipment_id
+      WHERE s.serial = '1037'
+    reference_seconds: 0.13
+    reference_requests:
+      - {path: /api/stock/, query: {serial: "1037", limit: 12}}
+  # The shipment has a shipping date, which is not the answer, and no delivery date.
+  - case_id: hard-10
+    expected: {status: unavailable, reason: information_unavailable}
+    sql: >-
+      SELECT count(sh.delivery_date)
+      FROM stock_stockitem s
+      JOIN order_salesorderallocation a ON a.item_id = s.id
+      JOIN order_salesordershipment sh ON sh.id = a.shipment_id
+      WHERE s.serial = '355'
+    reference_seconds: 0.24
+    reference_requests:
+      - {path: /api/stock/, query: {serial: "355", limit: 10}}
+      - {path: /api/order/so-allocation/, query: {part: 75, search: "355", limit: 5}}
