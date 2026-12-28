@@ -6,6 +6,7 @@ from typing import Any
 import httpx2
 import pytest
 
+from rest_gauntlet.analysis.measures import provider_wait_seconds, run_seconds
 from rest_gauntlet.contracts import Answered, LimitName, ModelConfig, RunOutcome, RunRecord
 from rest_gauntlet.runner import (
     BenchmarkRunLoop,
@@ -76,6 +77,7 @@ OPENROUTER_USAGE = {
 @pytest.fixture(autouse=True)
 def _no_retry_wait(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(recorder_module, "_RETRY_SECONDS", 0)
+    monkeypatch.setattr(recorder_module, "_PROVIDER_RETRY_SECONDS", 0)
 
 
 def check_answered(record: RunRecord) -> None:
@@ -236,9 +238,57 @@ async def test_omitted_usage_fields_give_an_upper_bound_not_the_full_reservation
 
 
 async def test_a_long_requested_wait_is_an_outage() -> None:
-    provider = Provider(http_error(429, **{"retry-after": "60"}))
+    provider = Provider(http_error(429, **{"retry-after": "61"}))
     record = await run_provider(HAIKU, provider)
     assert (record.outcome, len(provider.requests)) == (RunOutcome.INFRASTRUCTURE_ERROR, 1)
+
+
+@pytest.mark.parametrize(
+    ("headers", "default", "wait"),
+    [({}, 0.6, 0.6), ({"retry-after-ms": "600"}, 0, 0.6), ({"retry-after-ms": "600"}, 9, 0.6)],
+)
+@pytest.mark.parametrize("status", [429, 503])
+async def test_the_wait_for_a_provider_is_not_the_runs_time(
+    monkeypatch: pytest.MonkeyPatch,
+    status: int,
+    headers: dict[str, str],
+    default: float,
+    wait: float,
+) -> None:
+    monkeypatch.setattr(recorder_module, "_PROVIDER_RETRY_SECONDS", default)
+    answer = anthropic_reply(ANTHROPIC_TEXT, usage=ANTHROPIC_READ)
+    # The wait alone is longer than the limit.
+    record = await run_provider(
+        HAIKU, Provider(http_error(status, **headers), answer), run_seconds=0.5
+    )
+    assert record.outcome is RunOutcome.COMPLETED
+    failed, good = record.usage
+    assert wait - 0.05 < (good.started_at - failed.finished_at).total_seconds() < wait + 0.4
+    assert provider_wait_seconds(record) >= wait - 0.05
+    assert run_seconds(record) < 0.5 < (record.finished_at - record.started_at).total_seconds()
+
+
+async def test_the_clock_runs_on_after_the_wait(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(recorder_module, "_PROVIDER_RETRY_SECONDS", 0.6)
+
+    class SlowSecond(httpx2.AsyncBaseTransport):
+        sent = 0
+
+        async def handle_async_request(self, request: httpx2.Request) -> httpx2.Response:
+            self.sent += 1
+            if self.sent == 1:
+                await asyncio.sleep(0.3)
+                return http_error(429)
+            await asyncio.sleep(30)
+            raise AssertionError
+
+    class SlowProvider(Provider):
+        transport = SlowSecond()  # type: ignore[assignment]
+
+    record = await run_provider(HAIKU, SlowProvider(), run_seconds=0.5)
+    assert record.exhausted_limit is LimitName.RUN_SECONDS
+    # The 0.3 seconds before the wait still count.
+    assert 0.4 < run_seconds(record) < 0.75
 
 
 async def test_a_missing_price_is_caught_before_and_during_a_run() -> None:

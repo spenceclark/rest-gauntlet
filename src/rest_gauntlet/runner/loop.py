@@ -172,6 +172,7 @@ class BenchmarkRunLoop:
                 strategy.open(StrategyContext(gateway, self._spec)) as bundle,
             ):
                 clock.reschedule(now() + self._limits.run_seconds)
+                recorder.clock = clock
                 run.started_at = datetime.now(UTC)
                 try:
                     await self._ask(run, case, RecordedModel(model, recorder), bundle)

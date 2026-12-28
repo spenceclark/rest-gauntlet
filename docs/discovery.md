@@ -35,7 +35,7 @@ An excerpt is copied whole from the document, never edited or cut. The largest i
 16,353 characters, so all fit within the shared response cap of 24,000. A test checks every operation
 and schema.
 
-An unknown name is a tool error the model can recover from. It counts towards the 60 tool calls.
+An unknown name is a tool error the model can recover from. It counts towards the 80 tool calls.
 
 ## How C and D use it
 

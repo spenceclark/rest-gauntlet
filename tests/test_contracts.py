@@ -29,8 +29,8 @@ NOW = datetime(2026, 1, 1, tzinfo=UTC)
 def test_limits_match_the_spec_except_run_seconds_and_tool_calls() -> None:
     limits = Limits.load(ROOT / "config/limits.toml")
     assert limits.run_seconds == 240
-    assert limits.model_requests == 24
-    assert limits.tool_calls == 60
+    assert limits.model_requests == 32
+    assert limits.tool_calls == 80
     assert limits.target_requests == 100
     assert limits.target_seconds == 30
     assert limits.target_request_seconds == 5

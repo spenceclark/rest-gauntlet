@@ -151,16 +151,17 @@ failed script fell from 33 to 8.
 requests and 176 seconds. Sealed questions of that size will lose some runs to the
 limits.
 
-**For Spencer to decide before the freeze.** The rule that raised tool calls and run seconds, a passed run that came close,
-now points at tool calls (56 of 60) and model requests (23 of 24). Qwen in C also ran out of time on `dev-08` after an ordinary route.
-Recommendation: keep the limits as Spencer set them. Only `dev-08` and the unanswerable `hard-10` come near them, they
-are the same for every strategy, and being able to finish in budget is part of what is tested. The alternative is 80 tool
-calls and 32 model requests.
+The rule that raised tool calls and run seconds, a passed run that came close, now points at tool calls (56 of 60) and model
+requests (23 of 24). Qwen in C also ran out of time on `dev-08` after an ordinary route. The choice was to keep the limits, which
+this review recommended, or to raise both.
+
+**Spencer decided on 28 December: 80 tool calls and 32 model requests,** for every model and strategy. The other limits stay. This pilot
+ran with 60 and 24, and was not repeated.
 
 ## Outages
 
 - **Mistral was rate-limited.** OpenRouter returned 429 on 18 requests in 11 runs, all within 15 minutes. The automatic retry
-  saved four runs, and seven became outages. In five of those, the second 429 came 3 seconds after the first, so a longer wait might help. All were replaced and finished. At this rate the scored run would have about 40.
+  saved four runs, and seven became outages. In five of those, the second 429 came 3 seconds after the first, so the retry now waits longer: see [run-loop.md](run-loop.md). All were replaced and finished. At this rate the scored run would have about 40.
 - **A schedule stops after five failures in a row for one model.** The longest streak here was two. The scored run needs
   someone to watch for a stop, and resume it.
 - **No connection was lost** in about 1,280 requests to Anthropic and OpenAI, after 3 in 1,340 before. So the new retry has not
