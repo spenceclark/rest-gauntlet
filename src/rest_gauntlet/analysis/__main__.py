@@ -8,6 +8,7 @@ from rest_gauntlet.effort import read_log
 from rest_gauntlet.evaluation.cases import load_cases
 
 from .data import load_study
+from .distractors import Catalogue
 from .report import write_report
 
 
@@ -20,6 +21,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--prices", type=Path, default=Path("config/prices.toml"))
     parser.add_argument("--limits", type=Path, default=Path("config/limits.toml"))
     parser.add_argument("--effort", type=Path, help="add the effort table from this log")
+    parser.add_argument("--labels", type=Path, default=Path("cases/operation-labels.yaml"))
+    parser.add_argument(
+        "--needed", type=Path, help="add the distractor tables, with this file from evaluation"
+    )
     parser.add_argument("--out", type=Path, required=True, help="directory for the report")
     args = parser.parse_args(argv)
     study = load_study(
@@ -30,7 +35,10 @@ def main(argv: list[str] | None = None) -> int:
         prices=args.prices,
     )
     effort = read_log(args.effort) if args.effort else ()
-    write_report(study, Limits.load(args.limits), args.out, effort)
+    catalogue = Catalogue.load(args.labels, args.needed) if args.needed else None
+    write_report(study, Limits.load(args.limits), args.out, effort, catalogue)
+    if not catalogue:
+        print("no distractor tables, because --needed was not given")
     print(f"wrote {args.out / 'report.md'}")
     return 0
 

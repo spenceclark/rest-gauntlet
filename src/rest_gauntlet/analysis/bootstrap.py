@@ -1,4 +1,6 @@
-"""Paired question-level bootstrap intervals, computed exactly instead of by random draws.
+"""Paired question-level bootstrap intervals.
+
+Pass rates are computed exactly instead of by random draws, as explained here. Ratios are drawn.
 
 A resample draws whole questions with replacement. Each question brings one number: the pass
 rate of one strategy over its repeats, minus that of the other. Repeats therefore stay nested
@@ -8,13 +10,16 @@ The resampled total is a sum of n independent draws, so its full distribution is
 convolution. That is what random resampling approximates, so there is no seed and no noise.
 """
 
-from collections.abc import Sequence
+import random
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from functools import cache
-from math import lcm
+from math import ceil, lcm
 
 LEVEL = Fraction(95, 100)
+REDRAWS = 100_000
+SEED = 20261228
 
 
 @dataclass(frozen=True)
@@ -71,3 +76,20 @@ def _first_reaching(ways: Sequence[int], tail: Fraction) -> int:
         if seen >= tail:
             return total
     raise AssertionError("the tail is less than the whole distribution")
+
+
+def drawn_estimates[T](
+    questions: Sequence[T], measure: Callable[[Sequence[T]], float], redraws: int = REDRAWS
+) -> list[float]:
+    """The measure on random resamples, sorted. For ratios, whose sums have no common step.
+
+    The seed is fixed, so every comparison of the same questions redraws the same ones.
+    """
+    rng = random.Random(SEED)
+    return sorted(measure(rng.choices(questions, k=len(questions))) for _ in range(redraws))
+
+
+def percentile_limits(estimates: Sequence[float], level: Fraction = LEVEL) -> tuple[float, float]:
+    """The limits that leave the same share of sorted estimates out at each end."""
+    outside = ceil((1 - level) / 2 * len(estimates))
+    return estimates[outside - 1], estimates[-outside]

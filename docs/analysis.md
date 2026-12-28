@@ -5,7 +5,8 @@ API, and it never loads the key file: correctness comes from the grades.
 
 ```
 uv run python -m rest_gauntlet.evaluation grade RUNS/records.jsonl --cases CASES --keys KEYS --out GRADES
-uv run python -m rest_gauntlet.analysis RUNS --grades GRADES --cases CASES --models MODELS --out OUT
+uv run python -m rest_gauntlet.evaluation needed --keys KEYS --out NEEDED
+uv run python -m rest_gauntlet.analysis RUNS --grades GRADES --cases CASES --models MODELS --needed NEEDED --out OUT
 ```
 
 `RUNS` is a directory written by the scheduler. Give several to report on them together, such as the
@@ -16,6 +17,18 @@ effort table. The output is identical for the same input.
 fields. It is needed because a run record holds only the
 model's key and the name the provider returned, which can differ from the name in the price file.
 
+`NEEDED` lists, by question, the distractor operations on its reference route. The distractor tables count
+those as relevant for that question, and are left out when the file is not given.
+
+**For the sealed questions, only the owner of the keys runs `evaluation needed`.** The file names sealed questions
+and endpoints, so it stays in the sealed folder until the scored run has finished. Before that, the owner
+adds any other correct route by hand and records the file's hash with the freeze. To anyone else, the owner says
+only that the file exists, and its hash.
+
+Grade runs only with the case set they used. The pilots ran on 74 operations, when `dev-10` could not be
+answered, so use the cases and keys from commit a25b429 for them. Grading and the report stop if the questions differ from
+the ones the schedule recorded. They cannot see a change to a key alone. Leave `dev-10` out of any comparison between 74 and 150 operations.
+
 ## Files written
 
 | File | One row for |
@@ -23,7 +36,11 @@ model's key and the name the provider returned, which can differ from the name i
 | `report.md` | All tables, with gaps and warnings first |
 | `cells.csv` | Each model and strategy: every count, median, p95, token total and cost |
 | `questions.csv` | Each question, model and strategy: passes and attempts |
+| `planned.csv` | Each planned comparison and fixed check from [analysis-plan.md](analysis-plan.md). Accuracy is a share, and cost and time are ratios |
 | `comparisons.csv` | Each pair of strategies within a model |
+| `distractors.csv` | Each model and strategy: runs and requests by kind of endpoint |
+
+The planned comparisons are confirmatory only for scored questions, and the report says so. They need strategy B.
 
 `questions.csv` holds case IDs and categories, which show which questions cannot be answered. Keep
 the output for the sealed cases private until publication.
@@ -50,7 +67,8 @@ The bootstrap resamples whole questions, so repeats stay nested and both strateg
 same questions. The 95% limits are percentiles of the resampled mean.
 
 The code works out the resampling distribution exactly instead of drawing at random, so there is no
-seed. Tests check it against a list of every possible resample.
+seed. Tests check it against a list of every possible resample. The cost, time and API load ratios are drawn
+at random instead, 100,000 times with a fixed seed.
 
 `uv run python scripts/check_intervals.py` simulates 10,000 comparisons of 40 questions with no true
 difference. The interval contains zero 94.6% of the time. Treating the three attempts as independent
