@@ -102,8 +102,8 @@ looks like the provider's timing, not our cache markers, so nothing was changed.
 
 ## Models
 
-Claude chose the exact DeepSeek and Qwen models as defaults, and Spencer chose the other three.
-Changing one means a new entry, prices and preflight.
+Claude suggested the exact DeepSeek and Qwen models, and Spencer has since confirmed them. Spencer chose
+the other three. Changing one means a new entry, prices and preflight.
 
 | Key | Model and upstream | Why |
 |---|---|---|

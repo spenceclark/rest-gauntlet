@@ -10,6 +10,7 @@ Source: [rest-gauntlet-spec.md](rest-gauntlet-spec.md). Written 28 December 2026
 | Models | Five models: DeepSeek, Qwen, Mistral, Claude and GPT. Muse is dropped, which departs from the spec's six. | Decided by Spencer |
 | Claude and GPT tier | Haiku 5.5 and Luna, not Sonnet and Terra. | Decided by Spencer after pilot stage 1 |
 | InvenTree image | Build from source at commit `0c74e31`, then pin the resulting digest. | Default, see finding 1 |
+| Tool call limit | 60 for each run, not the spec's starting value of 40. The other limits are unchanged. | Decided by Spencer after pilot stage 2 |
 | Spend cap | Spencer sets it from the pilot's cost forecast. No scored run starts without it. | Set at gate G3 |
 
 ## Assessment
@@ -107,7 +108,7 @@ The two best points to split work are after Phase 0 (five tracks) and after G1 (
 **Done when** tests cover every limit, including concurrent requests, against the stub API.
 
 ### 4. Run loop, providers and usage records
-- Build one Pydantic AI loop for all strategies, with the 180 s, 24-request and 40-tool-call limits, one format repair, and one retry on a transient 429 or 5xx.
+- Build one Pydantic AI loop for all strategies, with the 180 s, 24-request and 60-tool-call limits, one format repair, and one retry on a transient 429 or 5xx.
 - Add OpenAI, Anthropic and OpenRouter routes. Pin upstreams and disable fallbacks. Add cache controls.
 - Store one redacted usage record per model request. Map cached and reasoning tokens per provider so they are not counted twice.
 - Add the seeded balanced scheduler, resume support and a hard spend ceiling.
