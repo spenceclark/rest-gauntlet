@@ -14,6 +14,7 @@ from decimal import Decimal
 from itertools import pairwise
 from statistics import mean
 
+from rest_gauntlet.analysis.measures import rejected
 from rest_gauntlet.contracts import ModelConfig, Route, RunOutcome, RunRecord, StrategyId
 from rest_gauntlet.contracts._base import Contract
 from rest_gauntlet.contracts.usage import UsageRecord
@@ -54,6 +55,7 @@ class Row:
     uncached_cost: Decimal
     seconds_per_run: float
     unknown_costs: int
+    """Requests left out of the cost. With any, the cost is a minimum."""
     outages: int
 
 
@@ -143,8 +145,8 @@ def _row(cell: Cell, records: Sequence[RunRecord], price: Price, size: Size) -> 
     if not finished:
         return None
     each = sum((_run_cost(record, price) for record in records), Decimal(0)) / len(finished)
-    # Refused requests are free and report no usage.
-    priced = [u for record in records for u in record.usage if u.error is None or u.native]
+    # Refused requests are free. Lost or cut-off ones may have been billed.
+    priced = [u for record in records for u in record.usage if not rejected(u)]
     plain = [uncached_equivalent(usage, price) for usage in priced]
     uncached = sum((cost for cost in plain if cost is not None), Decimal(0)) / len(finished)
     return Row(
@@ -272,16 +274,24 @@ def render(forecast: Forecast) -> str:
         at_least = "≥ " if row.unknown_costs else ""
         lines.append(
             f"| {row.model} | {row.strategy} | {row.runs} | {at_least}${row.cost_per_run:.4f} "
-            f"| {at_least}${row.cost:.2f} | ${row.uncached_cost:.2f} | {row.seconds_per_run:.0f} |"
+            f"| {at_least}${row.cost:.2f} | {at_least}${row.uncached_cost:.2f} "
+            f"| {row.seconds_per_run:.0f} |"
         )
     duration = timedelta(minutes=round(forecast.hours * 60))
+    unknown = sum(row.unknown_costs for row in forecast.rows)
+    at_least = "≥ " if unknown else ""
     lines += [
         "",
-        f"Total for these models: ${forecast.cost:.2f}, 90% range ${forecast.low:.2f} to "
+        f"Total for these models: {at_least}${forecast.cost:.2f}, 90% range ${forecast.low:.2f} to "
         f"${forecast.high:.2f}. Time at full concurrency: {duration} (hours:minutes:seconds).",
         "The range covers only which questions were drawn. It says nothing about other changes, "
         "such as harder questions, price changes or a slower provider.",
     ]
+    if unknown:
+        lines.append(
+            f"≥ marks a minimum. {unknown} model requests of unknown cost are left out, and out of "
+            "the range too."
+        )
     if outages := sum(row.outages for row in forecast.rows):
         lines.append(f"{outages} outages are left out of the run counts, but their cost is in.")
     if forecast.projections:

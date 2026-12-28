@@ -61,6 +61,7 @@ CHAT_USAGE = {
 @pytest.fixture(autouse=True)
 def _no_retry_wait(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(recorder_module, "_RETRY_SECONDS", 0)
+    monkeypatch.setattr(recorder_module, "_PROVIDER_RETRY_SECONDS", 0)
 
 
 def busy(status: int = 429) -> httpx2.Response:
@@ -131,6 +132,14 @@ async def test_the_two_kinds_of_retry_are_counted_apart() -> None:
     assert not cell.spend.complete
     assert "retried after a provider error: 1." in report
     assert "retried after a lost connection: 1." in report
+
+    # Only the wait after the provider error is left out of the run's time.
+    [_, refused, last] = both.usage
+    waited = (last.started_at - refused.finished_at).total_seconds()
+    elapsed = (both.finished_at - both.started_at).total_seconds()
+    assert cell.provider_wait_seconds == pytest.approx(waited)
+    assert cell.loads[0].run_seconds == pytest.approx(elapsed - waited)
+    assert "Seconds waited" in report
 
     # The last request of an outage was not retried.
     outage = await run_provider(HAIKU, Provider(drop))

@@ -23,7 +23,7 @@ strategy. The API has 150 operations: the 74 from the pilots and 76 distractors.
 |---|---|---|---|
 | Accuracy | Passed or not, by the frozen grader | Difference in pass rate, in points | Confirmatory |
 | Cost | USD for all its model requests, with caching as it happened | Ratio for a typical question | Confirmatory |
-| Time | Seconds from start to final answer, retries included | Ratio for a typical question | Confirmatory |
+| Time | Seconds from start to final answer, with retries but without the wait before one that follows a provider error | Ratio for a typical question | Confirmatory |
 | API load | Requests sent to InvenTree | Ratio of totals | Main table, but exploratory |
 
 **Ratio for a typical question.** For each question and model, divide one strategy's mean over its scored
@@ -106,7 +106,7 @@ If the first two both hold, the wording is "cheaper, with a small loss of accura
 | Wrong answer, wrong status or bad format | Fail | Counted |
 | Limit reached, including 240 seconds | Fail | Counted as used. Time stops at the limit, so it understates a run that would have gone on |
 | Request the provider rejects, such as one too long for the model | Fail | Counted |
-| Request retried after a 429, 5xx or confirmed connection failure, and the run goes on | Scored as usual | Counted, including the wait. Retries are reported by strategy and model |
+| Request retried after a 429, 5xx or confirmed connection failure, and the run goes on | Scored as usual | Counted, except the wait after a 429 or 5xx, which is reported separately. Retries are reported by strategy and model |
 | Outage: the retry fails too | Not scored. Replaced, and never because of a wrong answer | Only its cost, in total spend. Left out of the ratios |
 | Still an outage after three replacements | Missing | Left out |
 
@@ -240,6 +240,13 @@ or a threshold.
 | "Cannot run a strategy" means that the provider refused every request of every run | The draft did not define it |
 | If every question gives exactly the same difference, no label is given | Redrawing cannot show how uncertain that is |
 | A distractor that a question needs counts as relevant for that question | `dev-10` is now answered by one. See "Use of the distractors" |
+
+One more change, on 28 December 2026, **after the pilot on 150 operations and before the scored run. It changes what
+the time outcome counts, so Spencer should confirm it at gate G3:**
+
+| Change | Reason |
+|---|---|
+| The wait before retrying a 429 or 5xx is no longer part of a run's time or its 240 seconds. It is reported separately, by strategy and model | The wait grew from 1 second to the provider's `Retry-After`, or 20 seconds without one, because 5 of 11 retries after 1 second were refused too. A wait that long would measure how busy the provider was, not the strategy |
 
 The 20 development questions will be run once on the 150 operations before the scored run. Those results are
 exploratory, and must not change the comparisons or thresholds here.

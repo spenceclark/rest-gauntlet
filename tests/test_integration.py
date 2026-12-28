@@ -82,6 +82,7 @@ async def test_stored_runs_regrade_with_a_replaced_outage(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setattr(recorder_module, "_RETRY_SECONDS", 0)
+    monkeypatch.setattr(recorder_module, "_PROVIDER_RETRY_SECONDS", 0)
     runs = tmp_path / "runs"
     model = agent()
     model.down = {"example-ranking"}

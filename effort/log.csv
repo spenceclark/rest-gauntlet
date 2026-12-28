@@ -35,3 +35,5 @@ date,phase,bucket,hands_on_minutes,agent_minutes,changed_lines,manual_correction
 2026-12-28,9,shared,0,12,70,0,Keep a limit failure when closing the strategy also fails. Agent minutes are approximate.
 2026-12-28,7,domain,0,25,1100,0,"14 facts about lookalike endpoints, a corrected paging fact, and C and D rebuilt. Agent minutes are approximate."
 2026-12-28,G1,shared,0,12,5,0,"Merge of the 150-operation API and the analysis plan. Agent minutes are approximate."
+2026-12-28,9,shared,0,30,310,0,"Preflight and pilot on 150 operations with its review, and the forecast fix. Agent minutes are approximate."
+2026-12-28,9,shared,0,20,420,0,"Longer wait before a provider retry, limits of 80 and 32, and the runbook for the scored run. Agent minutes are approximate."

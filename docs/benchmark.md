@@ -47,7 +47,13 @@ Then each pair of model and strategy answers one easy question.
 `responses.jsonl` keeps the raw responses, and `preflight.json` the results. An easy question does
 not fill the context, so a full run's size is only checked against the listing.
 
-### Results so far
+### Results on 150 operations
+
+28 December 2026, question `smoke-ipn`, one attempt each, $0.17 in total. **All 30 pairs are supported**, including strategy
+E's 150 tools on every model. A's first request was 84,000 to 94,000 tokens, except 149,662 for Haiku, which accepts
+1,000,000. E's was 19,000 to 44,000. The full table is in `~/.rest-gauntlet/runs/preflight-150-20261228`.
+
+### Results on 74 operations
 
 28 December 2026, question `smoke-ipn`, one attempt each, $0.055 in total. All 30 pairs are
 supported. The upstreams' regions are not listed.
@@ -121,7 +127,8 @@ that meant almost none.
 
 For models that ran, it scales their measured spend to `--questions` and `--attempts` (40 and 3
 unless given). Outages count towards cost, not runs. The 90% range comes from resampling whole
-questions, so it only covers which questions were drawn.
+questions, so it only covers which questions were drawn. ≥ marks a total that leaves out requests of
+unknown cost, such as lost connections.
 
 `--also` prices models that have not run, using the tokens of those that have, for the choice between
 Haiku and Luna, or Sonnet and Terra. The lower figure assumes every run finds its instructions in the
@@ -154,3 +161,12 @@ uv run python -m rest_gauntlet.benchmark run ~/.rest-gauntlet/runs/pilot-hard --
 ```
 
 That is 300 runs, reviewed in [pilot-hard.md](pilot-hard.md).
+
+## Pilot on 150 operations
+
+```
+uv run python -m rest_gauntlet.benchmark run ~/.rest-gauntlet/runs/pilot-150 --cases ~/.rest-gauntlet/runs/cases-150/cases.yaml --strategies A,B,C,D,E,F --models deepseek-v4.1-flash,qwen4-35b,mistral-5-flash,haiku-5.5,luna-6 --attempts 1 --seed 20261228 --ceiling 7.80
+```
+
+That is 600 runs, reviewed in [pilot-150.md](pilot-150.md). `cases-150` joins `cases/dev` and `cases/dev-hard` in one file, and
+their keys in another, because a schedule takes one file.

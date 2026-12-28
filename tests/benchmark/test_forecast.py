@@ -79,6 +79,28 @@ def test_unknown_costs_are_marked_as_a_minimum() -> None:
     assert "≥ $0.0100" in render(found)
 
 
+@pytest.mark.parametrize("outage", [False, True])
+@pytest.mark.parametrize("error", ["ReadError: reset", "HTTP 200, response not read. ReadError: x"])
+def test_a_lost_request_makes_the_total_a_minimum_but_a_refused_one_is_free(
+    error: str, outage: bool
+) -> None:
+    def failed(error: str) -> UsageRecord:
+        return UsageRecord(
+            route="openrouter", model_id="x", started_at=NOW, finished_at=NOW, error=error
+        )
+
+    good = record("a", failed("HTTP 503: busy"), usage(1000))
+    found = forecast(good)
+    assert found.rows[0].unknown_costs == 0
+    assert "≥" not in render(found)
+
+    lost = record("b", failed(error), *(() if outage else (usage(1000),)), outage=outage)
+    found = forecast(good, lost)
+    assert found.rows[0].unknown_costs == 1
+    assert "Total for these models: ≥ $" in render(found)
+    assert "1 model requests of unknown cost" in render(found)
+
+
 def test_an_unrun_model_is_priced_on_the_measured_tokens() -> None:
     found = forecast(record("a", usage(50_000), usage(120_000, read=50_000)), also=(HAIKU,))
     (item,) = found.projections

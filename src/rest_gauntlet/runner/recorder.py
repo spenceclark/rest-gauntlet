@@ -34,9 +34,13 @@ from .spend import SpendCeilingReached, SpendLedger
 from .usage import map_usage
 
 _SECRET = re.compile(r"\b(?:sk-[\w*-]{4,}|Bearer\s+\S+)", re.IGNORECASE)
+# After a lost connection.
 _RETRY_SECONDS = 1.0
-# A provider that asks for a longer wait is an outage, not a slow model.
-_MAX_RETRY_SECONDS = 30.0
+# After a 429 or 5xx that does not say how long to wait. In the pilot on 150 operations, 5 of 11
+# retries after one second were refused too.
+_PROVIDER_RETRY_SECONDS = 20.0
+# A provider that asks for a longer wait is an outage.
+_MAX_RETRY_SECONDS = 60.0
 _ERROR_CHARS = 500
 # Per run, and apart from Limits.provider_retries: a lost connection says nothing about the provider
 # or the model.
@@ -76,6 +80,8 @@ class RunRecorder:
         self.tool_calls: list[ToolCallPart] = []
         self.spend_stop: SpendCeilingReached | None = None
         self.lost_connection = False
+        self.clock: asyncio.Timeout | None = None
+        """The run's time limit, once it has started."""
         self._limits = limits
         self._requests = 0
         self._retries = 0
@@ -106,6 +112,21 @@ class RunRecorder:
             return False
         self._retries += 1
         return True
+
+    async def wait_for_provider(self, seconds: float) -> None:
+        """Waits with the run's clock stopped, since a busy provider says nothing about the run.
+
+        The usage records show the wait, as the gap after the failed request.
+        """
+        clock, now = self.clock, asyncio.get_running_loop().time
+        deadline = None if clock is None or clock.expired() else clock.when()
+        if clock is None or deadline is None:
+            await asyncio.sleep(seconds)
+            return
+        left = deadline - now()
+        clock.reschedule(None)
+        await asyncio.sleep(seconds)
+        clock.reschedule(now() + left)
 
     def take_transport_retry(self) -> bool:
         """One retry per run, if the last request lost its connection.
@@ -157,9 +178,12 @@ class RecordedModel(WrapperModel):
                 if recorder.spend_stop:
                     raise SpendCeilingReached(str(recorder.spend_stop)) from error
                 if recorder.take_transport_retry():
-                    delay = _RETRY_SECONDS
+                    wait = asyncio.sleep(_RETRY_SECONDS)
                 elif recorder.take_retry(error):
-                    delay = _RETRY_SECONDS if error.retry_after is None else error.retry_after  # type: ignore[attr-defined]
+                    asked: float | None = error.retry_after  # type: ignore[attr-defined]
+                    wait = recorder.wait_for_provider(
+                        _PROVIDER_RETRY_SECONDS if asked is None else asked
+                    )
                 else:
                     raise
             else:
@@ -171,7 +195,7 @@ class RecordedModel(WrapperModel):
                 # Models without HTTP, and failures before anything was sent.
                 if len(recorder.usage) == seen and not recorder.spend_stop:
                     recorder.add_usage(started_at=started, error=problem)
-            await asyncio.sleep(delay)
+            await wait
 
 
 class RecordingTransport(httpx2.AsyncBaseTransport):

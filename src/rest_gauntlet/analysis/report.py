@@ -297,7 +297,7 @@ def _effect(p: Planned) -> tuple[str, str, str]:
 
 def _retries(cells: Sequence[Cell]) -> str:
     rows = [
-        (*_names(c), c.provider_retries, c.transport_retries)
+        (*_names(c), c.provider_retries, f"{c.provider_wait_seconds:.0f}", c.transport_retries)
         for c in cells
         if c.provider_retries or c.transport_retries
     ]
@@ -306,8 +306,9 @@ def _retries(cells: Sequence[Cell]) -> str:
     return _section(
         "Retried model requests",
         "Requests sent again after the provider returned an error, such as a 429 or 5xx, or after "
-        "a lost connection. Only models and strategies that had one are shown.",
-        ("Model", "Strategy", "Provider error", "Lost connection"),
+        "a lost connection. The wait after a provider error is not part of any run's time. Only "
+        "models and strategies that had a retry are shown.",
+        ("Model", "Strategy", "Provider error", "Seconds waited", "Lost connection"),
         rows,
     )
 
@@ -829,6 +830,7 @@ def _cell_values(cell: Cell) -> dict[str, object]:
         "truncated_responses": cell.truncated,
         "provider_retries": cell.provider_retries,
         "transport_retries": cell.transport_retries,
+        "provider_wait_seconds": round(cell.provider_wait_seconds, 3),
     }
     for name in Load.__dataclass_fields__:
         found = _spread_of(cell.loads, name)

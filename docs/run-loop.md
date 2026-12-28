@@ -10,8 +10,8 @@ through a schedule of them.
 | Time limit | Starts just before the first model request. Opening a strategy is outside it, with its own 60 s limit. |
 | Model requests | Every attempt counts, including retries and the format repair. |
 | Tool calls | Every call the model issues counts, including failed calls and unknown tools. A batch that passes the limit ends the run before any of it runs. |
-| Provider retry | One per run, for a 429 or 5xx, or an error OpenRouter puts inside a 200. Exhausted quota, or a requested wait over 30 s, is not retried. |
-| Lost connection | One more retry per run, apart from the provider retry. It covers `httpx2.NetworkError` (such as the TLS errors in the pilots) and `RemoteProtocolError`. Time-outs are not retried. With no model request left, the run is an outage. |
+| Provider retry | One per run, for a 429 or 5xx, or an error OpenRouter puts inside a 200. It waits as long as the provider's `Retry-After` asks, or 20 s without one. **The wait stops the run's clock**, so it is not part of the 240 s or of the reported time. The gap between two usage records shows it, and the report gives its total. Exhausted quota, or a requested wait over 60 s, is not retried. |
+| Lost connection | One more retry per run, apart from the provider retry. It covers `httpx2.NetworkError` (such as the TLS errors in the pilots) and `RemoteProtocolError`. It waits 1 s, which counts as run time. Time-outs are not retried. With no model request left, the run is an outage. |
 | Format repair | One per run. An empty reply counts as a format error. |
 | Outages | 429, 5xx, lost connections, bad keys and harness faults are `infrastructure_error`. A request the provider rejects as invalid, such as one over the context limit, is `model_error`. An error while closing the strategy never changes how a run ended. |
 
