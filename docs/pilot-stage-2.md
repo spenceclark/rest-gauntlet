@@ -25,7 +25,7 @@ tried once, this does not rank the strategies.
 | Question | Passed | What went wrong |
 |---|---:|---|
 | `dev-09`, "the date" of an order with several dates | 4 of 18 | Fourteen runs picked a date instead of asking which. Only Haiku asked, in A to D. In stage 1, 5 of 12 passed |
-| `dev-07`, an order's total after discounts | 15 of 18 | Haiku and Luna in A, and Haiku in F, had the lines but added them up wrongly. None ran code for the sum, though F could have |
+| `dev-07`, an order's total after discounts | 15 of 18 | Haiku and Luna in A, and Haiku in F, had every line but gave a wrong total. None ran code for the sum, though F could have |
 | `dev-08`, shortfall on a pending order | 15 of 18 | Luna made the same mistake in D and F, by leaving out stock that was partly allocated. Mistral in D ran out of tool calls |
 | `dev-01`, `dev-05`, `dev-06` | 17 of 18 each | All Haiku, in A, F and F. It left an order out, gave the wrong batch from a correct table, and hit a limit |
 
@@ -55,13 +55,15 @@ The two runs that a limit ended in stage 2:
 **Recommendation: raise tool calls from 40 to 60, and keep the rest.** The spec says to raise a limit when
 ordinary correct routes have too little room. On `dev-08`, Mistral passed with 39 calls in B and 37 in C, so
 a slightly larger order would have failed. The limits have not been changed. If this one is, the two runs
-it ended should be repeated, which costs about one cent. No other run reached it.
+it ended should be repeated. That costs about one cent, but needs a new run directory, because changed
+limits stop a schedule from resuming. No other run reached it.
 
 ## Truncation
 
 The response cap cut something in 59 runs, and 55 of those passed. Most cuts were again on `/api/stock/`.
 Together with stage 1 that is 105 runs, of which 96 passed. The cap contributed to two runs that hit
-a limit, both in F.
+a limit, both in F. No wrong answer in stage 2 came from a cut response. `dev-01` is the closest: Haiku's list
+was cut, but it fetched the rest, and the order it left out was in the part it could see.
 
 ## Other checks
 
@@ -79,10 +81,12 @@ failed. With preflight and a check of Mistral's cache it was $1.29, of a $5 ceil
 
 Only Mistral's figure is a charge that the provider stated. Haiku's and Luna's are token counts at the
 published prices. Adding up the raw counts separately gave the same totals, but at the same prices, so
-**compare them with the Anthropic and OpenAI usage pages**. The raw counts are in `records.jsonl`, under
-`native`.
+**compare them with the Anthropic and OpenAI usage pages**. With preflight, Anthropic should show about
+$0.76 and OpenAI about $0.16, plus anything else those keys did that day. The raw counts are in
+`records.jsonl`, under `native`.
 
-**Haiku's long requests cost the most.** Above 100,000 input tokens it charges five times as much. The
+**Haiku's long requests cost the most.** Above 100,000 input tokens, cached ones included, it
+charges five times as much for the whole request. The
 whole spec is about 95,000 tokens for Haiku, so strategy A passes that point soon after it starts. Only 24
 of about 310 requests were that long, but they made up 73% of Haiku's cost. `dev-08` alone was 57%,
 because its stock lists also took C, D and E past it.
@@ -107,6 +111,8 @@ It would take about 4 hours at four runs at a time.
 
 - The range covers only which questions were drawn. The largest unknown is how many of the 40 questions make
   Haiku read long lists, as `dev-08` does.
+- Preflight had just filled the caches, and runs of one pair will be further apart in the scored run. If every
+  Haiku run in A had to write its instructions again, that would add about $1.30.
 - If OpenRouter's Mistral offer ends, Mistral would cost about $5.30. Preflight stops when the listed discount or
   price differs from `config/prices.toml`, so run it again just before the scored run.
 - If Haiku's cache stopped working, Haiku alone would cost about $26. It worked on every request here.
