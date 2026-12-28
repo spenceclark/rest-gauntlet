@@ -46,7 +46,7 @@ What happened in each run that a limit ended:
 
 - **Qwen, A, `dev-06`.** Two long stretches of reasoning took 126 of the 180 seconds. Two responses were
   cut, both broad supplier part lists it did not need.
-- **DeepSeek, C, `dev-08`.** It spent 18 calls reading the spec, then checked eight parts one at a time in
+- **DeepSeek, C, `dev-08`.** It spent 19 calls reading the spec, then checked eight parts one at a time in
   each of three endpoints. The last eight, for stock, went past 40 calls. No response was cut.
 - **DeepSeek, F, `dev-08`.** One script sent 72 small count requests, trying nine filters on eight parts.
   Cut responses played a smaller part: one script failed on a cut body, and fetching the parts again
