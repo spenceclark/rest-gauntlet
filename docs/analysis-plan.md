@@ -246,7 +246,7 @@ the time outcome counts, so Spencer should confirm it at gate G3:**
 
 | Change | Reason |
 |---|---|
-| The wait before retrying a 429 or 5xx is no longer part of a run's time or its 240 seconds. It is reported separately, by strategy and model | The wait grew from 1 second to the provider's `Retry-After`, or 20 seconds without one, because most retries after 1 second failed too. A wait that long would measure how busy the provider was, not the strategy |
+| The wait before retrying a 429 or 5xx is no longer part of a run's time or its 240 seconds. It is reported separately, by strategy and model | The wait grew from 1 second to the provider's `Retry-After`, or 20 seconds without one, because 5 of 11 retries after 1 second were refused too. A wait that long would measure how busy the provider was, not the strategy |
 
 The 20 development questions will be run once on the 150 operations before the scored run. Those results are
 exploratory, and must not change the comparisons or thresholds here.

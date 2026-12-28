@@ -36,7 +36,7 @@ from .usage import map_usage
 _SECRET = re.compile(r"\b(?:sk-[\w*-]{4,}|Bearer\s+\S+)", re.IGNORECASE)
 # After a lost connection.
 _RETRY_SECONDS = 1.0
-# After a 429 or 5xx that does not say how long to wait. In the pilot on 150 operations, most
+# After a 429 or 5xx that does not say how long to wait. In the pilot on 150 operations, 5 of 11
 # retries after one second were refused too.
 _PROVIDER_RETRY_SECONDS = 20.0
 # A provider that asks for a longer wait is an outage.
