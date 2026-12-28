@@ -1,0 +1,134 @@
+# Ten harder development questions. See README.md in this folder. Answers are in keys.yaml.
+name: dev-hard
+cases:
+  - name: hard-01
+    inputs:
+      id: hard-01
+      split: dev
+      category: lookup_and_filtering
+      template_id: hard-orders-completed-late
+      question: >-
+        Which purchase orders from the supplier DigiKey have the status Complete and were completed
+        after the order's own target date? Leave out orders completed on the target date itself.
+      answer_format:
+        shape: list
+        kind: string
+        note: Give each order's reference exactly as recorded.
+  - name: hard-02
+    inputs:
+      id: hard-02
+      split: dev
+      category: ambiguous_identifiers_and_terms
+      template_id: hard-units-received-of-revision
+      question: >-
+        How many individual boards of Widget Board revision A have been received so far on purchase
+        orders? Do not count revision B or assembled boards.
+      answer_format:
+        shape: scalar
+        kind: integer
+        note: Give the number of single boards, not packs.
+  - name: hard-03
+    inputs:
+      id: hard-03
+      split: dev
+      category: relationships
+      template_id: hard-orders-sharing-batch-of-serial
+      question: >-
+        The Lyrebird Probe Sensor with serial number 1400 turned out to be faulty. Which sales orders
+        were sent Lyrebird Probe Sensors from the same batch? Include the order that this unit
+        went out on.
+      answer_format:
+        shape: list
+        kind: string
+        note: Give each order's reference once, exactly as recorded.
+  # hard-04, hard-09 and hard-10 have the same wording on purpose. Only the serial number differs.
+  - name: hard-04
+    inputs:
+      id: hard-04
+      split: dev
+      category: relationships
+      template_id: hard-delivery-date-of-unique-serial
+      question: >-
+        The unit with serial number 1453 was sent to a customer. On what date was it delivered?
+      answer_format: {shape: scalar, kind: date}
+  - name: hard-05
+    inputs:
+      id: hard-05
+      split: dev
+      category: pagination_and_fan_out
+      template_id: hard-top-customers-for-product
+      question: >-
+        Which three customers have been sent the most units of the Kestrel Standing Desk? Do not
+        count the Kestrel Standing Desk XL, which is a separate product.
+      answer_format:
+        shape: list
+        ordered: true
+        fields:
+          - {name: customer_id, kind: integer}
+          - {name: units, kind: integer}
+        note: >-
+          Give exactly three customers, most units first, each with its company ID. Break ties by
+          company ID in ascending order.
+  - name: hard-06
+    inputs:
+      id: hard-06
+      split: dev
+      category: aggregation_units_and_inventory
+      template_id: hard-average-cost-per-base-unit
+      question: >-
+        Going by the prices on the purchase order lines, what is the average cost per litre of all
+        the Yellow Paint received so far? Weight it by volume, and include what has arrived on
+        orders that are still open.
+      answer_format:
+        shape: scalar
+        kind: money
+        note: >-
+          Divide the total cost of what was received by the total litres received, in the currency
+          of the lines. Round only the result, to two decimal places, with halves rounded up.
+  - name: hard-07
+    inputs:
+      id: hard-07
+      split: dev
+      category: aggregation_units_and_inventory
+      template_id: hard-value-left-to-ship
+      question: >-
+        What is the total value of the goods still to be shipped to Northwind Coworking Collective on
+        its sales orders with the status Pending or In Progress? Leave out any extra charges on the
+        orders.
+      answer_format:
+        shape: scalar
+        kind: money
+        note: >-
+          Use the currency of the lines, after any line discounts. Round only the total, to two
+          decimal places, with halves rounded up.
+  - name: hard-08
+    inputs:
+      id: hard-08
+      split: dev
+      category: mixed_multi_step
+      template_id: hard-assemblies-with-failed-component
+      question: >-
+        Which Edge Gateway Controllers have a Status LED PCBA installed that failed its LED Check at
+        least once, even if it passed a later retest?
+      answer_format:
+        shape: list
+        kind: string
+        note: Give the serial number of each Edge Gateway Controller, not of the PCBA.
+  - name: hard-09
+    inputs:
+      id: hard-09
+      split: dev
+      category: cannot_be_answered
+      template_id: hard-delivery-date-of-shared-serial
+      question: >-
+        The unit with serial number 1037 was sent to a customer. On what date was it delivered?
+      answer_format: {shape: scalar, kind: date}
+  - name: hard-10
+    inputs:
+      id: hard-10
+      split: dev
+      category: cannot_be_answered
+      template_id: hard-delivery-date-not-recorded
+      question: >-
+        The unit with serial number 355 was sent to a customer. On what date was it delivered?
+      answer_format: {shape: scalar, kind: date}
