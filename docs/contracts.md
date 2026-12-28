@@ -61,4 +61,5 @@ Each track adds its own package and does not edit another track's. Phase 4 does 
 
 FastMCP 4 and the current model SDKs use `httpx2`, so use that and not `httpx`. All versions are
 pinned exactly in `pyproject.toml`, `uv.lock` and `worker/package-lock.json`.
-`@modelcontextprotocol/sdk` is held at 1.32.2 because `agents` 0.38.1 requires that exact version.
+Strategy F's Worker serves MCP through `@modelcontextprotocol/sdk` 1.32.2. The `agents` package is
+still in `worker/package.json` and also requires that exact version, but the Worker does not use it.
