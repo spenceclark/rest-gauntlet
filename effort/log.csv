@@ -12,3 +12,4 @@ date,phase,bucket,hands_on_minutes,agent_minutes,changed_lines,manual_correction
 2026-12-28,6E,E,0,10,469,0,"Strategy E, tests and paid check. Agent minutes are approximate."
 2026-12-28,8D,shared,0,20,470,0,Ten development cases and their tests. Agent minutes are approximate.
 2026-12-28,10,shared,0,25,2250,0,Analysis and reporting code. Agent minutes are approximate.
+2026-12-28,6F,F,0,15,766,0,"Code Mode Worker, adapter and tests. Agent minutes are approximate."
