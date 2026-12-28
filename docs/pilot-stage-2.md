@@ -99,13 +99,17 @@ Luna missed only 17 of 260, in B and D, probably because the first request was t
 
 40 questions, 3 attempts, 6 strategies and 5 models, all from their own pilot runs:
 
-| Model | Cost |
-|---|---:|
-| Haiku 5.5 | $8.94 |
-| DeepSeek and Qwen | $4.11 |
-| Mistral 5 Flash | $2.63 |
-| Luna | $1.81 |
-| **Total** | **$17.49, 90% range $12.49 to $23.21** |
+| Model | Pilot's mix of questions | Planned mix of questions |
+|---|---:|---:|
+| Haiku 5.5 | $8.94 | $9.63 |
+| DeepSeek and Qwen | $4.11 | $4.46 |
+| Mistral 5 Flash | $2.63 | $2.75 |
+| Luna | $1.81 | $1.93 |
+| **Total** | **$17.49, 90% range $12.49 to $23.21** | **about $18.76** |
+
+The first column treats all ten pilot questions alike. The second weights them to the 40 planned
+questions, which have more of some categories. It is rough, because four of the seven categories have only
+one pilot question.
 
 It would take about 4 hours at four runs at a time.
 

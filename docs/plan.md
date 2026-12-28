@@ -203,6 +203,7 @@ The scored run is 40 questions × 6 strategies × 5 models × 3 attempts = 3,600
 | Scored run: Luna | $1.81 | The same |
 | Scored run: Mistral 5 Flash | $2.63 | The same, at OpenRouter's discounted price |
 | **Scored run, five models** | **$17.49, range $12.49 to $23.21** | The same |
+| Scored run, weighted to the planned mix of questions | about $18.76 | Rough: four of the seven categories have only one pilot question |
 
 The first plan said $3 to $5 for stage 1, and $60 to $110 or $270 to $480 for the scored run.
 
