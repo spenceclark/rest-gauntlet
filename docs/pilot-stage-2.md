@@ -116,7 +116,7 @@ Luna missed only 17 of 260, in B and D, probably because the first request was t
 | DeepSeek and Qwen | $4.11 | $4.46 |
 | Mistral 5 Flash | $2.63 | $2.75 |
 | Luna | $1.81 | $1.93 |
-| **Total** | **$17.49, 90% range $12.49 to $23.21** | **about $18.76** |
+| **Total** | **$17.49, 90% range $12.49 to $23.21** | **about $18.77** |
 
 The first column treats all ten pilot questions alike. The second weights them to the 40 planned
 questions, which have more of some categories. It is rough, because four of the seven categories have only

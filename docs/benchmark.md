@@ -146,3 +146,11 @@ uv run python -m rest_gauntlet.benchmark run ~/.rest-gauntlet/runs/pilot-stage-2
 That is 180 runs, reviewed in [pilot-stage-2.md](pilot-stage-2.md). The Claude app hides
 `ANTHROPIC_API_KEY` from programs it starts, so this needs a normal terminal, or the key passed on from
 the Windows user variables.
+
+## Pilot of the harder questions
+
+```
+uv run python -m rest_gauntlet.benchmark run ~/.rest-gauntlet/runs/pilot-hard --cases cases/dev-hard/cases.yaml --strategies A,B,C,D,E,F --models deepseek-v4.1-flash,qwen4-35b,mistral-5-flash,haiku-5.5,luna-6 --attempts 1 --seed 20261228 --ceiling 5
+```
+
+That is 300 runs, reviewed in [pilot-hard.md](pilot-hard.md).

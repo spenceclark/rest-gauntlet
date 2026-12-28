@@ -27,7 +27,8 @@ network encryption error and were replaced. The records and reports are in `~/.r
 
 Over all 20 questions, C is 3 points ahead of B, with a 95% range of −4 to +10. F is 9 points behind C, with a
 range of −16 to −2. That is the only one of the six pairs we compared where the range leaves out zero, and
-the pairs were chosen after seeing the results. A to E are level.
+the pairs were chosen after seeing the results. A to E are level. These ranges pool the five models and
+resample the 20 questions. The first ten ran with 40 tool calls, not 60.
 
 **If the sealed questions are like these, the scored run will probably not rank A to E on accuracy.** Twice
 the questions narrows those ranges by about 30%, to roughly ±5 points, while the gaps are 1 to 3 points. It
@@ -78,16 +79,24 @@ of F's 15 failures. The causes were:
 - Not stopping. DeepSeek on `hard-10` had seen the empty delivery date by its seventh request, then searched
   until its model requests ran out.
 
-Recommendation: keep the limits. F does have less room than the others, so say so when reporting its score.
+**Run seconds are tighter than they look.** No run here ran out of time, and one of the 600 did. But Qwen is slow:
+it passed `hard-08` in C with 14 model requests, an ordinary route, and that took 136 of the 180 seconds.
+The two slowest passes, 148 and 165 seconds, were both `hard-02` in F. They used 20 and 23 model requests
+on a question that needs three API requests, so those runs wandered.
 
-The cap cut something in 168 of 300 runs, and 157 of those passed. One wrong answer came straight from a cut
-response: Luna on `hard-03`.
+Recommendation, for Spencer to decide before the freeze: raise run seconds from 180 to 240, by the same rule as
+for tool calls. One run would be repeated, Qwen in A on `dev-06`. Keep the other limits, including model
+requests, because only wandering runs came near 24. F has less room than the others, so say so when
+reporting its score.
+
+The cap cut something in 168 of 300 runs, and 157 of those passed. At least one wrong answer came from a cut
+response: Luna in D on `hard-03`. Its miss on `hard-01` in C may be another, since both its lists were cut.
 
 ## Answer keys
 
 Nothing suggests that a key is wrong. At least 26 of 30 runs gave exactly the expected answer on every
 question. For `hard-10`, 26 runs in all six strategies chose
-`information_unavailable`, and the three that gave a date used a shipping date, so the runs support keeping it.
+`information_unavailable`, and the three that gave a date used a shipping date, either the shipment's own or the order's, so the runs support keeping it.
 
 ## Cost and forecast
 
@@ -112,15 +121,17 @@ the 40 questions would have to be that dear to reach $48.60. If OpenRouter's Mis
 Connections to Anthropic and OpenAI failed with the same encryption error 3 times in about 1,340 requests over
 the pilots, and never in about 2,470 to OpenRouter. At that rate the scored run would see about 20 such
 outages. They can be replaced, at almost no cost. The cause is not known.
+The automatic retry covers only 429 and 5xx responses, so it does not catch these.
 
 ## Suggestions for the sealed questions
 
-- **Use more questions like `dev-09`**, where one plausible answer hides another reading. It is the only question that
-  most runs got wrong.
-- **Use more unit and pack questions**, where the API holds the conversion but does not point to it. Check that
-  no field already gives the answer.
+No type of question has separated A to E for every model, so harder questions alone may not rank them.
+
+- **Questions like `dev-09`**, where one plausible answer hides another reading, are the only ones that most runs got
+  wrong. They make the set harder, but so far they separate models: Haiku passed 4 of 6, Qwen 3, DeepSeek 2,
+  and Luna and Mistral none.
+- **Unit and pack questions** are the only ones that separated strategies, and only for Qwen. Adding more is
+  a trade-off. They show what the facts in C and D are worth, but every one added favours C and D. The planned
+  mix should decide how many there are, not these results.
 - **Drop plain multi-step lookups.** `hard-04`, `hard-07` and `hard-08` need several joins, and every pair passed.
 - **Long lists mostly find models that miscount.** They add cost, but do not separate strategies.
-- **Choose types of question, not ones that a strategy is known to win.** Picking questions because C and D did well
-  on them would bias the result. The facts in C and D were locked before these questions were written, and
-  the sealed questions should not be fitted to them.
