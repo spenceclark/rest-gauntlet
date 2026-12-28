@@ -84,6 +84,9 @@ it passed `hard-08` in C with 14 model requests, an ordinary route, and that too
 The two slowest passes, 148 and 165 seconds, were both `hard-02` in F. They used 20 and 23 model requests
 on a question that needs three API requests, so those runs wandered.
 
+**Decided after this review:** Spencer raised run seconds to 240, and asked for one automatic retry of lost
+connections. The Qwen repeat below was dropped, because the API is being expanded.
+
 Recommendation, for Spencer to decide before the freeze: raise run seconds from 180 to 240, by the same rule as
 for tool calls. One run would be repeated, Qwen in A on `dev-06`. Keep the other limits, including model
 requests, because only wandering runs came near 24. F has less room than the others, so say so when

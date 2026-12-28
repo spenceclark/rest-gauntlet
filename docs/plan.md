@@ -108,7 +108,7 @@ The two best points to split work are after Phase 0 (five tracks) and after G1 (
 **Done when** tests cover every limit, including concurrent requests, against the stub API.
 
 ### 4. Run loop, providers and usage records
-- Build one Pydantic AI loop for all strategies, with the 180 s, 24-request and 60-tool-call limits, one format repair, and one retry on a transient 429 or 5xx.
+- Build one Pydantic AI loop for all strategies, with the 240 s, 24-request and 60-tool-call limits, one format repair, one retry on a transient 429 or 5xx, and one on a lost connection.
 - Add OpenAI, Anthropic and OpenRouter routes. Pin upstreams and disable fallbacks. Add cache controls.
 - Store one redacted usage record per model request. Map cached and reasoning tokens per provider so they are not counted twice.
 - Add the seeded balanced scheduler, resume support and a hard spend ceiling.
