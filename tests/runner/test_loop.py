@@ -116,7 +116,7 @@ async def test_limits_allow_exactly_their_value(limit: LimitName) -> None:
 
 
 async def test_failed_and_unknown_tool_calls_use_the_limit() -> None:
-    denied = ToolCallPart("api_get", {"path": "/api/user/"})
+    denied = ToolCallPart("api_get", {"path": "/api/user/me/"})
     invalid = ToolCallPart("api_get", {"wrong": 1})
     unknown = ToolCallPart("no_such_tool", {})
     for call in (denied, invalid, unknown):

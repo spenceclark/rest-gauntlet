@@ -115,7 +115,7 @@ async def test_every_operation_is_a_tool_and_none_is_deferred() -> None:
     spec = load_reduced_spec()
     instructions, tools = await definitions(spec)
     assert instructions == "Answer the question using the API."
-    assert len(tools) == len({tool.name for tool in tools}) == 74
+    assert len(tools) == len({tool.name for tool in tools}) == 150
     # FastMCP's own names: the operation ID up to a double underscore.
     assert {tool.name for tool in tools} == {
         operation.operation_id.split("__")[0] for operation in spec.operations
@@ -141,7 +141,7 @@ async def test_the_prompt_prefix_is_identical_on_every_open() -> None:
     # Pinned, because a resumed schedule is a new process. Change it only on purpose.
     prefix = [(tool.name, tool.description, tool.parameters_json_schema) for tool in first[1]]
     digest = hashlib.sha256(json.dumps([first[0], prefix]).encode()).hexdigest()
-    assert digest == "a982bd9ad47e195ee9a4979abfcee119c85fab7fb8e3a6a7fc3e0ac50582cd23"
+    assert digest == "2dcf79c9eb16100a9732f6b22d6778a4b8fee3cad09b31c30f0c25185b3f3406"
 
 
 async def test_a_lookup_returns_the_json_body() -> None:
@@ -260,5 +260,5 @@ async def test_each_provider_is_sent_all_the_tools(
         record = await loop.run(case=CASE, strategy=GeneratedTools(), model=config, attempt=1)
     assert record.outcome is RunOutcome.COMPLETED, record.error
     (body,) = provider.bodies
-    assert len(body["tools"]) == 74
+    assert len(body["tools"]) == 150
     assert "defer_loading" not in json.dumps(body)

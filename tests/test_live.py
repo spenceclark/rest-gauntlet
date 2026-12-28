@@ -16,6 +16,7 @@ from typing import Any
 import pytest
 import yaml
 from jsonschema import Draft202012Validator  # type: ignore[import-untyped]
+from live_paths import LivePaths, required_query
 from pydantic import SecretStr
 from runner.helpers import LIMITS
 from scripted_agent import ScriptedAgent, answered, run_schedule
@@ -49,7 +50,7 @@ HOME = Path(
 KEY = RunKey(case_id="live", strategy=StrategyId.A, model="none", attempt=1)
 # Room for one request to every operation, with whole responses.
 WIDE = LIMITS.model_copy(
-    update={"target_requests": 300, "target_seconds": 120, "response_chars": 10_000_000}
+    update={"target_requests": 500, "target_seconds": 120, "response_chars": 10_000_000}
 )
 
 # Where responses break the reduced spec, besides decimals arriving as JSON numbers.
@@ -60,8 +61,23 @@ ENDPOINTS = {
     for field in ("take_from_detail", "destination_detail")
     for name in ("items", "sublocations")
 }
+# The fixture has no records of these kinds, so their detail endpoints cannot be tested.
+EMPTY = {
+    "/api/attachment/",
+    "/api/barcode/history/",
+    "/api/data-output/",
+    "/api/importer/column-mapping/",
+    "/api/importer/row/",
+    "/api/importer/session/",
+    "/api/notifications/",
+    "/api/report/asset/",
+    "/api/report/snippet/",
+}
 KNOWN_MISMATCHES = {
     "/api/part/": {"IPN: None is not of type 'string'"},
+    "/api/build/item/": LOCATION,
+    "/api/flags/": {f"state: {state} is not of type 'string'" for state in (False, True)},
+    "/api/flags/{key}/": {"state: False is not of type 'string'"},
     "/api/order/so-allocation/": LOCATION,
     "/api/order/so-allocation/{id}/": LOCATION,
     "/api/order/transfer-order/": ENDPOINTS,
@@ -136,7 +152,7 @@ def test_the_build_exports_the_reduced_spec() -> None:
     )
     found = sorted(differences(SPEC.document, live))
     assert [path for path in found if not explained.fullmatch(path)] == []
-    assert len(found) == 24
+    assert len(found) == 42
 
 
 def json_schema(node: Any) -> Any:
@@ -158,27 +174,24 @@ def json_schema(node: Any) -> Any:
 
 async def test_every_operation_answers_as_the_spec_says(gateway: ApiGateway) -> None:
     components = json_schema(SPEC.document["components"])
-    ids: dict[str, int] = {}
+    samples = LivePaths(gateway)
     mismatches: dict[str, set[str]] = {}
-    empty = []
+    empty, missing = set(), set()
     for operation in SPEC.operations:
         item = SPEC.document["paths"][operation.path]["get"]
-        query: dict[str, int] = {}
+        query = required_query(operation.path)
         if any(p["name"] == "limit" for p in item.get("parameters", [])):
             query["limit"] = 100
-        path = operation.path
-        if "{id}" in path:
-            collection = path.partition("{id}")[0]
-            if collection not in ids:
-                listed = json.loads((await gateway.get(collection, {"limit": 1})).text)
-                # Thumbnails have no key of their own. Their detail path takes a part.
-                ids[collection] = listed["results"][0].get("pk", ids.get("/api/part/"))
-            path = path.replace("{id}", str(ids[collection]))
+        values = await samples.arguments(operation.path)
+        if values is None:
+            missing.add(operation.path)
+            continue
+        path = operation.path.format(**values)
         response = await gateway.get(path, query)
         assert (path, response.status_code) == (path, 200)
         body = json.loads(response.text)
         if body in ([], {}) or (isinstance(body, dict) and body.get("results") == []):
-            empty.append(operation.path)
+            empty.add(operation.path)
         (content,) = item["responses"]["200"]["content"].values()
         schema = {**json_schema(content["schema"]), "components": components}
         found = {
@@ -188,7 +201,8 @@ async def test_every_operation_answers_as_the_spec_says(gateway: ApiGateway) -> 
         }
         if found:
             mismatches[operation.path] = found
-    assert empty == []
+    assert empty == EMPTY
+    assert missing == {f"{path}{{id}}/" for path in EMPTY}
     assert mismatches == KNOWN_MISMATCHES
 
 

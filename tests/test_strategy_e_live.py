@@ -7,11 +7,12 @@ import json
 from typing import Any
 
 import pytest
+from live_paths import LivePaths, required_query
 from pydantic_ai import RunContext
 from pydantic_ai.models.test import TestModel
 from pydantic_ai.usage import RunUsage
 from runner.helpers import LIMITS
-from test_live import KEY, SPEC, WIDE, gateways
+from test_live import EMPTY, KEY, SPEC, WIDE, gateways
 
 from rest_gauntlet.contracts import StrategyContext
 from rest_gauntlet.strategies.generated_tools import GeneratedTools
@@ -21,33 +22,31 @@ pytestmark = pytest.mark.live
 
 async def test_every_tool_returns_what_the_api_sent() -> None:
     context = RunContext[None](deps=None, model=TestModel(), usage=RunUsage())
-    ids: dict[str, int] = {}
-    different = []
+    different, missing = [], set()
     async with (
         gateways(WIDE)(KEY) as gateway,
         GeneratedTools().open(StrategyContext(gateway, SPEC)) as bundle,
     ):
         (toolset,) = bundle.toolsets
         tools = await toolset.get_tools(context)
+        samples = LivePaths(gateway)
         for operation in SPEC.operations:
             name = operation.operation_id.split("__")[0]
             item = SPEC.document["paths"][operation.path]["get"]
-            arguments: dict[str, Any] = {}
+            values = await samples.arguments(operation.path)
+            if values is None:
+                missing.add(operation.path)
+                continue
+            arguments = required_query(operation.path)
             if any(p["name"] == "limit" for p in item.get("parameters", [])):
                 arguments["limit"] = 20
-            query, path = dict(arguments), operation.path
-            if "{id}" in path:
-                collection = path.partition("{id}")[0]
-                if collection not in ids:
-                    listed = json.loads((await gateway.get(collection, {"limit": 1})).text)
-                    # Thumbnails have no key of their own. Their detail path takes a part.
-                    ids[collection] = listed["results"][0].get("pk", ids.get("/api/part/"))
-                arguments["id"] = ids[collection]
-                path = path.replace("{id}", str(ids[collection]))
+            query, path = dict(arguments), operation.path.format(**values)
+            arguments |= values
             sent = json.loads((await gateway.get(path, query)).text)
             if await toolset.call_tool(name, arguments, context, tools[name]) != sent:
                 different.append(name)
     assert different == []
+    assert missing == {f"{path}{{id}}/" for path in EMPTY}
 
 
 @pytest.mark.parametrize(

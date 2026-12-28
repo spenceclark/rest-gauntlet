@@ -56,7 +56,7 @@ def test_rankings_are_frozen() -> None:
 def test_equal_scores_keep_manifest_order_and_results_are_limited() -> None:
     order = [operation.operation_id for operation in SPEC.operations]
     found = OperationIndex(READER).search("api")
-    assert found.matches == 74
+    assert found.matches == 150
     assert len(found.operation_ids) == RESULT_LIMIT
     stub = stub_spec()
     # Only the path parameter's name matches, and both paths have the same shape.
@@ -75,7 +75,7 @@ def test_resources_cover_every_operation_once() -> None:
     found = resources(SPEC)
     listed = [id_ for ids in found.values() for id_ in ids]
     assert sorted(listed) == sorted(op.operation_id for op in SPEC.operations)
-    assert len(found) == 38
+    assert len(found) == 79
     assert found["/api/order/po-line/"] == ["order_po_line_list", "order_po_line_retrieve"]
 
 
@@ -83,7 +83,7 @@ def test_lookups_copy_the_document_and_fit_the_response_cap() -> None:
     for operation in SPEC.operations:
         excerpt = READER.operation_excerpt(operation.operation_id)
         assert excerpt["paths"] == {operation.path: SPEC.document["paths"][operation.path]}
-        for name, schema in excerpt["components"]["schemas"].items():
+        for name, schema in excerpt.get("components", {}).get("schemas", {}).items():
             assert schema == SCHEMAS[name]
         assert len(compact(excerpt)) < LIMITS.response_chars
     for name, schema in SCHEMAS.items():
@@ -150,7 +150,7 @@ async def test_the_interface_is_frozen() -> None:
     assert seen[0] == seen[1]
     assert seen[0].startswith('["Answer the question using the API.')
     digest = hashlib.sha256(seen[0].encode()).hexdigest()
-    assert digest == "b900c7c3fa0915fabcead302cb500d91748b59205b120c2767240c80eb52b1bb"
+    assert digest == "e402eb1cbdfd3a61c9564b17e0ddac975e47b37f7b5fc4eea873de60b57f4698"
 
 
 async def test_guidance_follows_the_instructions() -> None:

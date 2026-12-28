@@ -21,7 +21,7 @@ written is taken. Other questions about the same records or fields are free.
 | `dev-order-goods-value` | Aggregation | What are the goods on sales order O worth after line discounts, without extra charges? |
 | `dev-pending-order-shortfall` | Mixed | For customer X's one pending sales order, which parts cannot be met from unallocated stock, and by how much? |
 | `dev-bare-order-date` | Cannot be answered, `ambiguous_term` | What is "the date" of purchase order O, which has several different dates? |
-| `dev-build-target-date` | Cannot be answered, `information_unavailable` | What is the target date of build order B? |
+| `dev-build-target-date` | Lookup | What is the target date of build order B? |
 | `dev-supplier-distinct-parts` | Spare | How many different parts have ever been ordered from supplier X? |
 | `dev-shipments-without-tracking` | Spare | How many of customer X's shipments have no tracking number? |
 | `hard-orders-completed-late` | Lookup | Which completed purchase orders from supplier X were completed after their own target date? |
@@ -60,6 +60,11 @@ The live tests run each query against the database. They also send each referenc
 gateway with the default limits, and work out the answer from the responses alone.
 
 ## Worth knowing in the pilot
+
+`dev-10` changed with the move from 74 to 150 endpoints. Build orders used to be out of scope, so the
+answer was `information_unavailable`. They are now in scope and the question has an answer, so pilot
+results for it on 74 endpoints cannot be compared with results on 150. Its category changed too, which
+changes the hash of the case set.
 
 `dev-06` has a shortcut. The `ordering` field on the part's own record already gives the converted
 total, so a right answer does not show that the agent converted the packs itself.

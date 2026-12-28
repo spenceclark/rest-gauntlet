@@ -73,7 +73,7 @@ async def test_one_repair_then_failure() -> None:
 
 
 async def test_denied_request_is_a_tool_error_not_the_end() -> None:
-    record = await run(ToolCallPart("api_get", {"path": "/api/user/"}), GOOD)
+    record = await run(ToolCallPart("api_get", {"path": "/api/user/me/"}), GOOD)
     assert record.outcome is RunOutcome.COMPLETED
     assert record.tool_calls[0].failed
     assert [e.outcome for e in record.gateway_events] == [GatewayOutcome.DENIED]

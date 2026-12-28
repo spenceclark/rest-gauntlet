@@ -12,7 +12,6 @@ from datetime import UTC, datetime
 import httpx2
 
 from rest_gauntlet.contracts import (
-    ALLOWED_PREFIXES,
     BudgetExceeded,
     GatewayEvent,
     GatewayFactory,
@@ -23,6 +22,7 @@ from rest_gauntlet.contracts import (
     Query,
     RequestDenied,
     RunKey,
+    in_scope,
 )
 
 from .api import ORIGIN, stub_api_transport
@@ -47,9 +47,7 @@ class StubGateway:
         reason = None
         if method != "GET":
             reason = "only GET requests are allowed"
-        elif (
-            not path.startswith(ALLOWED_PREFIXES) or any(c in path for c in "?#\\%") or ".." in path
-        ):
+        elif not in_scope(path):
             reason = f"path not allowed: {path}"
         if reason is not None:
             self._events.append(

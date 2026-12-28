@@ -11,7 +11,6 @@ import yaml
 from pydantic import JsonValue
 
 from rest_gauntlet.contracts import (
-    ALLOWED_PREFIXES,
     Answered,
     AnswerKind,
     Case,
@@ -19,6 +18,7 @@ from rest_gauntlet.contracts import (
     Category,
     FormatError,
     ListSpec,
+    in_scope,
 )
 from rest_gauntlet.contracts._base import Contract
 
@@ -79,7 +79,7 @@ def _key_problems(case: Case, key: CaseKey) -> list[str]:
     problems += [
         f"reference path is out of scope: {request.path}"
         for request in key.reference_requests
-        if not request.path.startswith(ALLOWED_PREFIXES)
+        if not in_scope(request.path)
     ]
     if key.tolerance is not None:
         problems += _tolerance_problems(case, key.tolerance)

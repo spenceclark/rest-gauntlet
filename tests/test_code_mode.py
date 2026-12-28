@@ -129,7 +129,7 @@ async def test_the_whole_reduced_spec_reaches_the_sandbox() -> None:
         spec=spec,
     )
     counted, everything = record.tool_calls
-    assert value(counted) == [74, True]
+    assert value(counted) == [150, True]
     # Code Mode's own cap on what the model reads matches the shared one.
     assert everything.result is not None
     assert "--- TRUNCATED ---" in everything.result
@@ -169,7 +169,7 @@ async def test_what_the_model_sees_is_the_same_for_every_run() -> None:
 async def test_refused_requests_are_errors_the_script_can_catch() -> None:
     attempts = [
         '{ method: "POST", path: "/api/part/", body: { name: "x" } }',
-        '{ method: "GET", path: "/api/user/" }',
+        '{ method: "GET", path: "/api/user/me/" }',
         '{ method: "GET", path: "http://example.com/api/part/" }',
         '{ method: "GET", path: "/api/part/?limit=1" }',
         '{ method: "GET", path: "/api/part/", query: { limit: null } }',
@@ -183,7 +183,7 @@ async def test_refused_requests_are_errors_the_script_can_catch() -> None:
             }}
             return errors;
         }}"""),
-        execute('async () => codemode.request({ method: "GET", path: "/api/user/" })'),
+        execute('async () => codemode.request({ method: "GET", path: "/api/user/me/" })'),
         execute("async () => {"),
         execute('async () => codemode.request({ method: "GET", path: "/api/part/99/" })'),
         GOOD,
@@ -197,7 +197,7 @@ async def test_refused_requests_are_errors_the_script_can_catch() -> None:
     ]
     assert len(messages) == len(attempts)
     assert thrown.failed
-    assert "the path must start with one of" in (thrown.result or "")
+    assert "not one of the documented endpoints" in (thrown.result or "")
     assert broken.failed
     # An HTTP error is a result, as it is for the other strategies.
     assert value(missing) == {"status": 404, "body": {"detail": "Not found."}}

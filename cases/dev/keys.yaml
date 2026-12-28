@@ -1,7 +1,7 @@
 # Answers to the development questions. Never load this file in a process that serves an agent.
 #
 # Each query returns the expected value as JSON. For dev-09 it counts the different dates the
-# question could mean. For dev-10 it counts the in-scope records that would reveal the date.
+# question could mean.
 keys:
   - case_id: dev-01
     expected:
@@ -165,10 +165,12 @@ keys:
     reference_seconds: 0.06
     reference_requests:
       - {path: /api/order/po/, query: {reference: PO0049, limit: 5}}
-  # Build orders are out of scope. Purchase order lines show details of a build order they are
-  # linked to, target date included, so the build order in this question must not be linked to one.
+  # Until the API grew from 74 to 150 endpoints, build orders were out of scope and the answer was
+  # "unavailable". The pilots were graded against that, so do not compare their results on dev-10.
+  # The build order also has a completion date, 2026-07-19, which is not the answer.
   - case_id: dev-10
-    expected: {status: unavailable, reason: information_unavailable}
-    sql: >-
-      SELECT count(*) FROM order_purchaseorderlineitem l JOIN build_build b
-      ON b.id = l.build_order_id WHERE b.reference = 'BO0031'
+    expected: {status: answered, value: "2026-07-07"}
+    sql: SELECT to_json(target_date) FROM build_build WHERE reference = 'BO0031'
+    reference_seconds: 0.05
+    reference_requests:
+      - {path: /api/build/, query: {reference: BO0031, limit: 5}}

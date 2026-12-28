@@ -29,3 +29,4 @@ date,phase,bucket,hands_on_minutes,agent_minutes,changed_lines,manual_correction
 2026-12-28,9,shared,0,16,190,0,"Tool call limit, and the pilot of the harder questions with its review. Agent minutes are approximate."
 2026-12-28,10,shared,0,25,397,0,"Analysis plan for the scored run and its precision check. Agent minutes are approximate."
 2026-12-28,9,shared,0,12,210,0,"Run seconds to 240, and one retry of a lost connection. Agent minutes are approximate."
+2026-12-28,2,shared,0,45,900,0,"API grown from 74 to 150 operations, with an exact allowlist, endpoint labels and a new dev-10 key. Agent minutes are approximate."

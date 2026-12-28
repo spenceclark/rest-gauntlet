@@ -18,7 +18,7 @@ needs no constructor arguments:
 uv run python scripts/paid_check.py rest_gauntlet.strategies.full_spec:FullSpecStrategy
 ```
 
-Result on 28 December 2026, with `deepseek/deepseek-v4.1-flash-1214` pinned to `deepinfra/fp8`:
+Result on 28 December 2026, on the original 74 operations, with `deepseek/deepseek-v4.1-flash-1214` pinned to `deepinfra/fp8`:
 
 | Check | Result |
 |---|---|

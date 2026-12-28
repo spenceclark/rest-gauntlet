@@ -4,12 +4,12 @@
     "order_po_line_retrieve",
     "order_po_extra_line_retrieve",
     "order_po_line_list",
-    "order_po__transitions_list",
     "order_po_list",
+    "order_po__transitions_list",
+    "user_ruleset_list",
     "order_po_extra_line_list",
     "stock_list",
-    "stock_retrieve",
-    "company_list"
+    "user_ruleset_retrieve"
   ],
   "purchase order line": [
     "order_po_line_retrieve",
@@ -19,9 +19,9 @@
     "order_po_retrieve",
     "order_po_list",
     "order_po__transitions_list",
-    "stock_list",
-    "stock_retrieve",
-    "order_transfer_order_line_list"
+    "user_ruleset_list",
+    "order_transfer_order_line_list",
+    "order_transfer_order_line_retrieve"
   ],
   "sales orders": [
     "order_so_line_retrieve",
@@ -39,13 +39,13 @@
     "company_part_list",
     "company_part_retrieve",
     "company_price_break_list",
+    "build_item_list",
     "company_price_break_retrieve",
     "order_po_list",
-    "stock_list",
     "stock_retrieve",
+    "stock_list",
     "order_po_line_list",
-    "company_list",
-    "part_list"
+    "build_item_retrieve"
   ],
   "manufacturer": [
     "company_part_manufacturer_list",
@@ -60,16 +60,16 @@
     "stock_retrieve"
   ],
   "stock quantity": [
+    "build_item_list",
+    "build_item_retrieve",
     "part_requirements_retrieve",
     "stock_list",
     "stock_retrieve",
-    "part_list",
+    "bom_list",
     "order_transfer_order_allocation_list",
-    "company_part_list",
-    "part_retrieve",
-    "order_transfer_order_line_list",
-    "order_so_allocation_list",
-    "order_transfer_order_allocation_retrieve"
+    "part_list",
+    "build_line_retrieve",
+    "build_line_list"
   ],
   "stock location": [
     "stock_location_list",
@@ -78,10 +78,10 @@
     "stock_location_type_list",
     "stock_location_tree_list",
     "stock_retrieve",
+    "build_item_list",
     "stock_list",
     "part_retrieve",
-    "order_transfer_order_allocation_list",
-    "order_so_allocation_list"
+    "user_ruleset_list"
   ],
   "companies": [
     "company_list",
@@ -105,7 +105,7 @@
     "company_list",
     "company_address_list",
     "company_address_retrieve",
-    "order_po_list"
+    "order_so_line_retrieve"
   ],
   "part category": [
     "part_category_list",
@@ -115,15 +115,16 @@
     "part_category_tree_list",
     "part_retrieve",
     "part_list",
+    "user_ruleset_list",
     "part_thumbs_list",
-    "stock_location_tree_list",
-    "stock_list"
+    "bom_list"
   ],
   "SKU": [
     "company_part_list",
     "order_po_line_list",
     "company_price_break_list",
     "company_part_retrieve",
+    "build_item_list",
     "order_po_line_retrieve",
     "stock_list",
     "part_list",
@@ -143,15 +144,15 @@
   ],
   "allocated stock": [
     "part_requirements_retrieve",
+    "build_item_list",
+    "build_line_list",
+    "build_line_retrieve",
     "order_transfer_order_line_list",
     "stock_list",
+    "build_item_retrieve",
     "order_so_line_list",
-    "order_transfer_order_line_retrieve",
-    "part_list",
     "stock_retrieve",
-    "part_retrieve",
-    "order_so_line_retrieve",
-    "order_transfer_order_list"
+    "part_list"
   ],
   "shipment": [
     "order_so_shipment_list",
@@ -171,7 +172,7 @@
     "order_transfer_order_line_list",
     "order_so_line_list",
     "order_po_line_list",
-    "order_transfer_order_allocation_list"
+    "order_po_line_retrieve"
   ],
   "test results": [
     "stock_test_list",
@@ -182,51 +183,51 @@
     "stock_list",
     "part_list",
     "part_retrieve",
-    "part_stocktake_list",
-    "part_category_parameters_list"
+    "barcode_history_list",
+    "part_stocktake_list"
   ],
   "price break": [
     "company_price_break_list",
     "company_price_break_retrieve",
+    "pricing_internal_price_retrieve",
+    "pricing_sale_price_retrieve",
+    "pricing_internal_price_list",
+    "pricing_sale_price_list",
     "part_retrieve",
     "part_list",
     "company_part_list",
-    "company_part_retrieve",
-    "order_po_line_list",
-    "order_po_line_retrieve",
-    "order_po_extra_line_list",
-    "order_po_extra_line_retrieve"
+    "company_part_retrieve"
   ],
   "batch code": [
     "stock_list",
+    "build_list",
+    "build_retrieve",
     "stock_retrieve",
     "order_transfer_order_allocation_list",
     "order_so_allocation_list",
+    "project_code_list",
+    "project_code_retrieve",
     "order_ro_list",
-    "order_so_list",
-    "order_transfer_order_list",
-    "order_po_list",
-    "order_transfer_order_line_list",
-    "order_transfer_order_line_retrieve"
+    "order_so_list"
   ],
   "part": [
-    "part_list",
     "part_related_list",
-    "company_part_list",
+    "part_list",
     "part_retrieve",
+    "company_part_list",
     "company_part_manufacturer_list",
-    "company_part_retrieve",
     "part_related_retrieve",
+    "company_part_retrieve",
     "part_stocktake_list",
     "part_category_list",
-    "company_part_manufacturer_retrieve"
+    "bom_list"
   ],
   "order_so_list": [
     "order_so_list",
     "order_so_shipment_list",
     "order_so_line_list",
-    "order_so_extra_line_list",
     "order_so_allocation_list",
+    "order_so_extra_line_list",
     "order_so_retrieve",
     "order_so_allocation_retrieve",
     "order_so_shipment_retrieve",
@@ -247,14 +248,14 @@
   ],
   "How many items are in the warehouse?": [
     "part_requirements_retrieve",
+    "build_item_list",
+    "build_item_retrieve",
     "order_ro_line_list",
     "stock_list",
+    "bom_list",
     "order_ro_line_retrieve",
-    "stock_retrieve",
+    "bom_substitute_list",
     "order_po_line_retrieve",
-    "order_transfer_order_allocation_list",
-    "stock_test_list",
-    "order_so_allocation_list",
-    "order_transfer_order_line_list"
+    "stock_retrieve"
   ]
 }
