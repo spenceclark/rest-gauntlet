@@ -107,6 +107,8 @@ class Cell:
     passed_loads: tuple[Load, ...]
     limit_hits: Counter[LimitName]
     denied: int
+    unanswered: int
+    """Requests sent to InvenTree that got no response: timed out, lost or cancelled."""
     truncated: int
     tokens: dict[str, Total[int]]
     provider_cost: Total[Decimal]
@@ -232,6 +234,11 @@ def _cell(
             event.outcome is GatewayOutcome.DENIED
             for run in scored
             for event in run.record.gateway_events
+        ),
+        unanswered=sum(
+            event.outcome is not GatewayOutcome.RESPONSE
+            for run in scored
+            for event in _sent(run.record)
         ),
         truncated=sum(event.truncated for run in scored for event in run.record.gateway_events),
         tokens={

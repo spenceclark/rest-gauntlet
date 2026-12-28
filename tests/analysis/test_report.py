@@ -150,7 +150,7 @@ def test_every_table_is_well_formed_when_cells_are_empty(tmp_path: Path) -> None
     assert found["Cost in USD"][1][2] == "not reported"
     assert found["Cost in USD"][1][-1] == "undefined"
     assert found["Differences between strategies"][0][2] == "too few questions"
-    assert "1 attempts ended in an outage" in report
+    assert "ended in an outage and were not replaced: 1." in report
 
 
 def test_gaps_are_disclosed(tmp_path: Path) -> None:
@@ -163,10 +163,20 @@ def test_gaps_are_disclosed(tmp_path: Path) -> None:
     absent = record("q2").key
     write_report(study(CASES, [changed, *records[1:]], unrecorded=[absent]), LIMITS, tmp_path)
     report = (tmp_path / "report.md").read_text(encoding="utf-8")
-    assert "1 scheduled attempts have no record." in report
+    assert "Scheduled attempts with no record: 1." in report
     assert "routed with strategy B was never scheduled." in report
     assert "The runs used 2 different limits." in report
     assert "Some runs used other limits" in report
+
+
+def test_ties_and_uniform_differences_are_not_overstated(tmp_path: Path) -> None:
+    """Both came up in the first pilot: a shared p95, and pairs that agreed on every question."""
+    records = [record(q, tools=17, strategy=s) for q in ("q1", "q2") for s in (A, B)]
+    write_report(study(CASES, records), LIMITS, tmp_path)
+    found = tables((tmp_path / "report.md").read_text(encoding="utf-8"))
+    [tool_calls] = [row for row in found["Limits"] if row[0] == "Tool calls"]
+    assert tool_calls[2] == "17 (direct A, direct B)"
+    assert found["Differences between strategies"][0][2] == "+0.0 (no interval)"
 
 
 def test_the_journal_reader_leaves_a_cut_off_line_alone(tmp_path: Path) -> None:

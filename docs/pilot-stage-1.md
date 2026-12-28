@@ -37,7 +37,7 @@ response containing the part's `ordering` value of 600, which is the answer.
 | Limit | Value | Highest p95 of passed runs, any pair | Runs ended |
 |---|---:|---:|---|
 | Run seconds | 180 | 129 (Qwen, D) | 1: Qwen, A, `dev-06` |
-| Model requests | 24 | 17 (DeepSeek, D) | 0 |
+| Model requests | 24 | 17 (DeepSeek D, Qwen D and Qwen F) | 0 |
 | Tool calls | 40 | 32 (Qwen, D) | 1: DeepSeek, C, `dev-08` |
 | Target requests | 100 | 66 (Qwen, F) | 1: DeepSeek, F, `dev-08` |
 | Target seconds | 30 | 5 (Qwen, F) | 0 |
