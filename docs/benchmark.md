@@ -121,7 +121,8 @@ that meant almost none.
 
 For models that ran, it scales their measured spend to `--questions` and `--attempts` (40 and 3
 unless given). Outages count towards cost, not runs. The 90% range comes from resampling whole
-questions, so it only covers which questions were drawn.
+questions, so it only covers which questions were drawn. ≥ marks a total that leaves out requests of
+unknown cost, such as lost connections.
 
 `--also` prices models that have not run, using the tokens of those that have, for the choice between
 Haiku and Luna, or Sonnet and Terra. The lower figure assumes every run finds its instructions in the
