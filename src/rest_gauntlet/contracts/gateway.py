@@ -59,11 +59,15 @@ class TargetRequestFailed(Exception):
 class ApiGateway(Protocol):
     """Scoped to one run. Safe for concurrent calls.
 
-    `get` raises RequestDenied or TargetRequestFailed, which adapters turn into a tool
+    Both methods raise RequestDenied or TargetRequestFailed, which adapters turn into a tool
     error, or BudgetExceeded, which adapters must let through.
     """
 
     async def get(self, path: str, query: Query | None = None) -> GatewayResponse: ...
+
+    async def request(self, method: str, path: str, query: Query | None = None) -> GatewayResponse:
+        """For callers that choose the method. Anything but GET is denied and logged."""
+        ...
 
     @property
     def events(self) -> Sequence[GatewayEvent]: ...

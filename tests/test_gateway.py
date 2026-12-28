@@ -39,6 +39,7 @@ from rest_gauntlet.stubs import (
     StubStrategy,
     scripted_model,
     stub_api_transport,
+    stub_gateway_factory,
     stub_spec,
 )
 from rest_gauntlet.stubs.api import ORIGIN
@@ -238,12 +239,15 @@ async def test_paths_outside_the_scope_are_never_sent(path: str) -> None:
 
 
 @pytest.mark.parametrize("method", ["POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", "get"])
-async def test_other_methods_are_denied(method: str) -> None:
-    async with opened() as gateway:
+@pytest.mark.parametrize("open_gateway", [factory(), stub_gateway_factory(LIMITS)])
+async def test_other_methods_are_denied(open_gateway: GatewayFactory, method: str) -> None:
+    async with open_gateway(KEY) as gateway:
         with pytest.raises(RequestDenied, match="only GET"):
-            await gateway.request(method, "/api/part/", {"a": 1})
-    (event,) = gateway.events
-    assert (event.outcome, event.method, event.query) == (GatewayOutcome.DENIED, method, "a=1")
+            await gateway.request(method, "/api/part/")
+        assert (await gateway.request("GET", "/api/part/")).status_code == 200
+    denied, sent = gateway.events
+    assert (denied.outcome, denied.method) == (GatewayOutcome.DENIED, method)
+    assert sent.outcome is GatewayOutcome.RESPONSE
 
 
 @pytest.mark.parametrize(
