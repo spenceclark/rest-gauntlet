@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 
+from rest_gauntlet.analysis.measures import run_seconds
 from rest_gauntlet.contracts import (
     Case,
     GatewayFactory,
@@ -150,7 +151,7 @@ def _progress(
         nonlocal done
         done += 1
         key = record.key
-        seconds = (record.finished_at - record.started_at).total_seconds()
+        seconds = run_seconds(record)
         ending = f"{record.outcome} ({record.exhausted_limit or record.error or 'ok'})"
         say(
             f"{done}/{waiting} {key.case_id} {key.strategy} {key.model} #{key.attempt}: "

@@ -6,7 +6,7 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from fractions import Fraction
-from itertools import combinations
+from itertools import combinations, pairwise
 from math import ceil
 from statistics import median
 
@@ -81,7 +81,7 @@ class Load:
     def of(cls, record: RunRecord) -> Load:
         sent = sent_requests(record)
         return cls(
-            run_seconds=(record.finished_at - record.started_at).total_seconds(),
+            run_seconds=run_seconds(record),
             model_requests=len(record.usage),
             tool_calls=len(record.tool_calls),
             target_requests=len(sent),
@@ -115,6 +115,8 @@ class Cell:
     """Requests sent again after an error the provider returned, such as a 429 or 5xx."""
     transport_retries: int
     """Requests sent again after a lost connection."""
+    provider_wait_seconds: float
+    """Waiting before those provider retries. Not part of any run's time."""
     tokens: dict[str, Total[int]]
     provider_cost: Total[Decimal]
     estimated_cost: Total[Decimal]
@@ -250,6 +252,7 @@ def _cell(
         truncated=sum(event.truncated for run in scored for event in run.record.gateway_events),
         provider_retries=provider_retries,
         transport_retries=len(retried) - provider_retries,
+        provider_wait_seconds=sum(provider_wait_seconds(run.record) for run in runs),
         tokens={
             name: _total([getattr(usage, name) for usage in requests if not rejected(usage)], 0)
             for name in TOKEN_FIELDS
@@ -282,6 +285,21 @@ def sent_requests(record: RunRecord) -> list[GatewayEvent]:
 def retried_errors(record: RunRecord) -> list[str]:
     """Any other failure ends the run, so a failed request with another after it was retried."""
     return [usage.error for usage in record.usage[:-1] if usage.error]
+
+
+def provider_wait_seconds(record: RunRecord) -> float:
+    """Time between a provider's error and the retry, which the run's clock leaves out."""
+    return sum(
+        (after.started_at - failed.finished_at).total_seconds()
+        for failed, after in pairwise(record.usage)
+        if failed.error and _PROVIDER_ERROR.match(failed.error)
+    )
+
+
+def run_seconds(record: RunRecord) -> float:
+    """Start to final answer, without waiting for a provider that returned an error."""
+    elapsed = (record.finished_at - record.started_at).total_seconds()
+    return elapsed - provider_wait_seconds(record)
 
 
 def rejected(usage: UsageRecord) -> bool:

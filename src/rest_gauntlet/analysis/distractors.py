@@ -15,7 +15,7 @@ from rest_gauntlet.contracts import CaseKey, Operation, RunRecord, StrategyId, i
 from rest_gauntlet.spec import load_reduced_spec
 
 from .data import Run, Study
-from .measures import spend, total_cost
+from .measures import run_seconds, spend, total_cost
 
 LOOKUP_STRATEGIES = (StrategyId.B, StrategyId.C, StrategyId.D)
 """Only these open one definition at a time, so only they show what was looked at."""
@@ -218,7 +218,5 @@ def _group(study: Study, strategy: StrategyId, tried: bool, runs: Sequence[Run])
         runs=len(runs),
         passes=sum(run.grade.passed for run in runs),
         mean_cost=fmean(known) if known else None,
-        mean_seconds=fmean(
-            (run.record.finished_at - run.record.started_at).total_seconds() for run in runs
-        ),
+        mean_seconds=fmean(run_seconds(run.record) for run in runs),
     )
