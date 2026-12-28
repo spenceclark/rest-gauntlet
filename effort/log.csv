@@ -6,3 +6,4 @@ date,phase,bucket,hands_on_minutes,agent_minutes,changed_lines,manual_correction
 2026-12-28,4,shared,0,20,2534,0,"Run loop, providers, usage records and scheduler. Agent minutes are approximate."
 2026-12-28,5,shared,0,10,1181,0,"Case format, evaluators and regrading. Agent minutes are approximate."
 2026-12-28,G1,shared,0,13,833,0,"Merge, integration tests and contract freeze. Agent minutes are approximate."
+2026-12-28,6B,B,0,10,534,0,Discovery tools and frozen search. C and D reuse them. Agent minutes are approximate.
