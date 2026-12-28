@@ -127,8 +127,9 @@ def _price_problems(price: Price, pricing: Mapping[str, Any]) -> list[str]:
         listed = None if listed is None else Decimal(str(listed)) * 1_000_000
         if listed != (saved := getattr(price.rates, ours)):
             problems.append(f"price of {ours} is {listed}, but prices.toml says {saved}")
-    if pricing.get("discount"):
-        problems.append("the price includes a discount, which can end")
+    discount = Decimal(str(pricing.get("discount") or 0))
+    if discount != price.discount:
+        problems.append(f"discount is {discount}, but prices.toml says {price.discount}")
     if pricing.get("overrides") and not price.long_context:
         problems.append("the price changes with the time or prompt size")
     return problems

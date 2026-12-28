@@ -51,7 +51,7 @@ route = "openai"
 model_id = "gpt-6.1-terra"
 settings = { max_tokens = 16000 }
 
-# Suggested for the Mistral place in stage 2, and waiting for Spencer's choice.
+# Spencer's choice for the Mistral place in stage 2.
 
 [[model]]
 key = "mistral-5-flash"
