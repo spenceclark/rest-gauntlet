@@ -1,0 +1,72 @@
+# Started by fixture.py, which supplies every variable. There is deliberately no worker service.
+name: rest-gauntlet-fixture
+
+x-inventree: &inventree
+  image: ${INVENTREE_IMAGE}
+  pull_policy: never
+  depends_on:
+    db:
+      condition: service_healthy
+  environment: &inventree-env
+    INVENTREE_SITE_URL: ${API_ORIGIN}
+    INVENTREE_SECRET_KEY: ${SECRET_KEY}
+    INVENTREE_DB_ENGINE: postgresql
+    INVENTREE_DB_HOST: db
+    INVENTREE_DB_PORT: "5432"
+    INVENTREE_DB_NAME: inventree
+    INVENTREE_DB_USER: inventree
+    INVENTREE_DB_PASSWORD: ${DB_PASSWORD}
+    INVENTREE_TIMEZONE: UTC
+    TZ: UTC
+    INVENTREE_DEBUG: "False"
+    INVENTREE_AUTO_UPDATE: "False"
+    INVENTREE_PLUGINS_ENABLED: "False"
+    INVENTREE_CACHE_ENABLED: "False"
+    INVENTREE_GUNICORN_WORKERS: "2"
+    # The default of 60 requests a second would return 429s to concurrent benchmark runs.
+    INVENTREE_THROTTLE_USER: none
+
+services:
+  db:
+    image: ${POSTGRES_IMAGE}
+    environment:
+      POSTGRES_USER: inventree
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: postgres
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      - "127.0.0.1:${SQL_PORT}:5432"
+    volumes:
+      - db:/var/lib/postgresql/data
+      - ${SNAPSHOT_DIR}:/snapshot
+    healthcheck:
+      # Over TCP, because the first-run setup server only listens on the socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "inventree", "-d", "postgres"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
+  server:
+    <<: *inventree
+    ports:
+      - "127.0.0.1:${API_PORT}:8000"
+    # External names do not resolve, so nothing such as exchange rates can be fetched.
+    dns: ["127.0.0.1"]
+    volumes:
+      - data:/home/inventree/data
+      - media:/home/inventree/data/media:ro
+
+  importer:
+    <<: *inventree
+    profiles: [import]
+    dns: ["127.0.0.1"]
+    volumes:
+      - data:/home/inventree/data
+      - media:/home/inventree/data/media
+      - ${DATASET_DIR}:/dataset:ro
+
+volumes:
+  db:
+  data:
+  media:

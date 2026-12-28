@@ -1,0 +1,51 @@
+# Integration test questions for the real fixture. Not a benchmark case set, and not for tuning.
+name: smoke
+cases:
+  - name: smoke-ipn
+    inputs:
+      id: smoke-ipn
+      split: dev
+      category: lookup_and_filtering
+      template_id: smoke-ipn
+      question: What is the IPN of the part with ID 73?
+      answer_format: {shape: scalar, kind: string}
+  - name: smoke-order-count
+    inputs:
+      id: smoke-order-count
+      split: dev
+      category: pagination_and_fan_out
+      template_id: smoke-order-count
+      question: How many purchase orders does the supplier with ID 2 have, whatever their status?
+      answer_format: {shape: scalar, kind: integer}
+  - name: smoke-line-price
+    inputs:
+      id: smoke-line-price
+      split: dev
+      category: relationships
+      template_id: smoke-line-price
+      question: What is the unit purchase price on the purchase order line with ID 1?
+      answer_format:
+        shape: scalar
+        kind: money
+        note: Give the exact amount in the currency of the line.
+  - name: smoke-stock-items
+    inputs:
+      id: smoke-stock-items
+      split: dev
+      category: aggregation_units_and_inventory
+      template_id: smoke-stock-items
+      question: Which stock items hold the part with ID 64, and what quantity is in each?
+      answer_format:
+        shape: list
+        fields:
+          - {name: stock_item_id, kind: integer}
+          - {name: quantity, kind: decimal}
+        note: Give quantities exactly, without rounding.
+  - name: smoke-ambiguous
+    inputs:
+      id: smoke-ambiguous
+      split: dev
+      category: cannot_be_answered
+      template_id: smoke-ambiguous
+      question: What is the IPN of the part named Red Widget?
+      answer_format: {shape: scalar, kind: string}

@@ -1,0 +1,8 @@
+date,phase,bucket,hands_on_minutes,agent_minutes,changed_lines,manual_corrections,note
+2026-12-28,0,shared,0,10,1950,0,Foundation and contracts. Agent minutes are approximate.
+2026-12-28,1,shared,0,25,562,0,InvenTree fixture. Agent minutes are approximate.
+2026-12-28,2,shared,0,15,472,0,Reduced spec and manifest. Agent minutes are approximate.
+2026-12-28,3,shared,0,10,977,0,API gateway and tests. Agent minutes are approximate.
+2026-12-28,4,shared,0,20,2534,0,"Run loop, providers, usage records and scheduler. Agent minutes are approximate."
+2026-12-28,5,shared,0,10,1181,0,"Case format, evaluators and regrading. Agent minutes are approximate."
+2026-12-28,G1,shared,0,13,833,0,"Merge, integration tests and contract freeze. Agent minutes are approximate."
