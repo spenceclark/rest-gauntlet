@@ -40,6 +40,9 @@ the strategy by hand.
 - **Truncated bodies are wrapped** as in the table. FastMCP would otherwise return the cut JSON as
   base64.
 
+FastMCP parses each JSON body and writes it out again, so a number could be spelled differently from
+the API's own text. The generic GET tool passes the text through.
+
 FastMCP drops arguments that a tool does not have, without telling the model. That is its default, and
 InvenTree likewise ignores query parameters it does not know.
 

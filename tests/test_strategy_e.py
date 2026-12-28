@@ -1,6 +1,7 @@
 """Strategy E through the real run loop and gateway, over the stub API."""
 
 import asyncio
+import hashlib
 import json
 import re
 from collections.abc import Callable, Sequence
@@ -137,6 +138,10 @@ def sorted_like(spec: ReducedSpec, tools: list[ToolDefinition]) -> list[ToolDefi
 async def test_the_prompt_prefix_is_identical_on_every_open() -> None:
     first, second = [await definitions(load_reduced_spec()) for _ in range(2)]
     assert repr(first) == repr(second)
+    # Pinned, because a resumed schedule is a new process. Change it only on purpose.
+    prefix = [(tool.name, tool.description, tool.parameters_json_schema) for tool in first[1]]
+    digest = hashlib.sha256(json.dumps([first[0], prefix]).encode()).hexdigest()
+    assert digest == "a982bd9ad47e195ee9a4979abfcee119c85fab7fb8e3a6a7fc3e0ac50582cd23"
 
 
 async def test_a_lookup_returns_the_json_body() -> None:
@@ -152,6 +157,13 @@ async def test_calls_in_one_turn_all_run() -> None:
     record, seen = await run(calls, GOOD)
     assert [body["pk"] for body in seen] == [1, 2, 3]
     assert len(record.gateway_events) == 3
+
+
+async def test_runs_at_the_same_time_stay_apart() -> None:
+    results = await asyncio.gather(*(run([call("part_retrieve", id=i)], GOOD) for i in (1, 2, 3)))
+    for i, (record, seen) in enumerate(results, start=1):
+        assert [body["pk"] for body in seen] == [i]
+        assert [event.path for event in record.gateway_events] == [f"/api/part/{i}/"]
 
 
 async def test_a_bare_list_reaches_the_model_as_a_list() -> None:
@@ -205,7 +217,7 @@ async def test_a_lost_connection_is_a_failed_call() -> None:
 
 @pytest.mark.parametrize("together", [True, False])
 async def test_an_exhausted_limit_ends_the_run(together: bool) -> None:
-    first, second = call("part_list"), call("stock_list")
+    first, second = call("part_list"), call("part_list")
     turns = [[first, second]] if together else [[first], [second]]
     record, _ = await run(*turns, target_requests=1)
     assert record.outcome is RunOutcome.BUDGET_EXCEEDED
