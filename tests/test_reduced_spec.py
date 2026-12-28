@@ -14,7 +14,7 @@ from rest_gauntlet.spec.build import SOURCE_PATH, build
 from rest_gauntlet.spec.reduce import iter_refs
 
 # Changing this changes strategy A's prompt and the input to every other strategy.
-OPENAPI_SHA256 = "aeb0d2e3d7eb8536fb0990b62902572074d39a9c8e5588b43e70ea70e9647684"
+OPENAPI_SHA256 = "f050a0f7d58d2a0273adff496ef955e399384c125a350de4654ab47a722d71a3"
 LABELS_PATH = Path(__file__).parents[1] / "cases" / "operation-labels.yaml"
 
 
@@ -43,9 +43,9 @@ def test_operations(spec: ReducedSpec) -> None:
         "part": 18,
         "company": 12,
         "stock": 11,
-        "user": 9,
         "build": 7,
         "importer": 7,
+        "user": 7,
         "report": 6,
         "pricing": 5,
         "bom": 4,
@@ -57,6 +57,7 @@ def test_operations(spec: ReducedSpec) -> None:
         "attachment": 2,
         "audit": 2,
         "barcode": 2,
+        "contenttype": 2,
         "data-output": 2,
         "flags": 2,
         "label": 2,
@@ -95,6 +96,8 @@ def test_the_scope_is_exact_for_every_path_in_the_source(source: dict[str, Any])
 @pytest.mark.parametrize(
     "path",
     [
+        "/api/user/",
+        "/api/user/10/",
         "/api/user/me/",
         "/api/user/me",
         "/api/user/me/profile/",

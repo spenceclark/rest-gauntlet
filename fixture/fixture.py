@@ -411,7 +411,8 @@ def verify(*, writes: bool = True) -> None:
             method, path = call
             params = None
             if method == "GET" and "{" not in path:
-                params = about if path == "/api/instance-info/" else {"limit": 1}
+                # More than one row, because reading can write for some records and not others.
+                params = about if path == "/api/instance-info/" else {"limit": 100}
             body: dict[str, str] | None = None if method == "GET" else {}
             done = api.request(method, urls[path][0], params=params, json=body)
             return method, path, done.status_code

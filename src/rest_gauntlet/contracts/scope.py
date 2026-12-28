@@ -32,6 +32,8 @@ ALLOWED_PATHS = (
     "/api/company/part/manufacturer/{id}/",
     "/api/company/price-break/",
     "/api/company/price-break/{id}/",
+    "/api/contenttype/",
+    "/api/contenttype/{id}/",
     "/api/currency/exchange/",
     "/api/data-output/",
     "/api/data-output/{id}/",
@@ -144,8 +146,6 @@ ALLOWED_PATHS = (
     "/api/units/",
     "/api/units/{id}/",
     "/api/units/all/",
-    "/api/user/",
-    "/api/user/{id}/",
     "/api/user/group/",
     "/api/user/group/{id}/",
     "/api/user/me/roles/",
@@ -172,8 +172,7 @@ STATUS_CLASSES = (
     "StockStatus",
     "TransferOrderStatus",
 )
-# Integers match digits only. Otherwise `/api/user/{id}/` would let `/api/user/me/` through, and
-# that writes to the database.
+# Integers match digits only, so that a word never passes for a record's ID.
 _PLACEHOLDERS = {
     "id": "[0-9]+",
     "entrypk": "[0-9]+",

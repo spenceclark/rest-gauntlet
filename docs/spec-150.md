@@ -7,7 +7,7 @@ their token counts, costs and pass rates describe the smaller API.
 
 | | 74 operations | 150 operations |
 |---|---:|---:|
-| Compact JSON | 233,617 bytes | 371,994 bytes |
+| Compact JSON | 233,617 bytes | 368,274 bytes |
 | Resources that B, C and D list | 38 | 79 |
 | Tools in strategy E | 74 | 150 |
 
@@ -18,10 +18,10 @@ file has changed.
 ## Scope
 
 `contracts/scope.py` lists the 150 path templates. The gateway, the reduced spec, the case checks and the fixture's
-`verify` all use that list. Path prefixes no longer work, because `/api/user/` holds both kinds.
+`verify` all use that list. Path prefixes no longer work, because families such as `/api/user/` hold both
+safe endpoints and ones that write to the database.
 
-- ID placeholders match digits only. Otherwise `/api/user/{id}/` would let `/api/user/me/` through, and that
-  GET writes to the database.
+- ID placeholders match digits only, so a word never passes for a record's ID.
 - `/api/generic/status/{statusmodel}/` accepts only the server's 11 status class names. Any other name makes the
   server return a 500 and log a row. Invalid IDs and names were tried on every other path that takes one, and
   none did this.
@@ -47,6 +47,27 @@ enforcing its documented limit, so preflight has to check this again. The other 
 - `hard-10` still cannot be answered. The shipment has no delivery date, and its audit log and notes do not
   give one either.
 
+## Does reading change the database?
+
+Measured on 28 December 2026, from PostgreSQL's counts of rows written. No successful request wrote anything.
+
+- 1,154 requests covered the 141 endpoints that have a record: every full list, up to six records of each kind,
+  and every true-or-false parameter both ways.
+- 2,397 more tried ordinary and bad values for each query parameter.
+
+A request that makes the server fail with a 500 logs an error row and sends notifications to staff users. That
+does not touch the data the questions use, but `fixture.py check` then reports the notification tables. The
+notifications go only to the two staff users, so `/api/notifications/` stays empty for the benchmark's user, even
+after 126 of them. No answer can change, so nothing is filtered and every strategy sees the same API. Known cases:
+
+| Request | Cause |
+|---|---|
+| `/api/order/transfer-order-line/` with `has_pricing`, any value | A bug in InvenTree. One of the original 74, and the parameter is documented |
+| `/api/importer/column-mapping/` with `search`, or `ordering=column_label` | The same kind of bug |
+| Any paged list with a `limit` too large for the database, such as 20 digits | Not checked by the server |
+
+Reset the fixture before the scored runs, and expect those tables to differ after them if a model hits one of these.
+
 ## The 76 distractors
 
 | Path | Operation | Kind |
@@ -68,6 +89,8 @@ enforcing its documented limit, so preflight has to check this again. The other 
 | `/api/build/line/` | `build_line_list` | lookalike |
 | `/api/build/line/{id}/` | `build_line_retrieve` | lookalike |
 | `/api/build/status/` | `build_status_retrieve` | lookalike |
+| `/api/contenttype/` | `contenttype_list` | unrelated |
+| `/api/contenttype/{id}/` | `contenttype_retrieve` | unrelated |
 | `/api/currency/exchange/` | `currency_exchange_retrieve` | lookalike |
 | `/api/data-output/` | `data_output_list` | unrelated |
 | `/api/data-output/{id}/` | `data_output_retrieve` | unrelated |
@@ -118,8 +141,6 @@ enforcing its documented limit, so preflight has to check this again. The other 
 | `/api/units/` | `units_list` | lookalike |
 | `/api/units/{id}/` | `units_retrieve` | lookalike |
 | `/api/units/all/` | `units_all_retrieve` | lookalike |
-| `/api/user/` | `user_list` | unrelated |
-| `/api/user/{id}/` | `user_retrieve` | unrelated |
 | `/api/user/group/` | `user_group_list` | unrelated |
 | `/api/user/group/{id}/` | `user_group_retrieve` | unrelated |
 | `/api/user/me/roles/` | `user_me_roles_retrieve` | unrelated |
@@ -132,7 +153,7 @@ enforcing its documented limit, so preflight has to check this again. The other 
 
 | Endpoints | Reason |
 |---|---|
-| `/api/settings/…`, `/api/user/me/`, `/api/user/me/profile/`, `/api/user/me/tips/{id}/` | A GET can write rows to the database |
+| `/api/user/`, `/api/user/{id}/`, `/api/settings/…`, `/api/user/me/`, `/api/user/me/profile/`, `/api/user/me/tips/{id}/` | A GET can write rows to the database |
 | `/api/user/me/token/`, `/api/user/tokens/…` | Creates or lists credentials |
 | `/api/auth/…` | Sign-in and account security |
 | `/api/admin/…`, `/api/background-task/…`, `/api/error-report/…`, `/api/machine/…`, `/api/news/…`, `/api/version…`, `/api/supplier/list/`, `/api/system/messages/` | The benchmark's API user gets a 403 on them, or on most of the family |
@@ -145,6 +166,6 @@ enforcing its documented limit, so preflight has to check this again. The other 
 - The API user is not proven read-only. Of the 271 write requests that `verify` sends, 243 are refused and 28 are
   answered with a 400 or 404, because the body is empty or there is no record. No request changed the data. The
   gateway sends only GET, so runs cannot reach these.
-- `/api/user/me/roles/` and `/api/user/` show the API user's name, `gauntlet_reader`.
+- `/api/user/me/roles/` shows the API user's name, `gauntlet_reader`.
 - Regrading a stored pilot does not check which cases it ran on, so its old `dev-10` answers of "unavailable"
   would now be marked wrong.

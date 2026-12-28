@@ -102,9 +102,9 @@
     "order_so_list",
     "order_so_shipment_list",
     "order_so_shipment_retrieve",
-    "company_list",
     "company_address_list",
     "company_address_retrieve",
+    "company_list",
     "order_so_line_retrieve"
   ],
   "part category": [
