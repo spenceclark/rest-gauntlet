@@ -27,9 +27,19 @@ again: npm can skip that download without an error.
 The Worker runs in `workerd`, Cloudflare's runtime, without `wrangler dev`. Each run starts its own
 process, which takes about 0.6 s outside the run's time limit, and stops it at the end.
 
-The Worker serves MCP with the SDK's own stateless transport. Cloudflare's guide uses
-`createLegacyMcpHandler` from `agents`, but that needs a package we have not pinned, so `agents` is
-no longer used. The two tools are the same either way.
+## What is Cloudflare's and what is ours
+
+The article has to disclose this. Versions are pinned in `worker/package-lock.json`.
+
+| Piece | Status | Detail |
+|---|---|---|
+| `openApiMcpServer` from `@cloudflare/codemode` | Used unchanged | Defines both tools and their descriptions, resolves `$ref`s in the spec, and cuts long script results |
+| `DynamicWorkerExecutor` from `@cloudflare/codemode` | Used unchanged | Runs the code, with its default 60 s timeout and network block |
+| Worker Loader and `workerd` | Used, on this computer | Cloudflare's sandbox and runtime. We set the 128 MB memory limit |
+| `request` callback and `description` text | Ours, as the package intends | The callback calls the shared gateway, so every strategy has the same limits. The text says what a request returns |
+| `createLegacyMcpHandler` from `agents` | Replaced | Cloudflare's guide uses it to serve MCP. It needs a package we have not pinned, so the Worker uses the MCP SDK's stateless transport. The tools and their text are the same either way |
+| `wrangler dev` or a deployed Worker | Replaced | `wrangler` only bundles the Worker. We run `workerd` directly, with one process per run, so a stuck script cannot affect another run. Nothing runs on Cloudflare's network, so its CPU limits do not apply |
+| Whole API responses inside scripts | Restricted | The shared response cap applies first. See the pilot notes below |
 
 ## Rules it applies
 
