@@ -26,3 +26,4 @@ date,phase,bucket,hands_on_minutes,agent_minutes,changed_lines,manual_correction
 2026-12-28,G1,shared,0,6,1,0,"Merge of 9, 10 and 11 after pilot stage 1. Agent minutes are approximate."
 2026-12-28,9,shared,0,20,330,0,"Preflight for Mistral, Haiku and Luna, pilot stage 2 and its review. Agent minutes are approximate."
 2026-12-28,8D,shared,0,30,600,0,"Ten harder development cases. Agent minutes are approximate."
+2026-12-28,9,shared,0,16,190,0,"Tool call limit, and the pilot of the harder questions with its review. Agent minutes are approximate."
