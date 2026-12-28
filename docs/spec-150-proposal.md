@@ -4,6 +4,11 @@ Not built yet. Strategy E sends one tool per operation, and Mistral's documentat
 [128 tools](https://docs.mistral.ai/resources/known-limitations). OpenAI documents the same limit for Chat
 Completions, and none for the Responses API that we use.
 
+**Neither model enforced it.** On 28 December 2026 one request with strategy E's 150 tools went to each of
+Mistral 5 Flash (OpenRouter, `mistral/zdr`) and Luna (Responses API). Both accepted it, and both correctly
+called tools 2, 140 and 150 when asked for those records without being told the names. Mistral could start
+enforcing its documented limit, so preflight has to check this again. The other three models were not tried.
+
 These are the 76 read operations proposed on top of the original 74, chosen by family from schema 608.
 Leaving out 22 of them gives 128 in total. "Close" means that it resembles something in the original scope.
 
