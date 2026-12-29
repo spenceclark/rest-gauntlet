@@ -1,8 +1,8 @@
 """The figures that docs/benchmark-report.md recalculates from the run records. Totals only.
 
 It prints work done in each run for every strategy, ratios for a typical question for Opus and Sol,
-the requests behind Code Mode's limit failures and in F2, and what every paid schedule cost. It
-reads no answer key, and prints no question.
+the requests behind Code Mode's limit failures and in F2, what a run cost in E and F2 for each
+model, and what every paid schedule cost. It reads no answer key, and prints no question.
 """
 
 import json
@@ -13,6 +13,13 @@ from pathlib import Path
 from random import Random
 from statistics import mean, median
 from typing import Any
+
+from compare_full_responses import averages, interval, read
+
+from rest_gauntlet.analysis.measures import spend, total_cost
+from rest_gauntlet.benchmark.setup import load_models
+from rest_gauntlet.contracts import RunRecord
+from rest_gauntlet.runner import PriceTable
 
 RUNS = Path.home() / ".rest-gauntlet/runs"
 INPUTS = (
@@ -139,6 +146,35 @@ def print_full_responses(before: list[Row], after: list[Row]) -> None:
         print(", ".join(f"{model} {value:.2f}" for model, value in each.items()))
 
 
+def print_cost_by_model() -> None:
+    """US cents for a run in E and F2, averaging attempts for each question and model first."""
+    models = load_models(Path("config/models.toml"))
+    prices = PriceTable.load(Path("config/prices.toml"))
+
+    def cents(record: RunRecord) -> float:
+        found = total_cost(record.usage, prices.find(models[record.key.model]), spend)
+        if found.requests != found.of:
+            raise ValueError("a request of unknown cost")
+        return 100 * float(found.known)
+
+    before = [r for r in read([RUNS / "scored", RUNS / "scored-frontier"]) if r.key.strategy == "E"]
+    tools, whole = averages(before, "E", cents), averages(read([RUNS / "scored-f2"]), "F2", cents)
+    names = sorted({model for _, model in whole})
+    groups = {name: [name] for name in names}
+    groups |= {"all": names, "all but Opus": [name for name in names if name != "opus-5.6"]}
+    saved = {}
+    for title, group in groups.items():
+        old = {pair: value for pair, value in tools.items() if pair[1] in group}
+        new = {pair: whole[pair] for pair in old}
+        e, f2 = mean(old.values()), mean(new.values())
+        saved[title] = sum(old.values()) - sum(new.values())
+        low, high = interval(new, old, ratio=True) or (0, 0)
+        print(
+            f"Cents, {title}: E {e:.3f}, F2 {f2:.3f}, {f2 / e - 1:+.1%} (x{low:.2f} to {high:.2f})"
+        )
+    print(f"Opus is {saved['opus-5.6'] / saved['all']:.1%} of the net saving")
+
+
 def print_spend() -> None:
     ledger = unknown = 0.0
     for journal in sorted(RUNS.glob("*/spend.jsonl")):
@@ -163,6 +199,7 @@ def main() -> None:
             print_ratio(larger, model, *pair)
     print_limit_failures(smaller, larger)
     print_full_responses(smaller + larger, current_records("scored-f2"))
+    print_cost_by_model()
     print_spend()
 
 

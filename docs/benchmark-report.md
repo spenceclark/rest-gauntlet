@@ -352,6 +352,22 @@ E and F differ from the scored run's tables because this one covers all seven mo
 
 **Fewer requests did not mean less data.** Each run read 0.26 MB on average, against 0.21 in F (×1.29, 0.81 to 2.49). One script failed with "Network connection lost" after fetching four lists at once, 1.6 MB in all. The cause is not known. The model tried again in smaller steps and passed.
 
+**Almost all of the average saving over generated tools came from Opus.** F2's mean run cost 1.16 cents against 1.52, but by model the difference went both ways:
+
+| Mean cost of a run, US cents | Generated tools (E) | Whole responses (F2) | Change, 95% interval |
+|---|---:|---:|---|
+| DeepSeek | 0.165 | 0.203 | +23% (−9% to +83%) |
+| Qwen | 0.140 | 0.137 | −2% (−33% to +50%) |
+| Haiku | 0.473 | 0.207 | −56% (−73% to −26%) |
+| Luna | 0.185 | 0.273 | +48% (+14% to +102%) |
+| Mistral | 0.269 | 0.292 | +9% (−5% to +27%) |
+| Opus | 7.642 | 5.196 | −32% (−43% to −17%) |
+| Sol | 1.746 | 1.823 | +4% (−20% to +37%) |
+| All seven | 1.517 | 1.162 | −23% (−36% to −7%) |
+| All but Opus | 0.496 | 0.489 | −1% (−22% to +29%) |
+
+Opus made up 98% of the net saving, because its runs cost the most. Haiku saved more in proportion, but the extra cost of four other models roughly cancelled that out. This is exploratory: F2 is one attempt, and caching differed between the runs.
+
 **Its accuracy gain is not established.** The interval includes zero. The two worst questions went from 69% to 93%, but they were picked because Code Mode did badly there, so some improvement would show up on any rerun. The other 38 stayed level, at 96.0% and 95.9%. None of F2's 12 failures came from a limit or a shortened response. Eight were on s18 and s39.
 
 **Even with whole responses, Code Mode showed no accuracy gain over generated tools.** F2 passed 268 of 280 runs, against an average of 271 for E.
@@ -500,7 +516,7 @@ The files in `~/.rest-gauntlet` and the run records are not in this repository.
 | Sections 4 and 6 | `headline.md`, `headline-frozen-keys.md` and `s25-and-requests.md` in `~/.rest-gauntlet/scored-report` |
 | Section 5 | `frontier.md` in the same folder |
 | Tokens, model requests, typical-question ratios for Opus and Sol | Recalculated for this report from the run records, with [report_figures.py](../scripts/report_figures.py), which gives the same mean costs and request counts as the reports. Exploratory |
-| F2 in sections 5 and 7 | `f2.md` and `f2-without-accuracy.md` in the same folder. The request counts were recounted with the script above and match. The design is [code-mode-full-responses.md](code-mode-full-responses.md) |
+| F2 in sections 5 and 7 | `f2.md` and `f2-without-accuracy.md` in the same folder. The request counts were recounted with the script above and match. It also gives the costs by model. The design is [code-mode-full-responses.md](code-mode-full-responses.md) |
 | The rest of section 7, and the ledger totals in section 12 | Counted for this report from the gateway events and spend ledgers, with the same script |
 | Frontier gap by key version | Worked out from the pass counts in the reports |
 | Design, limits and pilots | [analysis-plan.md](analysis-plan.md), [spec-150.md](spec-150.md), [pilot-150.md](pilot-150.md), [discovery.md](discovery.md), [strategy-e.md](strategy-e.md), [code-mode.md](code-mode.md), [facts.md](facts.md) |
