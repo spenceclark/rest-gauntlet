@@ -20,10 +20,10 @@ model's key and the name the provider returned, which can differ from the name i
 `NEEDED` lists, by question, the distractor operations on its reference route. The distractor tables count
 those as relevant for that question, and are left out when the file is not given.
 
-**For the sealed questions, only the owner of the keys runs `evaluation needed`.** The file names sealed questions
-and endpoints, so it stays in the sealed folder until the scored run has finished. Before that, the owner
-adds any other correct route by hand and records the file's hash with the freeze. To anyone else, the owner says
-only that the file exists, and its hash.
+**For the sealed questions, only the owner of the keys ran `evaluation needed`.** The file names sealed questions
+and endpoints, so it stayed in the sealed folder until the runs had finished. It is now
+[cases/sealed/needed.json](../cases/sealed/needed.json). Before the run, the owner added other correct routes by
+hand and recorded the file's hash with the freeze. Everyone else was told only that the file existed, and its hash.
 
 Grade runs only with the case set they used. The pilots ran on 74 operations, when `dev-10` could not be
 answered, so use the cases and keys from commit a25b429 for them. Grading and the report stop if the questions differ from
@@ -42,8 +42,8 @@ the ones the schedule recorded. They cannot see a change to a key alone. Leave `
 
 The planned comparisons are confirmatory only for scored questions, and the report says so. They need strategy B.
 
-`questions.csv` holds case IDs and categories, which show which questions cannot be answered. Keep
-the output for the sealed cases private until publication.
+`questions.csv` holds case IDs and categories, which show which questions cannot be answered. The
+output for the scored questions was kept private until they were published in [cases/sealed](../cases/sealed/README.md).
 
 ## Rules
 

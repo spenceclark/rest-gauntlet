@@ -1,0 +1,38 @@
+{
+ "s03": [
+  "generic_status_retrieve",
+  "generic_status_retrieve_all"
+ ],
+ "s04": [
+  "generic_status_retrieve",
+  "generic_status_retrieve_all"
+ ],
+ "s09": [
+  "build_item_list"
+ ],
+ "s25": [
+  "generic_status_retrieve",
+  "generic_status_retrieve_all"
+ ],
+ "s35": [
+  "generic_status_retrieve",
+  "generic_status_retrieve_all"
+ ],
+ "s36": [
+  "generic_status_retrieve",
+  "generic_status_retrieve_all",
+  "project_code_list"
+ ],
+ "s38": [
+  "build_list"
+ ],
+ "s39": [
+  "currency_exchange_retrieve"
+ ],
+ "s40": [
+  "attachment_list",
+  "note_list",
+  "parameter_list",
+  "parameter_template_list"
+ ]
+}
