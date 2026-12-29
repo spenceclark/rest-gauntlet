@@ -61,3 +61,20 @@ model_id = "mistralai/mistral-5-flash"
 # The other endpoint, "contributor", is cheaper but does not say how it uses what it is sent.
 upstream = "mistral/zdr"
 settings = { max_tokens = 16000 }
+
+# For one exploratory pass over the scored questions, after the scored run and apart from it. As
+# with Haiku and Luna, reasoning is left at the provider's default.
+
+[[model]]
+key = "opus-5.6"
+family = "claude"
+route = "anthropic"
+model_id = "claude-opus-5-6"
+settings = { max_tokens = 16000 }
+
+[[model]]
+key = "sol-6.2"
+family = "gpt"
+route = "openai"
+model_id = "gpt-6.2-sol"
+settings = { max_tokens = 16000 }

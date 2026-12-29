@@ -12,6 +12,8 @@ class StrategyId(StrEnum):
     D = "D"
     E = "E"
     F = "F"
+    # Exploratory, and added after the scored run. See docs/code-mode-full-responses.md.
+    F2 = "F2"
 
 
 class Split(StrEnum):
