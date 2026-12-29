@@ -1,0 +1,1006 @@
+keys:
+- case_id: s01
+  expected:
+    status: answered
+    value: PO0046
+  sql: 'SELECT reference FROM order_purchaseorder WHERE supplier_reference = ''FE-758703''
+
+    '
+  reference_requests:
+  - path: /api/order/po/
+    query:
+      search: FE-758703
+      limit: 10
+  reference_seconds: 0.196
+- case_id: s02
+  expected:
+    status: answered
+    value:
+    - 902
+    - 913
+    - 914
+    - 11318
+    - 11319
+    - 11320
+  sql: 'SELECT id FROM part_part WHERE virtual
+
+    '
+  reference_requests:
+  - path: /api/part/
+    query:
+      virtual: true
+      limit: 15
+  reference_seconds: 0.228
+- case_id: s03
+  expected:
+    status: answered
+    value: 16
+  sql: 'SELECT count(*) FROM stock_stockitem WHERE status = 55
+
+    '
+  reference_requests:
+  - path: /api/stock/
+    query:
+      status: 55
+      limit: 1
+  reference_seconds: 0.17
+- case_id: s04
+  expected:
+    status: answered
+    value:
+    - SO0101
+    - SO0193
+    - SO0230
+  sql: 'SELECT o.reference FROM order_salesorder o JOIN company_company c ON c.id = o.customer_id WHERE
+    c.name = ''Bluegum Hospitality Group'' AND o.status = 50
+
+    '
+  reference_requests:
+  - path: /api/company/
+    query:
+      name: Bluegum Hospitality Group
+      limit: 5
+  - path: /api/order/so/
+    query:
+      customer: 162
+      status: 50
+      limit: 10
+  reference_seconds: 0.248
+- case_id: s05
+  expected:
+    status: answered
+    value: 14
+  sql: 'SELECT lead_time_days FROM part_supplierpart WHERE "SKU" = ''WE-12AWG-RD_500''
+
+    '
+  reference_requests:
+  - path: /api/company/part/
+    query:
+      SKU: WE-12AWG-RD_500
+      limit: 5
+  reference_seconds: 0.096
+- case_id: s06
+  expected:
+    status: answered
+    value: 0
+  sql: "WITH RECURSIVE t AS (SELECT id FROM stock_stocklocation WHERE name = 'Location 4'\n  UNION ALL\
+    \ SELECT l.id FROM stock_stocklocation l JOIN t ON l.parent_id = t.id)\nSELECT count(*) FROM stock_stockitem\
+    \ WHERE location_id IN (SELECT id FROM t)\n"
+  reference_requests:
+  - path: /api/stock/location/
+    query:
+      name: Location 4
+      limit: 5
+  - path: /api/stock/
+    query:
+      location: 16
+      cascade: true
+      limit: 1
+  reference_seconds: 0.28
+- case_id: s07
+  expected:
+    status: answered
+    value: 905
+  sql: 'SELECT id FROM part_part WHERE name = ''Widget Assembly Variant'' AND revision = ''C''
+
+    '
+  reference_requests:
+  - path: /api/part/
+    query:
+      search: Widget Assembly Variant
+      limit: 15
+  reference_seconds: 0.114
+- case_id: s08
+  expected:
+    status: answered
+    value: 167
+  sql: 'SELECT s.customer_id FROM stock_stockitem s JOIN part_part p ON p.id = s.part_id WHERE p.name
+    = ''Cockatoo LoRaWAN Gateway'' AND s.serial = ''1041''
+
+    '
+  reference_requests:
+  - path: /api/part/
+    query:
+      search: Cockatoo LoRaWAN Gateway
+      limit: 5
+  - path: /api/stock/
+    query:
+      part: 11310
+      serial: '1041'
+      limit: 5
+  reference_seconds: 0.304
+- case_id: s09
+  expected:
+    status: answered
+    value: 1
+  sql: "SELECT (SELECT sum(s.quantity) FROM stock_stockitem s WHERE s.part_id = p.id AND s.quantity >\
+    \ 0 AND s.sales_order_id IS NULL AND s.customer_id IS NULL AND s.belongs_to_id IS NULL\n  AND s.consumed_by_id\
+    \ IS NULL AND NOT s.is_building AND s.status IN (10, 50, 55, 85))\n  - (SELECT coalesce(sum(a.quantity),\
+    \ 0) FROM order_salesorderallocation a JOIN stock_stockitem s ON s.id = a.item_id WHERE s.part_id\
+    \ = p.id AND s.quantity > 0 AND s.sales_order_id IS NULL AND s.customer_id IS NULL AND s.belongs_to_id\
+    \ IS NULL\n  AND s.consumed_by_id IS NULL AND NOT s.is_building AND s.status IN (10, 50, 55, 85))\n\
+    \  - (SELECT coalesce(sum(b.quantity), 0) FROM build_builditem b JOIN stock_stockitem s ON s.id =\
+    \ b.stock_item_id WHERE s.part_id = p.id AND s.quantity > 0 AND s.sales_order_id IS NULL AND s.customer_id\
+    \ IS NULL AND s.belongs_to_id IS NULL\n  AND s.consumed_by_id IS NULL AND NOT s.is_building AND s.status\
+    \ IN (10, 50, 55, 85))\nFROM part_part p WHERE p.name = 'Glowworm Pendant Light'\n"
+  reference_requests:
+  - path: /api/part/
+    query:
+      search: Glowworm Pendant Light
+      limit: 5
+  - path: /api/part/11307/
+  reference_seconds: 0.354
+- case_id: s10
+  expected:
+    status: answered
+    value: SO0141
+  sql: 'SELECT o.reference FROM order_salesorder o JOIN company_company c ON c.id = o.customer_id WHERE
+    c.name = ''Customer B'' AND o.customer_reference = ''PO-01182''
+
+    '
+  reference_requests:
+  - path: /api/order/so/
+    query:
+      search: PO-01182
+      limit: 10
+  reference_seconds: 0.272
+- case_id: s11
+  expected:
+    status: answered
+    value: '2025-10-01'
+  sql: 'SELECT s.shipment_date FROM order_salesordershipment s JOIN order_salesorder o ON o.id = s.order_id
+    WHERE o.reference = ''SO0104'' AND s.reference = ''1''
+
+    '
+  reference_requests:
+  - path: /api/order/so/
+    query:
+      reference: SO0104
+      limit: 5
+  - path: /api/order/so/shipment/
+    query:
+      order: 1791
+      limit: 10
+  reference_seconds: 0.34
+- case_id: s12
+  expected:
+    status: answered
+    value: 37
+  sql: 'SELECT take_from_id FROM order_transferorder WHERE reference = ''TO-0005''
+
+    '
+  reference_requests:
+  - path: /api/order/transfer-order/
+    query:
+      limit: 10
+  reference_seconds: 0.124
+- case_id: s13
+  expected:
+    status: answered
+    value: 7
+  sql: 'SELECT m.manufacturer_id FROM part_supplierpart s JOIN company_manufacturerpart m ON m.id = s.manufacturer_part_id
+    WHERE s."SKU" = ''A129655TR-ND''
+
+    '
+  reference_requests:
+  - path: /api/company/part/
+    query:
+      SKU: A129655TR-ND
+      limit: 5
+  - path: /api/company/part/manufacturer/70/
+  reference_seconds: 0.157
+- case_id: s14
+  expected:
+    status: answered
+    value: '20023'
+  sql: 'SELECT a.postal_code FROM order_salesorder o JOIN company_address a ON a.id = o.address_id WHERE
+    o.reference = ''SO0237''
+
+    '
+  reference_requests:
+  - path: /api/order/so/
+    query:
+      reference: SO0237
+      limit: 5
+  - path: /api/company/address/46/
+  reference_seconds: 0.138
+- case_id: s15
+  expected:
+    status: answered
+    value:
+    - Functional Test
+    - Hi-Pot
+  sql: 'SELECT DISTINCT tt.test_name FROM stock_stockitemtestresult t JOIN part_parttesttemplate tt ON
+    tt.id = t.template_id
+
+    JOIN stock_stockitem s ON s.id = t.stock_item_id JOIN part_part p ON p.id = s.part_id
+
+    WHERE p.name = ''Power Distribution PCBA'' AND s.serial = ''10032'' AND NOT t.result
+
+    '
+  reference_requests:
+  - path: /api/part/
+    query:
+      search: Power Distribution PCBA
+      limit: 5
+  - path: /api/stock/
+    query:
+      part: 11328
+      serial: '10032'
+      limit: 5
+  - path: /api/stock/test/
+    query:
+      stock_item: 28325
+      template_detail: true
+      limit: 15
+  reference_seconds: 0.377
+- case_id: s16
+  expected:
+    status: answered
+    value:
+    - part_id: 11327
+      serial: '10036'
+    - part_id: 11326
+      serial: '10036'
+    - part_id: 11328
+      serial: '10036'
+    - part_id: 11330
+      serial: '10101'
+  sql: 'SELECT k.part_id, k.serial FROM stock_stockitem k JOIN stock_stockitem b ON b.id = k.belongs_to_id
+    JOIN part_part p ON p.id = b.part_id
+
+    WHERE p.name = ''Edge Gateway Controller'' AND b.serial = ''10036''
+
+    '
+  reference_requests:
+  - path: /api/part/
+    query:
+      search: Edge Gateway Controller
+      limit: 5
+  - path: /api/stock/
+    query:
+      part: 11333
+      serial: '10036'
+      limit: 5
+  - path: /api/stock/
+    query:
+      belongs_to: 28372
+      limit: 10
+  reference_seconds: 0.499
+- case_id: s17
+  expected:
+    status: answered
+    value:
+    - 1
+    - 5
+    - 4
+  sql: 'SELECT DISTINCT s.location_id FROM stock_stockitem s JOIN order_purchaseorder o ON o.id = s.purchase_order_id
+    WHERE o.reference = ''PO0002'' AND s.location_id IS NOT NULL
+
+    '
+  reference_requests:
+  - path: /api/order/po/
+    query:
+      reference: PO0002
+      limit: 5
+  - path: /api/stock/
+    query:
+      purchase_order: 2
+      limit: 10
+  reference_seconds: 0.243
+- case_id: s18
+  expected:
+    status: answered
+    value:
+    - serial: '25'
+      sales_order: SO0006
+    - serial: '33'
+      sales_order: SO0006
+  sql: 'SELECT s.serial, o.reference FROM order_returnorderlineitem l JOIN order_returnorder r ON r.id
+    = l.order_id
+
+    JOIN stock_stockitem s ON s.id = l.item_id JOIN order_salesorder o ON o.id = s.sales_order_id WHERE
+    r.reference = ''RMA-0002''
+
+    '
+  reference_requests:
+  - path: /api/order/ro/
+    query:
+      limit: 10
+  - path: /api/order/ro-line/
+    query:
+      order: 2
+      limit: 10
+  - path: /api/stock/1012/
+  - path: /api/stock/1020/
+  reference_seconds: 0.379
+- case_id: s19
+  expected:
+    status: answered
+    value:
+    - 42
+    - 44
+  sql: 'SELECT DISTINCT sp.supplier_id FROM part_supplierpart sp JOIN part_part p ON p.id = sp.part_id
+    WHERE p.name = ''Silicon Wire 12AWG White''
+
+    '
+  reference_requests:
+  - path: /api/part/
+    query:
+      search: Silicon Wire 12AWG White
+      limit: 5
+  - path: /api/company/part/
+    query:
+      part: 901
+      limit: 15
+  reference_seconds: 0.304
+- case_id: s20
+  expected:
+    status: answered
+    value: C
+  sql: 'SELECT q.revision FROM part_part p JOIN part_part q ON q.id = p.revision_of_id WHERE p.name =
+    ''Encabulator'' AND p.revision = ''C4''
+
+    '
+  reference_requests:
+  - path: /api/part/
+    query:
+      search: Encabulator
+      limit: 15
+  - path: /api/part/917/
+  reference_seconds: 0.352
+- case_id: s21
+  expected:
+    status: answered
+    value:
+    - company_id: 163
+      orders: 37
+    - company_id: 165
+      orders: 27
+    - company_id: 162
+      orders: 25
+  sql: 'SELECT customer_id, count(*) FROM order_salesorder GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 3
+
+    '
+  reference_requests:
+  - path: /api/company/
+    query:
+      is_customer: true
+      ordering: name
+      limit: 15
+      offset: 0
+  - path: /api/order/so/
+    query:
+      customer: 162
+      limit: 1
+  - path: /api/order/so/
+    query:
+      customer: 165
+      limit: 1
+  - path: /api/order/so/
+    query:
+      customer: 30
+      limit: 1
+  - path: /api/order/so/
+    query:
+      customer: 32
+      limit: 1
+  - path: /api/order/so/
+    query:
+      customer: 33
+      limit: 1
+  - path: /api/order/so/
+    query:
+      customer: 34
+      limit: 1
+  - path: /api/order/so/
+    query:
+      customer: 35
+      limit: 1
+  - path: /api/order/so/
+    query:
+      customer: 171
+      limit: 1
+  - path: /api/order/so/
+    query:
+      customer: 169
+      limit: 1
+  - path: /api/order/so/
+    query:
+      customer: 167
+      limit: 1
+  - path: /api/order/so/
+    query:
+      customer: 170
+      limit: 1
+  - path: /api/order/so/
+    query:
+      customer: 163
+      limit: 1
+  - path: /api/order/so/
+    query:
+      customer: 168
+      limit: 1
+  - path: /api/order/so/
+    query:
+      customer: 166
+      limit: 1
+  - path: /api/order/so/
+    query:
+      customer: 164
+      limit: 1
+  reference_seconds: 1.943
+- case_id: s22
+  expected:
+    status: answered
+    value: 24
+  sql: "SELECT count(*) FROM part_part p JOIN part_partcategory c ON c.id = p.category_id WHERE c.name\
+    \ = 'Pin Headers'\nAND coalesce((SELECT sum(s.quantity) FROM stock_stockitem s WHERE s.part_id = p.id\
+    \ AND s.quantity > 0 AND s.sales_order_id IS NULL AND s.customer_id IS NULL AND s.belongs_to_id IS\
+    \ NULL\n  AND s.consumed_by_id IS NULL AND NOT s.is_building AND s.status IN (10, 50, 55, 85)), 0)\
+    \ < 10\n"
+  reference_requests:
+  - path: /api/part/category/
+    query:
+      name: Pin Headers
+      limit: 5
+  - path: /api/part/
+    query:
+      category: 21
+      ordering: name
+      limit: 15
+      offset: 0
+  - path: /api/part/
+    query:
+      category: 21
+      ordering: name
+      limit: 15
+      offset: 15
+  - path: /api/part/
+    query:
+      category: 21
+      ordering: name
+      limit: 15
+      offset: 30
+  - path: /api/part/
+    query:
+      category: 21
+      ordering: name
+      limit: 15
+      offset: 45
+  reference_seconds: 0.851
+- case_id: s23
+  expected:
+    status: answered
+    value: 5
+  sql: 'SELECT count(*) FROM (SELECT o.id FROM order_salesorder o JOIN company_company c ON c.id = o.customer_id
+    JOIN order_salesordershipment s ON s.order_id = o.id
+
+    WHERE c.name = ''Northwind Coworking Collective'' GROUP BY o.id HAVING count(*) > 1) x
+
+    '
+  reference_requests:
+  - path: /api/company/
+    query:
+      name: Northwind Coworking Collective
+      limit: 5
+  - path: /api/order/so/
+    query:
+      customer: 163
+      ordering: reference
+      limit: 12
+      offset: 0
+  - path: /api/order/so/
+    query:
+      customer: 163
+      ordering: reference
+      limit: 12
+      offset: 12
+  - path: /api/order/so/
+    query:
+      customer: 163
+      ordering: reference
+      limit: 12
+      offset: 24
+  - path: /api/order/so/
+    query:
+      customer: 163
+      ordering: reference
+      limit: 12
+      offset: 36
+  reference_seconds: 0.473
+- case_id: s24
+  expected:
+    status: answered
+    value:
+    - sku: P10KDATR-ND
+      days: 112
+    - sku: TNP1.00KABTR-ND
+      days: 140
+    - sku: 311-22.0KHRTR-ND
+      days: 112
+    - sku: 541-2148-2-ND
+      days: 182
+    - sku: P9.1KBRTR-ND
+      days: 182
+  sql: 'SELECT s."SKU", s.lead_time_days FROM part_supplierpart s JOIN company_company c ON c.id = s.supplier_id
+    WHERE c.name = ''DigiKey'' AND s.lead_time_days > 100
+
+    '
+  reference_requests:
+  - path: /api/company/
+    query:
+      name: DigiKey
+      limit: 5
+  - path: /api/company/part/
+    query:
+      supplier: 1
+      part_detail: false
+      ordering: SKU
+      limit: 25
+      offset: 0
+  - path: /api/company/part/
+    query:
+      supplier: 1
+      part_detail: false
+      ordering: SKU
+      limit: 25
+      offset: 25
+  - path: /api/company/part/
+    query:
+      supplier: 1
+      part_detail: false
+      ordering: SKU
+      limit: 25
+      offset: 50
+  - path: /api/company/part/
+    query:
+      supplier: 1
+      part_detail: false
+      ordering: SKU
+      limit: 25
+      offset: 75
+  - path: /api/company/part/
+    query:
+      supplier: 1
+      part_detail: false
+      ordering: SKU
+      limit: 25
+      offset: 100
+  - path: /api/company/part/
+    query:
+      supplier: 1
+      part_detail: false
+      ordering: SKU
+      limit: 25
+      offset: 125
+  - path: /api/company/part/
+    query:
+      supplier: 1
+      part_detail: false
+      ordering: SKU
+      limit: 25
+      offset: 150
+  - path: /api/company/part/
+    query:
+      supplier: 1
+      part_detail: false
+      ordering: SKU
+      limit: 25
+      offset: 175
+  reference_seconds: 1.226
+- case_id: s25
+  expected:
+    status: answered
+    value: 373
+  sql: 'SELECT sum(l.quantity) FROM order_salesorderlineitem l JOIN order_salesorder o ON o.id = l.order_id
+    JOIN company_company c ON c.id = o.customer_id WHERE c.name = ''Hoshizora Design Studio'' AND o.status
+    = 30
+
+    '
+  reference_requests:
+  - path: /api/company/
+    query:
+      name: Hoshizora Design Studio
+      limit: 5
+  - path: /api/order/so/
+    query:
+      customer: 169
+      status: 30
+      ordering: reference
+      limit: 15
+      offset: 0
+  - path: /api/order/so-line/
+    query:
+      order: 1717
+      limit: 15
+      offset: 0
+  - path: /api/order/so-line/
+    query:
+      order: 1760
+      limit: 15
+      offset: 0
+  - path: /api/order/so-line/
+    query:
+      order: 1761
+      limit: 15
+      offset: 0
+  - path: /api/order/so-line/
+    query:
+      order: 1767
+      limit: 15
+      offset: 0
+  - path: /api/order/so-line/
+    query:
+      order: 1792
+      limit: 15
+      offset: 0
+  - path: /api/order/so-line/
+    query:
+      order: 1816
+      limit: 15
+      offset: 0
+  - path: /api/order/so-line/
+    query:
+      order: 1831
+      limit: 15
+      offset: 0
+  - path: /api/order/so-line/
+    query:
+      order: 1852
+      limit: 15
+      offset: 0
+  - path: /api/order/so-line/
+    query:
+      order: 1865
+      limit: 15
+      offset: 0
+  reference_seconds: 1.182
+- case_id: s26
+  expected:
+    status: answered
+    value:
+    - part_id: 23
+      quantity: '22447'
+    - part_id: 46
+      quantity: '20343'
+    - part_id: 38
+      quantity: '16042'
+  sql: "SELECT s.part_id, sum(s.quantity) FROM stock_stockitem s JOIN part_part p ON p.id = s.part_id\
+    \ JOIN part_partcategory c ON c.id = p.category_id WHERE c.name = 'Resistors' AND s.quantity > 0 AND\
+    \ s.sales_order_id IS NULL AND s.customer_id IS NULL AND s.belongs_to_id IS NULL\n  AND s.consumed_by_id\
+    \ IS NULL AND NOT s.is_building AND s.status IN (10, 50, 55, 85) GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT\
+    \ 3\n"
+  reference_requests:
+  - path: /api/part/category/
+    query:
+      name: Resistors
+      limit: 5
+  - path: /api/part/
+    query:
+      category: 5
+      ordering: name
+      limit: 15
+      offset: 0
+  - path: /api/part/
+    query:
+      category: 5
+      ordering: name
+      limit: 15
+      offset: 15
+  - path: /api/part/
+    query:
+      category: 5
+      ordering: name
+      limit: 15
+      offset: 30
+  - path: /api/part/
+    query:
+      category: 5
+      ordering: name
+      limit: 15
+      offset: 45
+  reference_seconds: 0.82
+- case_id: s27
+  expected:
+    status: answered
+    value:
+      amount: '672.86'
+      currency: USD
+  sql: 'SELECT round(sum((l.quantity - l.received) * l.purchase_price), 2), ''USD'' FROM order_purchaseorderlineitem
+    l JOIN order_purchaseorder o ON o.id = l.order_id WHERE o.reference = ''PO0125''
+
+    '
+  reference_requests:
+  - path: /api/order/po/
+    query:
+      reference: PO0125
+      limit: 5
+  - path: /api/order/po-line/
+    query:
+      order: 762
+      ordering: pk
+      limit: 15
+      offset: 0
+  reference_seconds: 0.318
+- case_id: s28
+  expected:
+    status: answered
+    value:
+      amount: '7.00'
+      currency: USD
+  sql: 'SELECT round(b.price / s.pack_quantity_native, 2), b.price_currency FROM part_supplierpart s JOIN
+    part_supplierpricebreak b ON b.part_id = s.id WHERE s."SKU" = ''WIRE.RED.10AWG'' AND b.quantity =
+    1
+
+    '
+  reference_requests:
+  - path: /api/company/part/
+    query:
+      SKU: WIRE.RED.10AWG
+      limit: 5
+  - path: /api/company/price-break/
+    query:
+      part: 1021
+      limit: 10
+  reference_seconds: 0.159
+- case_id: s29
+  expected:
+    status: answered
+    value: '3580.9'
+  sql: "SELECT sum(s.quantity) FROM stock_stockitem s JOIN part_part p ON p.id = s.part_id JOIN part_partcategory\
+    \ c ON c.id = p.category_id WHERE c.name = 'Paint' AND s.quantity > 0 AND s.sales_order_id IS NULL\
+    \ AND s.customer_id IS NULL AND s.belongs_to_id IS NULL\n  AND s.consumed_by_id IS NULL AND NOT s.is_building\
+    \ AND s.status IN (10, 50, 55, 85)\n"
+  reference_requests:
+  - path: /api/part/category/
+    query:
+      name: Paint
+      limit: 5
+  - path: /api/part/
+    query:
+      category: 20
+      ordering: name
+      limit: 15
+      offset: 0
+  reference_seconds: 0.165
+- case_id: s30
+  expected:
+    status: answered
+    value:
+    - part_id: 11308
+      units_short: 19
+    - part_id: 11309
+      units_short: 3
+    - part_id: 11310
+      units_short: 20
+  sql: "SELECT id, minimum_stock - q FROM (SELECT p.id, p.minimum_stock, coalesce((SELECT sum(s.quantity)\
+    \ FROM stock_stockitem s WHERE s.part_id = p.id AND s.quantity > 0 AND s.sales_order_id IS NULL AND\
+    \ s.customer_id IS NULL AND s.belongs_to_id IS NULL\n  AND s.consumed_by_id IS NULL AND NOT s.is_building\
+    \ AND s.status IN (10, 50, 55, 85)), 0) q\nFROM part_part p JOIN part_partcategory c ON c.id = p.category_id\
+    \ WHERE c.name = 'Devices') x WHERE q < minimum_stock\n"
+  reference_requests:
+  - path: /api/part/category/
+    query:
+      name: Devices
+      limit: 5
+  - path: /api/part/
+    query:
+      category: 88
+      ordering: name
+      limit: 15
+      offset: 0
+  reference_seconds: 0.179
+- case_id: s31
+  expected:
+    status: answered
+    value:
+      amount: '81.36'
+      currency: AUD
+  sql: 'SELECT sum(e.quantity * e.price), min(e.price_currency) FROM order_purchaseorderextraline e JOIN
+    order_purchaseorder o ON o.id = e.order_id WHERE o.reference = ''PO0114''
+
+    '
+  reference_requests:
+  - path: /api/order/po/
+    query:
+      reference: PO0114
+      limit: 5
+  - path: /api/order/po-extra-line/
+    query:
+      order: 751
+      limit: 10
+  reference_seconds: 0.184
+- case_id: s32
+  expected:
+    status: answered
+    value: '10.1'
+  sql: 'SELECT round(100.0 * count(*) FILTER (WHERE NOT t.result) / count(*), 1) FROM stock_stockitemtestresult
+    t JOIN part_parttesttemplate tt ON tt.id = t.template_id
+
+    JOIN part_part p ON p.id = tt.part_id WHERE p.name = ''Power Distribution PCBA'' AND tt.test_name
+    = ''Hi-Pot''
+
+    '
+  reference_requests:
+  - path: /api/part/
+    query:
+      search: Power Distribution PCBA
+      limit: 5
+  - path: /api/part/test-template/
+    query:
+      part: 11328
+      limit: 15
+  - path: /api/stock/test/
+    query:
+      template: 151
+      limit: 1
+  - path: /api/stock/test/
+    query:
+      template: 151
+      result: false
+      limit: 1
+  reference_seconds: 0.292
+- case_id: s33
+  expected:
+    status: answered
+    value:
+    - sku: 541-1.00KAABTR-ND
+      unit_price:
+        amount: '0.0345'
+        currency: USD
+  sql: 'SELECT "SKU", price, price_currency FROM (SELECT DISTINCT ON (s.id) s."SKU", b.price, b.price_currency
+    FROM part_supplierpricebreak b JOIN part_supplierpart s ON s.id = b.part_id
+
+    JOIN part_part p ON p.id = s.part_id WHERE p.name = ''R_1K_0603_1%'' AND b.price_currency = ''USD''
+    AND b.quantity <= 1000 ORDER BY s.id, b.quantity DESC) x ORDER BY price LIMIT 1
+
+    '
+  reference_requests:
+  - path: /api/part/
+    query:
+      search: R_1K_0603_1%
+      limit: 5
+  - path: /api/company/price-break/
+    query:
+      base_part: 17
+      ordering: quantity
+      limit: 50
+      offset: 0
+  - path: /api/company/part/52/
+  reference_seconds: 0.258
+- case_id: s34
+  expected:
+    status: answered
+    value:
+    - part_id: 897
+      metres: '560.48'
+    - part_id: 900
+      metres: '6'
+    - part_id: 901
+      metres: '231.4904'
+  sql: "SELECT p.id, coalesce((SELECT sum(s.quantity) FROM stock_stockitem s WHERE s.part_id = p.id AND\
+    \ s.quantity > 0 AND s.sales_order_id IS NULL AND s.customer_id IS NULL AND s.belongs_to_id IS NULL\n\
+    \  AND s.consumed_by_id IS NULL AND NOT s.is_building AND s.status IN (10, 50, 55, 85)), 0) FROM part_part\
+    \ p\nWHERE EXISTS (SELECT 1 FROM part_supplierpart x JOIN company_company c ON c.id = x.supplier_id\
+    \ WHERE x.part_id = p.id AND c.name = 'Wirey')\nAND EXISTS (SELECT 1 FROM part_supplierpart x JOIN\
+    \ company_company c ON c.id = x.supplier_id WHERE x.part_id = p.id AND c.name = 'Wire-E-Coyote')\n"
+  reference_requests:
+  - path: /api/company/
+    query:
+      name: Wirey
+      limit: 5
+  - path: /api/company/part/
+    query:
+      supplier: 42
+      part_detail: false
+      ordering: SKU
+      limit: 15
+      offset: 0
+  - path: /api/company/
+    query:
+      name: Wire-E-Coyote
+      limit: 5
+  - path: /api/company/part/
+    query:
+      supplier: 44
+      part_detail: false
+      ordering: SKU
+      limit: 15
+      offset: 0
+  - path: /api/part/897/
+  - path: /api/part/900/
+  - path: /api/part/901/
+  reference_seconds: 0.593
+- case_id: s35
+  expected:
+    status: answered
+    value:
+    - sales_order: SO0164
+      city: Dublin 12
+  sql: 'SELECT o.reference, a.postal_city FROM order_salesorder o JOIN company_company c ON c.id = o.customer_id
+    JOIN company_address a ON a.id = o.address_id
+
+    WHERE c.name = ''Saltmarsh & Finch Interiors'' AND o.status = 30 ORDER BY o.total_price DESC LIMIT
+    1
+
+    '
+  reference_requests:
+  - path: /api/company/
+    query:
+      name: Saltmarsh & Finch Interiors
+      limit: 5
+  - path: /api/order/so/
+    query:
+      customer: 166
+      status: 30
+      ordering: reference
+      limit: 12
+      offset: 0
+  - path: /api/company/address/315/
+  reference_seconds: 0.261
+- case_id: s36
+  expected:
+    status: answered
+    value:
+    - amount: '867.295'
+      currency: AUD
+    - amount: '2379.95'
+      currency: USD
+  sql: 'SELECT sum(o.total_price), o.total_price_currency FROM order_purchaseorder o JOIN common_projectcode
+    c ON c.id = o.project_code_id WHERE c.description = ''Project Nimbus'' AND o.status = 30 GROUP BY
+    2
+
+    '
+  reference_requests:
+  - path: /api/order/po/
+    query:
+      has_project_code: true
+      status: 30
+      ordering: reference
+      limit: 15
+      offset: 0
+  - path: /api/order/po/
+    query:
+      has_project_code: true
+      status: 30
+      ordering: reference
+      limit: 15
+      offset: 15
+  reference_seconds: 0.214
+- case_id: s37
+  expected:
+    status: needs_clarification
+    reason: ambiguous_identifier
+- case_id: s38
+  expected:
+    status: needs_clarification
+    reason: ambiguous_identifier
+- case_id: s39
+  expected:
+    status: needs_clarification
+    reason: ambiguous_term
+- case_id: s40
+  expected:
+    status: unavailable
+    reason: information_unavailable

@@ -44,6 +44,8 @@ The specification for those 150 operations is 368,274 bytes of compact JSON, or 
 
 Forty questions, written with their answers by a separate Claude session that did not build the strategies. The sessions that built and ran the strategies never opened them, and a hash was committed before the run.
 
+They were sealed until every run had finished. **They are now public, in [cases/sealed](../cases/sealed/README.md), so later models may have seen them in training.** That page shows how to check them against the hash.
+
 | Main challenge | Questions |
 |---|---:|
 | Direct lookup and filtering | 6 |
@@ -167,6 +169,31 @@ Passes of 120, then cost ratio / time ratio against search.
 
 The averages hide large differences. A's cost ranged from level with search (DeepSeek) to 13 times as much (Haiku). E was clearly cheaper for DeepSeek, Qwen and Luna, but not shown to be cheaper for Haiku or Mistral.
 
+### Exploratory: by category
+
+Passes with the corrected key. Each category has only 4 to 8 questions, so one hard question can decide a row.
+
+| | A | B | C | D | E | F | All |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Direct lookup and filtering | 90/90 | 90/90 | 90/90 | 90/90 | 90/90 | 90/90 | 540/540 |
+| Ambiguous identifiers and business terms | 90/90 | 90/90 | 90/90 | 90/90 | 90/90 | 90/90 | 540/540 |
+| Relationships across resources | 106/120 | 109/120 | 109/120 | 109/120 | 105/120 | 106/120 | 644/720 |
+| Pagination and fan-out | 85/90 | 82/90 | 76/90 | 85/90 | 87/90 | 84/90 | 499/540 |
+| Aggregation, units and inventory | 90/90 | 89/90 | 86/90 | 89/90 | 89/90 | 82/90 | 525/540 |
+| Mixed multi-step problems | 60/60 | 60/60 | 59/60 | 60/60 | 60/60 | 60/60 | 359/360 |
+| Cannot be answered as asked | 51/60 | 53/60 | 55/60 | 50/60 | 52/60 | 49/60 | 310/360 |
+
+**Two rows are really about one question each.** s18 caused 75 of the 76 failures in relationships, and s39 caused 49 of the 50 among the questions that cannot be answered as asked. The low score for relationships therefore does not show that joining resources was hard. No run failed a question in the category for ambiguous identifiers and business terms. Those six can be answered, because the question or the data settles what is meant.
+
+### Exploratory: consistency and distractors
+
+| Smaller five | A | B | C | D | E | F |
+|---|---:|---:|---:|---:|---:|---:|
+| Questions passed on all three attempts, of 200 | 188 | 184 | 183 | 186 | 188 | 181 |
+| Runs that tried a distractor, of 600 | 8 | 16 | 35 | 26 | 13 | 17 |
+
+The first row counts each question once for each model. A distractor is an endpoint added to the API that the question does not need.
+
 ### Exploratory: work done in each run
 
 | Smaller five, mean for one run | A | B | C | D | E | F |
@@ -186,7 +213,7 @@ Most of F's extra requests trace back to how the benchmark handled long response
 |---|---:|---:|
 | s18, what "came back" means | 75 | 41% |
 | s39, what "biggest supplier" means | 49 | 27% |
-| Four questions that need long lists read or counted in full | 47 | 26% |
+| Four questions that need long lists read or counted in full (s21, s22, s26 and s30) | 47 | 26% |
 | Everything else | 12 | 7% |
 
 The shares add up to 101% because of rounding. The rows group failures by question, and do not prove the cause of each one.
@@ -305,7 +332,7 @@ Code Mode sent about twice as many requests as generated tools in total. The med
 | Requests on the two questions below | 403 | 1,722 |
 | Requests on the other 38 | 2,404 | 4,338 |
 
-**All ten runs that used up the 100 requests were in Code Mode, on just two questions.** Nine were by the smaller models and one by Opus. Each spent 91 to 98 of its requests on one endpoint, the list of stock items. The two questions account for 41% of Code Mode's extra requests among the smaller models. On the other 38 it sent 1.8 times as many, again mostly in the long tail: the median was 3 requests against 2, and 60 of 570 runs sent more than 20, against 10 of 570.
+**All ten runs that used up the 100 requests were in Code Mode, on just two questions, s26 and s30.** Nine were by the smaller models and one by Opus. Each spent 91 to 98 of its requests on one endpoint, the list of stock items. The two questions account for 41% of Code Mode's extra requests among the smaller models. On the other 38 it sent 1.8 times as many, again mostly in the long tail: the median was 3 requests against 2, and 60 of 570 runs sent more than 20, against 10 of 570.
 
 **How long responses were shortened, or described, played a large part, as F2 later showed.** A response over 24,000 characters is shortened, which leaves about 16 stock items. The ten runs met the cap in two ways:
 
@@ -451,7 +478,7 @@ Whatever the connection, put the effort into **defining business terms and testi
 
 **Answer keys**
 
-- The s18 key was corrected after results were seen. Spencer had seen the overall results by strategy but not the s18 split. The grading session had seen that split. The corrected set no longer matches the committed hash, which stays as the frozen record.
+- The s18 key was corrected after results were seen. Spencer had seen the overall results by strategy but not the s18 split. The grading session had seen that split. The corrected set does not match the committed hash. The frozen set does, and [both are published](../cases/sealed/README.md).
 - s25 has a second reading. The key was kept.
 
 **Authorship**
@@ -524,4 +551,4 @@ The files in `~/.rest-gauntlet` and the run records are not in this repository.
 | Auto Ontology | The project's README, read on 28 December 2026 |
 | Freehand | arXiv 2612.02442, version 2: abstract, sections 3 and 4, and appendix G |
 
-Category results, consistency over the three attempts and distractor use in the scored run are not included. They stay with the sealed questions until those are published.
+Category results, consistency and distractor use in section 4 come from the grades and the analysis tables for the corrected key, which are not in this repository.

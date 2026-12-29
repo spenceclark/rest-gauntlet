@@ -22,11 +22,17 @@ F2, a variant of F whose scripts get whole API responses, was added after the re
 Claude built the harness and wrote the questions and the report, and Claude models are among those tested.
 Section 11 of the report lists this and everything else to know before relying on the results.
 
+## The questions
+
+The 40 scored questions, their answers and SQL are in [cases/sealed](cases/sealed/README.md). They were sealed until the
+runs had finished, and their hash was committed before the scored run, so you can check that they were not changed.
+One answer was wrong and was corrected afterwards in a separate file. **They are now public, so later models may
+have seen them in training.** Another 20 questions, used for development, are in `cases/dev` and `cases/dev-hard`.
+
 ## What is not here
 
 | Missing | What that means for you |
 |---|---|
-| The 40 scored questions, their answers and SQL | `cases/sealed.sha256` is the hash committed before the run. One answer was corrected afterwards, as the report explains, so the corrected set has a different hash. The design planned to publish them after the run, and no date is set for that. You can run the 20 development questions in `cases/dev` and `cases/dev-hard` |
 | Raw run records, and the summaries that the report names as sources | You cannot recalculate the report's figures. `scripts/report_figures.py` and `scripts/compare_full_responses.py` show how they were made |
 | The fixture's database snapshot, server image and credentials | You build your own from the same pinned InvenTree commit and demo data. New credentials are made for you |
 
@@ -95,7 +101,7 @@ uv run pytest -m live   # needs the fixture. See docs/integration.md
 | `src/rest_gauntlet/stubs/` | Stand-in API, gateway, model, strategy and run loop for testing |
 | `src/rest_gauntlet/strategies/` | Strategy adapters, plus the GET tool that A to D share |
 | `config/` | The shared run limits, the models and their prices |
-| `cases/` | Development questions with their answers, and the hashes of the scored ones |
+| `cases/` | The scored and the development questions with their answers, and the hashes of the scored ones |
 | `docs/` | The report, the [design](docs/rest-gauntlet-spec.md), the [build plan](docs/plan.md), the [analysis plan](docs/analysis-plan.md) and the pilot reviews |
 | `third_party/` | InvenTree's published API schema |
 | `fixture/` | The pinned InvenTree server and its reset script. See [fixture/README.md](fixture/README.md) |

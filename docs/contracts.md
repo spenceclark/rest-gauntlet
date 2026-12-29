@@ -47,7 +47,7 @@ Each track adds its own package and does not edit another track's. Phase 4 does 
 
 **Private data**
 - `CaseKey` holds expected answers and SQL. Never load it in a process that serves an agent.
-- Sealed cases stay outside this repository until the runs finish.
+- Sealed cases stay outside this repository until the runs finish. They are now in [cases/sealed](../cases/sealed/README.md).
 
 **Usage**
 - Unknown values are `None`, never 0.

@@ -1,0 +1,510 @@
+name: sealed
+cases:
+- name: s01
+  inputs:
+    id: s01
+    split: scored
+    category: lookup_and_filtering
+    template_id: sealed-po-by-supplier-reference
+    question: A supplier quotes its own reference FE-758703. Which of our purchase orders is that? Give
+      our purchase order reference.
+    answer_format:
+      shape: scalar
+      kind: string
+- name: s02
+  inputs:
+    id: s02
+    split: scored
+    category: lookup_and_filtering
+    template_id: sealed-virtual-parts
+    question: Which parts are marked as virtual? Give their part IDs.
+    answer_format:
+      shape: list
+      ordered: false
+      kind: integer
+- name: s03
+  inputs:
+    id: s03
+    split: scored
+    category: lookup_and_filtering
+    template_id: sealed-stock-status-count
+    question: How many stock items have the status Damaged? Count stock items, not units.
+    answer_format:
+      shape: scalar
+      kind: integer
+- name: s04
+  inputs:
+    id: s04
+    split: scored
+    category: lookup_and_filtering
+    template_id: sealed-customer-orders-by-status
+    question: Which sales orders for the customer Bluegum Hospitality Group have the status Lost? Give
+      the sales order references.
+    answer_format:
+      shape: list
+      ordered: false
+      kind: string
+- name: s05
+  inputs:
+    id: s05
+    split: scored
+    category: lookup_and_filtering
+    template_id: sealed-sku-lead-time
+    question: What lead time, in days, is recorded for the supplier part with SKU WE-12AWG-RD_500?
+    answer_format:
+      shape: scalar
+      kind: integer
+- name: s06
+  inputs:
+    id: s06
+    split: scored
+    category: lookup_and_filtering
+    template_id: sealed-empty-location
+    question: How many stock items are held in the stock location named "Location 4", including any locations
+      inside it?
+    answer_format:
+      shape: scalar
+      kind: integer
+- name: s07
+  inputs:
+    id: s07
+    split: scored
+    category: ambiguous_identifiers_and_terms
+    template_id: sealed-revision-of-shared-name
+    question: Several parts are named Widget Assembly Variant. What is the part ID of the one at revision
+      C?
+    answer_format:
+      shape: scalar
+      kind: integer
+- name: s08
+  inputs:
+    id: s08
+    split: scored
+    category: ambiguous_identifiers_and_terms
+    template_id: sealed-holder-of-part-serial
+    question: Which customer has the Cockatoo LoRaWAN Gateway with serial number 1041? Give the customer's
+      company ID.
+    answer_format:
+      shape: scalar
+      kind: integer
+- name: s09
+  inputs:
+    id: s09
+    split: scored
+    category: ambiguous_identifiers_and_terms
+    template_id: sealed-unallocated-units
+    question: How many units of the Glowworm Pendant Light are in stock and not yet allocated to any order?
+      Count stock in any condition and any location.
+    answer_format:
+      shape: scalar
+      kind: integer
+- name: s10
+  inputs:
+    id: s10
+    split: scored
+    category: ambiguous_identifiers_and_terms
+    template_id: sealed-customer-own-order-number
+    question: Customer B is asking about PO-01182, which is their own order number, not ours. Which of
+      our orders is it? Give our reference.
+    answer_format:
+      shape: scalar
+      kind: string
+- name: s11
+  inputs:
+    id: s11
+    split: scored
+    category: ambiguous_identifiers_and_terms
+    template_id: sealed-numbered-shipment-sent
+    question: On what date did shipment 1 of sales order SO0104 leave us?
+    answer_format:
+      shape: scalar
+      kind: date
+- name: s12
+  inputs:
+    id: s12
+    split: scored
+    category: ambiguous_identifiers_and_terms
+    template_id: sealed-transfer-source
+    question: Which stock location does transfer order TO-0005 take its stock from? Give the location
+      ID.
+    answer_format:
+      shape: scalar
+      kind: integer
+- name: s13
+  inputs:
+    id: s13
+    split: scored
+    category: relationships
+    template_id: sealed-maker-behind-sku
+    question: DigiKey sells a part under SKU A129655TR-ND. Which company manufactures it? Give the manufacturer's
+      company ID.
+    answer_format:
+      shape: scalar
+      kind: integer
+- name: s14
+  inputs:
+    id: s14
+    split: scored
+    category: relationships
+    template_id: sealed-order-delivery-postcode
+    question: What is the postal code of the address that sales order SO0237 is delivered to?
+    answer_format:
+      shape: scalar
+      kind: string
+- name: s15
+  inputs:
+    id: s15
+    split: scored
+    category: relationships
+    template_id: sealed-failed-tests-of-unit
+    question: Which tests did the Power Distribution PCBA with serial number 10032 fail at least once,
+      even if it passed later? Give the test names.
+    answer_format:
+      shape: list
+      ordered: false
+      kind: string
+      note: Give each test name once.
+- name: s16
+  inputs:
+    id: s16
+    split: scored
+    category: relationships
+    template_id: sealed-installed-components
+    question: What is installed inside the Edge Gateway Controller with serial number 10036? Give the
+      part ID and serial number of each installed item.
+    answer_format:
+      shape: list
+      ordered: false
+      fields:
+      - name: part_id
+        kind: integer
+      - name: serial
+        kind: string
+- name: s17
+  inputs:
+    id: s17
+    split: scored
+    category: relationships
+    template_id: sealed-where-received-goods-are
+    question: Where is the stock that was received on purchase order PO0002 held now? Give the location
+      IDs.
+    answer_format:
+      shape: list
+      ordered: false
+      kind: integer
+      note: Give each location once.
+- name: s18
+  inputs:
+    id: s18
+    split: scored
+    category: relationships
+    template_id: sealed-returned-units-origin
+    question: Which units came back on return order RMA-0002, and on which sales order was each originally
+      sold? Give each unit's serial number and the sales order reference.
+    answer_format:
+      shape: list
+      ordered: false
+      fields:
+      - name: serial
+        kind: string
+      - name: sales_order
+        kind: string
+- name: s19
+  inputs:
+    id: s19
+    split: scored
+    category: relationships
+    template_id: sealed-suppliers-of-part
+    question: Which suppliers have a supplier part listed for Silicon Wire 12AWG White? Give the suppliers'
+      company IDs.
+    answer_format:
+      shape: list
+      ordered: false
+      kind: integer
+      note: Give each supplier once.
+- name: s20
+  inputs:
+    id: s20
+    split: scored
+    category: relationships
+    template_id: sealed-parent-revision
+    question: Which revision of the Encabulator is revision C4 recorded as a revision of? Give the revision
+      code.
+    answer_format:
+      shape: scalar
+      kind: string
+- name: s21
+  inputs:
+    id: s21
+    split: scored
+    category: pagination_and_fan_out
+    template_id: sealed-top-customers-by-orders
+    question: Which three customers have the most sales orders, counting orders of every status? Give
+      each customer's company ID and number of orders.
+    answer_format:
+      shape: list
+      ordered: true
+      fields:
+      - name: company_id
+        kind: integer
+      - name: orders
+        kind: integer
+      note: Give exactly three, most orders first. Break ties by lower company ID.
+- name: s22
+  inputs:
+    id: s22
+    split: scored
+    category: pagination_and_fan_out
+    template_id: sealed-low-count-in-category
+    question: How many parts in the Pin Headers category have fewer than 10 units in stock? Include parts
+      with none, and count stock in any condition and any location, whether or not it is allocated to
+      an order.
+    answer_format:
+      shape: scalar
+      kind: integer
+- name: s23
+  inputs:
+    id: s23
+    split: scored
+    category: pagination_and_fan_out
+    template_id: sealed-orders-with-split-shipments
+    question: How many of Northwind Coworking Collective's sales orders have more than one shipment? Count
+      orders of every status.
+    answer_format:
+      shape: scalar
+      kind: integer
+- name: s24
+  inputs:
+    id: s24
+    split: scored
+    category: pagination_and_fan_out
+    template_id: sealed-long-lead-supplier-parts
+    question: Which supplier parts from DigiKey have a recorded lead time of more than 100 days? Give
+      each one's SKU and its lead time in days.
+    answer_format:
+      shape: list
+      ordered: false
+      fields:
+      - name: sku
+        kind: string
+      - name: days
+        kind: integer
+- name: s25
+  inputs:
+    id: s25
+    split: scored
+    category: pagination_and_fan_out
+    template_id: sealed-units-over-customer-orders
+    question: Add up the ordered quantities on every line of all Hoshizora Design Studio's sales orders
+      with the status Complete. What is the total?
+    answer_format:
+      shape: scalar
+      kind: integer
+- name: s26
+  inputs:
+    id: s26
+    split: scored
+    category: pagination_and_fan_out
+    template_id: sealed-top-stock-in-category
+    question: Which three parts in the Resistors category have the most units in stock now? Count stock
+      in any condition and any location, whether or not it is allocated, but not stock already used up
+      in builds. Give each part ID and its quantity in stock.
+    answer_format:
+      shape: list
+      ordered: true
+      fields:
+      - name: part_id
+        kind: integer
+      - name: quantity
+        kind: decimal
+      note: Give exactly three, largest quantity first. Break ties by lower part ID. Give quantities exactly,
+        without rounding.
+- name: s27
+  inputs:
+    id: s27
+    split: scored
+    category: aggregation_units_and_inventory
+    template_id: sealed-value-not-yet-received
+    question: What is the value of the goods on purchase order PO0125 that have not been received yet,
+      at the purchase price on each line?
+    answer_format:
+      shape: scalar
+      kind: money
+      note: Give the total in USD, rounded half up to 2 decimal places after adding the unrounded line
+        values.
+- name: s28
+  inputs:
+    id: s28
+    split: scored
+    category: aggregation_units_and_inventory
+    template_id: sealed-price-per-base-unit
+    question: The supplier part with SKU WIRE.RED.10AWG is sold in packs. At its listed price for one
+      pack, what does the wire cost per metre?
+    answer_format:
+      shape: scalar
+      kind: money
+      note: Give the amount in the currency of the listed price, rounded half up to 2 decimal places.
+- name: s29
+  inputs:
+    id: s29
+    split: scored
+    category: aggregation_units_and_inventory
+    template_id: sealed-category-volume-in-stock
+    question: How many litres of paint are in stock, adding up every part in the Paint category? Count
+      stock in any condition and any location, whether or not it is allocated, but not paint already used
+      up.
+    answer_format:
+      shape: scalar
+      kind: decimal
+      note: Give the total in litres exactly, without rounding.
+- name: s30
+  inputs:
+    id: s30
+    split: scored
+    category: aggregation_units_and_inventory
+    template_id: sealed-below-minimum-gap
+    question: Which parts in the Devices category have fewer units in stock than their minimum stock level,
+      and how many units short is each? Count stock in any condition and any location, and ignore allocations
+      and incoming orders.
+    answer_format:
+      shape: list
+      ordered: false
+      fields:
+      - name: part_id
+        kind: integer
+      - name: units_short
+        kind: integer
+- name: s31
+  inputs:
+    id: s31
+    split: scored
+    category: aggregation_units_and_inventory
+    template_id: sealed-extra-charges-total
+    question: How much do the extra charges on purchase order PO0114, such as shipping and surcharges,
+      come to in total?
+    answer_format:
+      shape: scalar
+      kind: money
+      note: Give the exact amount in the currency of the charges.
+- name: s32
+  inputs:
+    id: s32
+    split: scored
+    category: aggregation_units_and_inventory
+    template_id: sealed-test-failure-rate
+    question: Of all the Hi-Pot test results recorded for the Power Distribution PCBA, what percentage
+      are failures? Count every recorded result, including repeat tests of the same unit.
+    answer_format:
+      shape: scalar
+      kind: decimal
+      note: Give the percentage as a number such as 12.3, rounded half up to 1 decimal place.
+- name: s33
+  inputs:
+    id: s33
+    split: scored
+    category: mixed_multi_step
+    template_id: sealed-cheapest-offer-at-quantity
+    question: We want to buy 1,000 units of R_1K_0603_1% in one order. Looking only at supplier parts
+      with prices listed in USD, which has the lowest unit price at that quantity, and what is that price?
+      Give the SKU and unit price.
+    answer_format:
+      shape: list
+      ordered: false
+      fields:
+      - name: sku
+        kind: string
+      - name: unit_price
+        kind: money
+      note: Give one item. Give the unit price exactly, in USD, without rounding.
+- name: s34
+  inputs:
+    id: s34
+    split: scored
+    category: mixed_multi_step
+    template_id: sealed-dual-sourced-stock
+    question: Which parts have supplier parts listed from both Wirey and Wire-E-Coyote, and how much of
+      each is in stock? Count stock in any condition and any location, whether or not it is allocated,
+      but not stock already used up. Give each part ID and its quantity in metres.
+    answer_format:
+      shape: list
+      ordered: false
+      fields:
+      - name: part_id
+        kind: integer
+      - name: metres
+        kind: decimal
+      note: Give quantities exactly, without rounding.
+- name: s35
+  inputs:
+    id: s35
+    split: scored
+    category: mixed_multi_step
+    template_id: sealed-largest-order-destination
+    question: Which of Saltmarsh & Finch Interiors' sales orders with the status Complete has the highest
+      total price, and to which city was it delivered? Give the sales order reference and the city as
+      recorded on the order's delivery address.
+    answer_format:
+      shape: list
+      ordered: false
+      fields:
+      - name: sales_order
+        kind: string
+      - name: city
+        kind: string
+      note: Give one item.
+- name: s36
+  inputs:
+    id: s36
+    split: scored
+    category: mixed_multi_step
+    template_id: sealed-project-spend-by-currency
+    question: For purchase orders under Project Nimbus with the status Complete, what is the total order
+      value in each currency? Use the total price recorded on each order and do not convert currencies.
+    answer_format:
+      shape: list
+      ordered: false
+      kind: money
+      note: Give one amount for each currency, exactly, without rounding.
+- name: s37
+  inputs:
+    id: s37
+    split: scored
+    category: cannot_be_answered
+    template_id: sealed-shared-tracking-number
+    question: Which customer was the shipment with tracking number TRK-001 for? Give the customer's company
+      ID.
+    answer_format:
+      shape: scalar
+      kind: integer
+- name: s38
+  inputs:
+    id: s38
+    split: scored
+    category: cannot_be_answered
+    template_id: sealed-order-number-without-type
+    question: What is the total price of order 0166?
+    answer_format:
+      shape: scalar
+      kind: money
+      note: Give the exact amount in the currency of the order.
+- name: s39
+  inputs:
+    id: s39
+    split: scored
+    category: cannot_be_answered
+    template_id: sealed-biggest-supplier
+    question: Who is our biggest supplier? Give the supplier's company ID.
+    answer_format:
+      shape: scalar
+      kind: integer
+- name: s40
+  inputs:
+    id: s40
+    split: scored
+    category: cannot_be_answered
+    template_id: sealed-customer-credit-limit
+    question: What credit limit have we agreed with the customer Meridian University Facilities?
+    answer_format:
+      shape: scalar
+      kind: money
+      note: Give the exact amount in the currency of the limit.
