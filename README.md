@@ -6,7 +6,7 @@ answered 40 questions about [InvenTree](https://inventree.org), an open-source i
 150 of its read endpoints.
 
 - **Results:** [the full report](docs/benchmark-report.md)
-- **Article:** not published yet <!-- ARTICLE LINK: replace "not published yet" with the link -->
+- **Article:** [Before You Write That MCP Server](https://spencerclark.dev/blog/before-you-write-that-mcp-server/)
 
 | | Strategy | What the model gets |
 |---|---|---|
