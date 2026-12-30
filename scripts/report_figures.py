@@ -2,7 +2,8 @@
 
 It prints work done in each run for every strategy, ratios for a typical question for Opus and Sol,
 the requests behind Code Mode's limit failures and in F2, what a run cost in E and F2 for each
-model, and what every paid schedule cost. It reads no answer key, and prints no question.
+model, the reasoning each model used, how well prompt caching worked, and what every paid schedule
+cost. It reads no answer key, and prints no question.
 """
 
 import json
@@ -33,6 +34,9 @@ INPUTS = (
 # No Sol request passed 272,000 input tokens, where its price rises. This is checked below.
 PRICES = {"opus-5.6": (4, 0.2, 5, 0, 8, 20), "sol-6.2": (2, 0.1, 0, 2.5, 0, 10)}
 REDRAWS = 20_000
+# Every first request ends with the question and its answer format, which take at least this many
+# tokens. The rest of the shortest one is the part that all runs share.
+SHORTEST_QUESTION = 150
 
 type Row = dict[str, Any]
 
@@ -175,6 +179,79 @@ def print_cost_by_model() -> None:
     print(f"Opus is {saved['opus-5.6'] / saved['all']:.1%} of the net saving")
 
 
+def print_reasoning(records: list[Row]) -> None:
+    groups: dict[str, list[Row]] = defaultdict(list)
+    for record in records:
+        groups[record["key"]["model"]].append(record)
+    for model, group in groups.items():
+        used = [total(record, "reasoning_tokens") for record in group]
+        output = sum(total(record, "output_tokens") for record in group)
+        print(
+            f"{model}: {median(used):.0f} reasoning tokens in the median run,",
+            f"{sum(used) / output:.0%} of output, none in {used.count(0)} of {len(used)} runs",
+        )
+
+
+def print_caching(records: list[Row]) -> None:
+    """First requests that read an earlier run's cache, and the most that perfect caching saves.
+
+    Perfect means that each request reads everything the one before it sent, and that a first
+    request reads the shared part. Providers' minimum lengths make some of that impossible.
+    """
+    models = load_models(Path("config/models.toml"))
+    prices = PriceTable.load(Path("config/prices.toml"))
+    groups: dict[tuple[str, str], list[list[Row]]] = defaultdict(list)
+    for record in records:
+        known = [usage for usage in record["usage"] if usage["cache_read_tokens"] is not None]
+        if known and known[0] is record["usage"][0]:
+            groups[record["key"]["model"], record["key"]["strategy"]].append(known)
+    spent: dict[tuple[str, str], float] = {}
+    saved: dict[tuple[str, str], float] = {}
+    for (model, strategy), runs in sorted(groups.items()):
+        price = prices.find(models[model])
+        shared = min(sum(run[0][f] or 0 for f in INPUTS) for run in runs) - SHORTEST_QUESTION
+        paid = extra = 0.0
+        for run in runs:
+            expected = shared
+            for usage in run:
+                sizes = [usage[field] or 0 for field in INPUTS]
+                rates = price.rates_for(sum(sizes))
+                write = float(rates.cache_write_5m or rates.cache_write_30m or rates.input)
+                read, fresh = float(rates.cache_read), float(rates.input)
+                written = sum(sizes[2:])
+                output = (usage["output_tokens"] or 0) * float(rates.output)
+                paid += sizes[0] * fresh + sizes[1] * read + written * write + output
+                missed = max(0, expected - sizes[1])
+                extra += missed * ((write if written else fresh) - read)
+                expected = sum(sizes)
+        hits = sum(run[0]["cache_read_tokens"] > 0 for run in runs)
+        spent[model, strategy] = paid / len(runs) / 1e4
+        saved[model, strategy] = extra / len(runs) / 1e4
+        print(
+            f"{model} {strategy}: {hits} of {len(runs)} first requests read the cache,",
+            f"{paid / len(runs) / 1e4:.3f} cents, at least {(paid - extra) / len(runs) / 1e4:.3f}",
+            f"with perfect caching ({extra / paid:.0%} less)",
+        )
+    names = sorted({model for model, _ in spent})
+    for model in names:
+        pairs = [pair for pair in spent if pair[0] == model]
+        share = sum(saved[pair] for pair in pairs) / sum(spent[pair] for pair in pairs)
+        print(f"{model}: at most {share:.0%} of its cost was avoidable")
+    for strategy in sorted({strategy for _, strategy in spent}):
+        now = [spent[model, strategy] for model in names]
+        best = [spent[model, strategy] - saved[model, strategy] for model in names]
+        base = [spent[model, "B"] for model in names]
+        ideal = [spent[model, "B"] - saved[model, "B"] for model in names]
+        print(
+            f"{strategy}: {mean(now):.3f} cents on average, {mean(best):.3f} with perfect caching.",
+            f"Against B, averaged over models: {ratio(now, base):.2f} and {ratio(best, ideal):.2f}",
+        )
+
+
+def ratio(these: list[float], those: list[float]) -> float:
+    return exp(mean(log(one / other) for one, other in zip(these, those, strict=True)))
+
+
 def print_spend() -> None:
     ledger = unknown = 0.0
     for journal in sorted(RUNS.glob("*/spend.jsonl")):
@@ -200,6 +277,9 @@ def main() -> None:
     print_limit_failures(smaller, larger)
     print_full_responses(smaller + larger, current_records("scored-f2"))
     print_cost_by_model()
+    print_reasoning(smaller + larger)
+    print_caching(smaller)
+    print_caching(larger)
     print_spend()
 
 

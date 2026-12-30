@@ -120,8 +120,9 @@ the other three. Changing one means a new entry, prices and preflight.
 | `luna-6` | `gpt-6-luna`, direct from OpenAI | Chosen over Terra after stage 1 |
 
 DeepSeek and Qwen have 1M tokens of context and flat prices. All five have a 16,000-token output
-limit and use the provider's default reasoning. In DeepSeek's and Qwen's preflight runs
-that meant almost none.
+limit and use the provider's default reasoning. In DeepSeek's and Qwen's preflight runs, on one easy
+question, that meant almost none. In the scored run, reasoning was 67% and 74% of their output. The
+[report](benchmark-report.md#models) lists each model's default.
 
 ## Forecast
 

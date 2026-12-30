@@ -68,7 +68,21 @@ Expected answers came from SQL on the same snapshot, and each answerable questio
 | Exploratory pass | Claude Opus 5.6, GPT-6.2 Sol | 1 | 480 |
 | Exploratory Code Mode variant, F2 | All seven | 1 | 280 |
 
-Reasoning was left at each provider's default. The exploratory runs are never pooled with the scored run.
+The exploratory runs are never pooled with the scored run.
+
+**We set no reasoning level for any model**, so each ran at its default. Provider pages, read on 30 December 2026, two days after the runs, give these defaults. The other columns are what the run records show for strategies A to F.
+
+| Model | Documented default | Median reasoning tokens per run | Share of output tokens |
+|---|---|---:|---:|
+| DeepSeek V4.1 Flash, at DeepInfra | High, as listed by OpenRouter | 358 | 67% |
+| Qwen4 35B, at Alibaba | High, as listed by OpenRouter and Qwen | 314 | 74% |
+| Mistral 5 Flash, at Mistral | High, as listed by OpenRouter | 236 | 65% |
+| Claude Haiku 5.5 | Medium | 229 | 58% |
+| GPT-6 Luna | Medium | 137 | 61% |
+| Claude Opus 5.6 | Medium | 0 | 8% |
+| GPT-6.2 Sol | Not stated on its page. Medium for GPT-6 Sol and GPT-6.1 Sol | 0 | 6% |
+
+Opus used no reasoning in 144 of its 240 runs, and Sol in 189 of 240. The names of the levels are not comparable between providers, and no other level was tested. We found no default on DeepInfra's or Mistral's own pages.
 
 ### Limits for each run
 
@@ -154,6 +168,20 @@ Total spend and actual times, which the plan requires beside the ratios:
 | D | 1.06 | 1.07 |
 | E | 0.72 | **2.50** |
 | F | 0.98 | 1.14, inconclusive |
+
+### Exploratory: did caching work as well as it could?
+
+Mostly, but not for every model. In every strategy, the tools and instructions, including A's specification, came before the question, and nothing before the question changed between runs. We confirmed this by building each first request offline with two different questions. For A and E, whose prompts are the longest, at least 93% of first requests on every model read an earlier run's cache.
+
+| | What fell short | Cost that perfect caching could save, at most |
+|---|---|---:|
+| Mistral | First requests seldom read the cache in B (14 of 120), D (22 of 119) and F (0 of 118), and only half did in C (60 of 120). Mistral recommends sending a cache key. We sent none, which may be why | 13% |
+| Qwen | Cache points were marked, but some follow-up requests still missed. A was hit hardest, at 39% | 17% |
+| Haiku | 18 of 720 first requests missed, each after a gap longer than its five-minute cache | 4% |
+| Luna | B and D start with about 500 tokens, below OpenAI's minimum of 1,024, so their first requests could not be cached. F appears to fall just short | 2% |
+| DeepSeek | Nothing of note | 1% |
+
+**Perfect caching would not change the order of the strategies by average cost.** From cheapest, it stays F, E, C, B, D, A. By total spend, averaged over models as above, E would cost 0.79 times as much as search instead of 0.76. On Mistral alone, E would go from level with search to about 7% dearer. These are estimates of the most that could be saved, not measurements.
 
 ### Exploratory: by model
 
@@ -489,6 +517,7 @@ Whatever the connection, put the effort into **defining business terms and testi
 **Costs**
 
 - E's saving depends on caching, and A's cost on Haiku's long-context price.
+- Caching was uneven between models. No cache key was sent for Mistral, and some Qwen requests missed. Section 4 has the figures.
 - Haiku, Luna, Opus and Sol costs are estimates from token counts at list prices, not invoices. Mistral was at a 50% discount.
 - Twelve runs with an unknown cost are left out of the cost ratios, so some totals are minimums.
 
@@ -500,6 +529,7 @@ Whatever the connection, put the effort into **defining business terms and testi
 
 **Setup**
 
+- No reasoning level was set, and the defaults differ between models. Section 2 lists them.
 - Mistral documents a limit of 128 tools but accepted 150.
 - E ran with FastMCP's output validation off, because 37 of the original 74 tools failed with it on.
 - A to D receive API responses as escaped text, about 14% longer than E's.
@@ -545,6 +575,9 @@ The files in `~/.rest-gauntlet` and the run records are not in this repository.
 | Tokens, model requests, typical-question ratios for Opus and Sol | Recalculated for this report from the run records, with [report_figures.py](../scripts/report_figures.py), which gives the same mean costs and request counts as the reports. Exploratory |
 | F2 in sections 5 and 7 | `f2.md` and `f2-without-accuracy.md` in the same folder. The request counts were recounted with the script above and match. It also gives the costs by model. The design is [code-mode-full-responses.md](code-mode-full-responses.md) |
 | The rest of section 7, and the ledger totals in section 12 | Counted for this report from the gateway events and spend ledgers, with the same script |
+| Reasoning tokens in section 2, and caching in section 4 | Recalculated from the run records with the same script. Exploratory |
+| Default reasoning levels | Read on 30 December 2026: [Anthropic](https://platform.claude.com/docs/en/build-with-claude/effort), OpenAI for [Luna](https://developers.openai.com/api/docs/models/gpt-6-luna), [Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol) and [reasoning in general](https://developers.openai.com/api/docs/guides/reasoning), [OpenRouter's model list](https://openrouter.ai/api/v1/models) and [Qwen](https://huggingface.co/Qwen/Qwen4-35B-A3B) |
+| Caching rules | [Mistral](https://docs.mistral.ai/studio-api/conversations/advanced/prompt-caching) and [OpenAI](https://developers.openai.com/api/docs/guides/prompt-caching), read on the same day |
 | Frontier gap by key version | Worked out from the pass counts in the reports |
 | Design, limits and pilots | [analysis-plan.md](analysis-plan.md), [spec-150.md](spec-150.md), [pilot-150.md](pilot-150.md), [discovery.md](discovery.md), [strategy-e.md](strategy-e.md), [code-mode.md](code-mode.md), [facts.md](facts.md) |
 | Sizes of C and D | Counted from the frozen files. [discovery.md](discovery.md) still gives the older figures of 34 facts and 175 places |
