@@ -297,9 +297,9 @@ def provider_wait_seconds(record: RunRecord) -> float:
 
 
 def run_seconds(record: RunRecord) -> float:
-    """Start to final answer, without waiting for a provider that returned an error."""
+    """Start to final answer, without waiting for a provider's error or token limit."""
     elapsed = (record.finished_at - record.started_at).total_seconds()
-    return elapsed - provider_wait_seconds(record)
+    return elapsed - provider_wait_seconds(record) - record.paced_seconds
 
 
 def rejected(usage: UsageRecord) -> bool:

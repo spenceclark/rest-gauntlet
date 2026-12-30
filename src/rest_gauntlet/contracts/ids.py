@@ -14,6 +14,9 @@ class StrategyId(StrEnum):
     F = "F"
     # Exploratory, and added after the scored run. See docs/code-mode-full-responses.md.
     F2 = "F2"
+    # Exploratory, with the whole API document. See docs/full-spec-head-to-head.md.
+    A_ALL = "A-ALL"
+    F_ALL = "F-ALL"
 
 
 class Split(StrEnum):
