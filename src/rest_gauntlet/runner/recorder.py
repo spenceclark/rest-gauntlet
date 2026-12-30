@@ -136,7 +136,9 @@ class RunRecorder:
         seconds = self.pacer.take(tokens + uncounted // _CHARS_PER_TOKEN + max_tokens)
         if seconds:
             await self.wait_for_provider(seconds)
-            self.paced_seconds += seconds
+            # Before a retry, the wait is part of the gap that `run_seconds` leaves out already.
+            if not (self.usage and self.usage[-1].error):
+                self.paced_seconds += seconds
 
     async def wait_for_provider(self, seconds: float) -> None:
         """Waits with the run's clock stopped, since a busy provider says nothing about the run.
