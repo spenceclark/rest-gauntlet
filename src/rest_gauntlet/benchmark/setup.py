@@ -42,7 +42,13 @@ STRATEGIES = {
     StrategyId.E: "rest_gauntlet.strategies.generated_tools:GeneratedTools",
     StrategyId.F: "rest_gauntlet.strategies.code_mode:CodeModeStrategy",
     StrategyId.F2: "rest_gauntlet.strategies.code_mode_full:FullResponseCodeMode",
+    StrategyId.A_ALL: "rest_gauntlet.strategies.whole_spec:WholeSpecStrategy",
+    StrategyId.F_ALL: "rest_gauntlet.strategies.whole_spec:WholeSpecCodeMode",
 }
+
+# At least what the whole API document counts as, for the spend reservation. OpenAI's token count
+# endpoint says 237,206 for this model. Without an entry, every byte is reserved as a token.
+WHOLE_SPEC_TOKENS = {"gpt-6.3-astra": 240_000}
 
 LABELS = ROOT / "cases/operation-labels.yaml"
 
@@ -118,6 +124,7 @@ def schedule_inputs(
     limits: Limits,
     spec: ReducedSpec,
     concurrency: int,
+    tokens_a_minute: int | None = None,
 ) -> dict[str, str]:
     """Everything a resumed schedule must share with its first start."""
     inputs = {
@@ -130,6 +137,8 @@ def schedule_inputs(
         "code": code_digest(),
         "concurrency": str(concurrency),
     }
+    if tokens_a_minute is not None:
+        inputs["tokens a minute"] = str(tokens_a_minute)
     for model in models:
         inputs[f"model {model.key}"] = _digest(model.model_dump_json())
         inputs[f"price {model.key}"] = _digest(prices.find(model).model_dump_json())

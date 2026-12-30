@@ -49,6 +49,9 @@ class RunRecord(Contract):
     usage: tuple[UsageRecord, ...] = ()
     tool_calls: tuple[ToolCallRecord, ...] = ()
     gateway_events: tuple[GatewayEvent, ...] = ()
+    paced_seconds: float = Field(
+        default=0, ge=0, description="Waiting to stay under a token limit. Not part of its time"
+    )
     limits_sha256: str
     spec_sha256: str
     replaces: str | None = Field(

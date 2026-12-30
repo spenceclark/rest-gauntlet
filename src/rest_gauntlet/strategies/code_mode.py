@@ -182,7 +182,9 @@ class GatewayServer:
 
 
 @asynccontextmanager
-async def _worker(workerd: str, gateway_port: int, token: str) -> AsyncIterator[int]:
+async def _worker(
+    workerd: str, gateway_port: int, token: str, config: Path = WORKER / "config.capnp"
+) -> AsyncIterator[int]:
     """Runs the Worker and yields its port."""
     # The process gets nothing else from our environment, which holds the providers' API keys.
     env = {"RUN_TOKEN": token}
@@ -193,7 +195,7 @@ async def _worker(workerd: str, gateway_port: int, token: str) -> AsyncIterator[
             with socket.create_server((LOOPBACK, 0)) as unused:
                 port = unused.getsockname()[1]
             process = await asyncio.create_subprocess_exec(
-                *(workerd, "serve", "--experimental", str(WORKER / "config.capnp")),
+                *(workerd, "serve", "--experimental", str(config)),
                 *("--socket-addr", f"http={LOOPBACK}:{port}"),
                 *("--external-addr", f"gateway={LOOPBACK}:{gateway_port}"),
                 stdin=asyncio.subprocess.DEVNULL,

@@ -12,17 +12,22 @@ _PATH = re.compile(r"/(?:[A-Za-z0-9_.~-]+/)*[A-Za-z0-9_.~-]*")
 # On a list endpoint this makes InvenTree create a DataOutput row and queue a job, even for a GET.
 EXPORT = "export"
 
+NOT_DOCUMENTED = "the path is not one of the documented endpoints, which all end in a slash"
+# For an agent that has read the whole API document, where the other wording would be untrue.
+NOT_ENABLED = "the path is not one of the endpoints enabled here, which all end in a slash"
+
 
 class Scope:
     """One origin, GET only, to the benchmark's endpoints."""
 
-    def __init__(self, origin: str) -> None:
+    def __init__(self, origin: str, *, elsewhere: str = NOT_DOCUMENTED) -> None:
         url = httpx2.URL(origin)
         if url.scheme not in ("http", "https") or not url.host:
             raise ValueError("origin must be an http or https URL")
         if url.userinfo or url.fragment or url.raw_path not in (b"", b"/"):
             raise ValueError("origin must be a scheme, host and optional port only")
         self.origin = url
+        self._elsewhere = elsewhere
 
     def refusal(self, method: str, path: str) -> str | None:
         """Why a request is not allowed, worded for the agent, or None if it is."""
@@ -35,7 +40,7 @@ class Scope:
         if not _PATH.fullmatch(path) or {".", ".."} & set(path.split("/")):
             return "the path contains characters or segments that are not allowed"
         if not in_scope(path):
-            return "the path is not one of the documented endpoints, which all end in a slash"
+            return self._elsewhere
         return None
 
     def query_refusal(self, params: httpx2.QueryParams) -> str | None:

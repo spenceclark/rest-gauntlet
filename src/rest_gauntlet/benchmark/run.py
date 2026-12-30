@@ -10,6 +10,7 @@ from pathlib import Path
 
 from rest_gauntlet.analysis.measures import run_seconds
 from rest_gauntlet.contracts import (
+    ALLOWED_PATHS,
     Case,
     GatewayFactory,
     Limits,
@@ -27,12 +28,13 @@ from rest_gauntlet.runner import (
     RunStore,
     SpendLedger,
     StopReason,
+    TokenPacer,
     build_schedule,
     execute,
 )
 from rest_gauntlet.runner.spend import append_jsonl
 
-from .setup import check_strategies, git, schedule_inputs
+from .setup import WHOLE_SPEC_TOKENS, check_strategies, git, schedule_inputs
 
 STOP_FILE = "stop"
 _STOP_POLL_SECONDS = 1.0
@@ -51,6 +53,8 @@ class Plan:
     attempts: int
     seed: int
     concurrency: int
+    tokens_a_minute: int | None = None
+    """The provider's token limit, if requests must be spaced out to stay under it."""
 
     def manifest(self) -> Manifest:
         return Manifest(
@@ -62,6 +66,7 @@ class Plan:
                 limits=self.limits,
                 spec=self.spec,
                 concurrency=self.concurrency,
+                tokens_a_minute=self.tokens_a_minute,
             ),
             schedule=build_schedule(
                 case_ids=[case.id for case in self.cases],
@@ -112,6 +117,10 @@ async def run_plan(
             limits=plan.limits,
             prices=plan.prices,
             ledger=ledger,
+            pacer=TokenPacer(plan.tokens_a_minute) if plan.tokens_a_minute else None,
+            spec_tokens=WHOLE_SPEC_TOKENS
+            if len(plan.spec.operations) > len(ALLOWED_PATHS)
+            else None,
         )
         async with _stop_file(directory / STOP_FILE) as stop:
             reason = await execute(

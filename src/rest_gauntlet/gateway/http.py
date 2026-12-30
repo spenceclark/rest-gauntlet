@@ -39,13 +39,15 @@ from rest_gauntlet.contracts import (
     TargetRequestFailed,
 )
 
-from .scope import Scope
+from .scope import NOT_ENABLED, Scope
 from .shorten import shorten
 
 MAX_REDIRECTS = 5
 
-# Their scripts get whole responses. What the model reads is still capped, by the strategy.
-WHOLE_RESPONSES = frozenset({StrategyId.F2})
+# Their scripts get whole responses. What F2's model reads is still capped, by the strategy.
+WHOLE_RESPONSES = frozenset({StrategyId.F2, StrategyId.F_ALL})
+# They read the whole API document, so a refused path may well be a documented one.
+WHOLE_DOCUMENT = frozenset({StrategyId.A_ALL, StrategyId.F_ALL})
 
 # InvenTree's server closes a connection after 2 idle seconds. Reusing one as it closes fails the
 # request, so drop idle connections well before that. The other values are the client's defaults.
@@ -327,6 +329,7 @@ def http_gateway_factory(
     if not token.get_secret_value():
         raise ValueError("token is empty")
     scope = Scope(origin)
+    whole_scope = Scope(origin, elsewhere=NOT_ENABLED)
     tracer = trace.get_tracer("rest_gauntlet.gateway", tracer_provider=tracer_provider)
 
     @asynccontextmanager
@@ -345,7 +348,12 @@ def http_gateway_factory(
             transport=transport,
         ) as client:
             gateway = HttpGateway(
-                client=client, scope=scope, limits=limits, token=token, tracer=tracer, key=key
+                client=client,
+                scope=whole_scope if key.strategy in WHOLE_DOCUMENT else scope,
+                limits=limits,
+                token=token,
+                tracer=tracer,
+                key=key,
             )
             try:
                 yield gateway
