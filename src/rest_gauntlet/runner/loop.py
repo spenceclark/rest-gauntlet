@@ -1,6 +1,8 @@
 """The one run loop used for every strategy and model."""
 
 import asyncio
+import json
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from uuid import uuid4
@@ -48,6 +50,7 @@ from rest_gauntlet.contracts import (
     parse_answer,
 )
 
+from .pace import TokenPacer
 from .pricing import PriceTable
 from .providers import ModelFactory
 from .recorder import RecordedModel, RunRecorder, describe
@@ -90,7 +93,10 @@ class BenchmarkRunLoop:
         prices: PriceTable | None = None,
         ledger: SpendLedger | None = None,
         tracer_provider: trace.TracerProvider | None = None,
+        pacer: TokenPacer | None = None,
+        spec_tokens: Mapping[str, int] | None = None,
     ) -> None:
+        """`spec_tokens` is at least what the document counts as, by provider's model ID."""
         if (prices is None) != (ledger is None):
             raise ValueError("a spend ledger needs prices, and prices need a ledger")
         self._models = models
@@ -99,6 +105,10 @@ class BenchmarkRunLoop:
         self._limits = limits
         self._prices = prices
         self._ledger = ledger
+        self._pacer = pacer
+        self._spec_tokens = spec_tokens or {}
+        # As it appears inside a JSON request body.
+        self._spec_in_body = json.dumps(spec.compact_json, ensure_ascii=False)[1:-1].encode()
         self._tracer = trace.get_tracer("rest_gauntlet.runner", tracer_provider=tracer_provider)
         self._instrumentation = InstrumentationSettings(
             tracer_provider=tracer_provider,
@@ -121,6 +131,10 @@ class BenchmarkRunLoop:
             model=model,
             limits=self._limits,
             ledger=self._ledger,
+            pacer=self._pacer,
+            counted=(self._spec_in_body, tokens)
+            if (tokens := self._spec_tokens.get(model.model_id))
+            else None,
         )
         run = _Run()
         with self._tracer.start_as_current_span(
@@ -155,6 +169,7 @@ class BenchmarkRunLoop:
             usage=tuple(recorder.usage),
             tool_calls=_tool_calls(recorder, run.messages),
             gateway_events=tuple(run.gateway.events) if run.gateway else (),
+            paced_seconds=recorder.paced_seconds,
             limits_sha256=self._limits.digest(),
             spec_sha256=self._spec.sha256,
         )

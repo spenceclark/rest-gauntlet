@@ -17,7 +17,8 @@ answered 40 questions about [InvenTree](https://inventree.org), an open-source i
 | E | Generated tools | 150 tools, one for each operation, made by FastMCP |
 | F | Code Mode | Cloudflare's `search` and `execute` tools, for writing JavaScript that calls the API |
 
-F2, a variant of F whose scripts get whole API responses, was added after the results.
+F2, a variant of F whose scripts get whole API responses, was added after the results. So was a head-to-head
+between A and F with InvenTree's whole API document, 677 operations, on an eighth model, GPT-6.3 Astra.
 
 Claude built the harness and wrote the questions and the report, and Claude models are among those tested.
 Section 11 of the report lists this and everything else to know before relying on the results.
@@ -33,11 +34,11 @@ have seen them in training.** Another 20 questions, used for development, are in
 
 | Missing | What that means for you |
 |---|---|
-| Raw run records, and the summaries that the report names as sources | You cannot recalculate the report's figures. `scripts/report_figures.py` and `scripts/compare_full_responses.py` show how they were made |
+| Raw run records, and the summaries that the report names as sources | You cannot recalculate the report's figures. `scripts/report_figures.py`, `scripts/compare_full_responses.py` and `scripts/compare_whole_spec.py` show how they were made |
 | The fixture's database snapshot, server image and credentials | You build your own from the same pinned InvenTree commit and demo data. New credentials are made for you |
 
 Paths under `~/.rest-gauntlet` in the documents are folders on the computer that ran the benchmark. The scored
-run used the tag `scored-freeze`. The passes with Opus 5.6, GPT-6.2 Sol and F2 came later, and the report gives their commits.
+run used the tag `scored-freeze`. The passes with Opus 5.6, GPT-6.2 Sol, F2 and GPT-6.3 Astra came later, and the report gives their commits.
 
 ## Set up
 

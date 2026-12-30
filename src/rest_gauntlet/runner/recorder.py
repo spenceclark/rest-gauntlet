@@ -29,6 +29,7 @@ from rest_gauntlet.contracts import (
     UsageRecord,
 )
 
+from .pace import TokenPacer
 from .pricing import Price, cost_bound, estimated_cost, worst_case
 from .spend import SpendCeilingReached, SpendLedger
 from .usage import map_usage
@@ -42,6 +43,8 @@ _PROVIDER_RETRY_SECONDS = 20.0
 # A provider that asks for a longer wait is an outage.
 _MAX_RETRY_SECONDS = 60.0
 _ERROR_CHARS = 500
+# Fewer than any text or JSON here has, so that a paced request is not underestimated.
+_CHARS_PER_TOKEN = 3
 # Per run, and apart from Limits.provider_retries: a lost connection says nothing about the provider
 # or the model.
 _TRANSPORT_RETRIES = 1
@@ -71,11 +74,17 @@ class RunRecorder:
         limits: Limits,
         price: Price | None = None,
         ledger: SpendLedger | None = None,
+        pacer: TokenPacer | None = None,
+        counted: tuple[bytes, int] | None = None,
     ) -> None:
+        """`counted` is text that may be in a request, as sent, and at least its token count."""
         self.run = run
         self.model = model
         self.price = price
         self.ledger = ledger
+        self.pacer = pacer
+        self.counted = counted
+        self.paced_seconds = 0.0
         self.usage: list[UsageRecord] = []
         self.tool_calls: list[ToolCallPart] = []
         self.spend_stop: SpendCeilingReached | None = None
@@ -112,6 +121,24 @@ class RunRecorder:
             return False
         self._retries += 1
         return True
+
+    def size(self, body: bytes) -> tuple[int, int]:
+        """Bytes of the body that nobody has counted, and the tokens of the part that was."""
+        if self.counted and self.counted[0] in body:
+            return len(body) - len(self.counted[0]), self.counted[1]
+        return len(body), 0
+
+    async def pace(self, body: bytes, max_tokens: int) -> None:
+        """Waits with the run's clock stopped, for room under the provider's token limit."""
+        if self.pacer is None:
+            return
+        uncounted, tokens = self.size(body)
+        seconds = self.pacer.take(tokens + uncounted // _CHARS_PER_TOKEN + max_tokens)
+        if seconds:
+            await self.wait_for_provider(seconds)
+            # Before a retry, the wait is part of the gap that `run_seconds` leaves out already.
+            if not (self.usage and self.usage[-1].error):
+                self.paced_seconds += seconds
 
     async def wait_for_provider(self, seconds: float) -> None:
         """Waits with the run's clock stopped, since a busy provider says nothing about the run.
@@ -212,7 +239,13 @@ class RecordingTransport(httpx2.AsyncBaseTransport):
         self._max_tokens = max_tokens
 
     async def handle_async_request(self, request: httpx2.Request) -> httpx2.Response:
-        settle = self._reserve(len(await request.aread()))
+        body = await request.aread()
+        settle = self._reserve(body)
+        try:
+            await self._recorder.pace(body, self._max_tokens)
+        except BaseException:
+            settle(Decimal(0), "not_sent")
+            raise
         started = datetime.now(UTC)
         status: int | None = None
         try:
@@ -231,11 +264,17 @@ class RecordingTransport(httpx2.AsyncBaseTransport):
         self._record(response, started, settle)
         return response
 
-    def _reserve(self, body_bytes: int) -> Callable[[Decimal | None, str], None]:
+    def _reserve(self, body: bytes) -> Callable[[Decimal | None, str], None]:
         recorder = self._recorder
         if recorder.ledger is None or recorder.price is None:  # Only ever both or neither.
             return lambda amount, basis: None
-        bound = worst_case(recorder.price, body_bytes=body_bytes, max_tokens=self._max_tokens)
+        uncounted, tokens = recorder.size(body)
+        bound = worst_case(
+            recorder.price,
+            body_bytes=uncounted,
+            max_tokens=self._max_tokens,
+            counted_tokens=tokens,
+        )
         try:
             request = recorder.ledger.reserve(recorder.run, bound)
         except SpendCeilingReached as stop:

@@ -1,6 +1,6 @@
 # REST Gauntlet: full report
 
-28 December 2026. This is the source document for the article, not the article itself.
+28 December 2026, updated 30 December. This is the source document for the article, not the article itself.
 
 **The question.** How reliably can an AI agent answer business questions through an existing REST API when nobody has written business-specific tools for it, and how much does the way you connect it matter?
 
@@ -9,7 +9,7 @@ Three kinds of statement are kept apart throughout:
 | Label | Meaning |
 |---|---|
 | **Predeclared** | A comparison, threshold and wording fixed in [analysis-plan.md](analysis-plan.md) before the scored run |
-| **Exploratory** | Anything else that was measured, including every result by model, everything about Opus 5.6 and GPT-6.2 Sol, and the later Code Mode variant, F2 |
+| **Exploratory** | Anything else that was measured, including every result by model, everything about Opus 5.6 and GPT-6.2 Sol, the later Code Mode variant, F2, and the head-to-head with the whole API document |
 | **Interpretation** | Our explanation. The benchmark did not test it |
 
 ## 1. Summary
@@ -27,6 +27,7 @@ Three kinds of statement are kept apart throughout:
 - Two of the 40 questions caused 124 of the 183 failures. Both turned on what a business word meant: "came back" in one, "biggest supplier" in the other. On the other three questions that should not be answered, the same models passed 269 of 270 runs. Two of those three questions were ambiguous, but visibly so: a lookup found several matching records.
 - Code Mode sent InvenTree about twice as many requests as generated tools on average, though the median run sent 3 with either. All ten runs that used up the request limit were in Code Mode, on two questions, and the evidence points to the benchmark's own handling of long responses. **In a variant where scripts got whole responses (F2), no run reached the limit** and requests fell from 10.0 to 5.7 a run, against 4.5 for generated tools. Neither cost nor accuracy was shown to change.
 - Opus 5.6 and GPT-6.2 Sol passed 477 of 480 runs in a single pass, including every run of the two questions that failed most, s18 and s39.
+- With InvenTree's whole published document, 677 operations, GPT-6.3 Astra passed all 40 questions both ways. **Letting Code Mode search the document cost about a seventh as much as putting it in the prompt**, 5.0 cents a question against 34.8, even with the document already cached. The prompt was faster, 9.6 seconds against 12.7, until this account's token limit made it wait.
 
 **Interpretation.** For these questions, finding and calling the right endpoints was mostly solved, even by cheap models. What remained was understanding the question, and reading long lists without losing a row.
 
@@ -67,16 +68,31 @@ Expected answers came from SQL on the same snapshot, and each answerable questio
 | Scored run | DeepSeek V4.1 Flash, Qwen4 35B, Mistral 5 Flash, Claude Haiku 5.5, GPT-6 Luna | 3 | 3,600 |
 | Exploratory pass | Claude Opus 5.6, GPT-6.2 Sol | 1 | 480 |
 | Exploratory Code Mode variant, F2 | All seven | 1 | 280 |
+| Exploratory head-to-head, whole document | GPT-6.3 Astra | 1 | 80 |
 
-Reasoning was left at each provider's default. The exploratory runs are never pooled with the scored run.
+The exploratory runs are never pooled with the scored run.
+
+**We set no reasoning level for the first seven models**, so each ran at its default. Astra, used only in the head-to-head, was set to high. Provider pages, read on 30 December 2026, two days after the runs, give these defaults. The other columns are what the run records show for strategies A to F.
+
+| Model | Documented default | Median reasoning tokens per run | Share of output tokens |
+|---|---|---:|---:|
+| DeepSeek V4.1 Flash, at DeepInfra | High, as listed by OpenRouter | 358 | 67% |
+| Qwen4 35B, at Alibaba | High, as listed by OpenRouter and Qwen | 314 | 74% |
+| Mistral 5 Flash, at Mistral | High, as listed by OpenRouter | 236 | 65% |
+| Claude Haiku 5.5 | Medium | 229 | 58% |
+| GPT-6 Luna | Medium | 137 | 61% |
+| Claude Opus 5.6 | Medium | 0 | 8% |
+| GPT-6.2 Sol | Not stated on its page. Medium for GPT-6 Sol and GPT-6.1 Sol | 0 | 6% |
+
+Opus used no reasoning in 144 of its 240 runs, and Sol in 189 of 240. The names of the levels are not comparable between providers, and no other level was tested. We found no default on DeepInfra's or Mistral's own pages.
 
 ### Limits for each run
 
-240 seconds, 32 model requests, 80 tool calls, 100 requests to InvenTree and one format repair. Any API response over 24,000 characters is shortened to fewer whole items, with a notice. F2 is the only exception, and section 7 explains it. The limits are the same for every strategy and model, and some were raised during the pilots before being frozen.
+240 seconds, 32 model requests, 80 tool calls, 100 requests to InvenTree and one format repair. Any API response over 24,000 characters is shortened to fewer whole items, with a notice. F2 and F-ALL are the only exceptions, and section 7 explains them. The limits are the same for every strategy and model, and some were raised during the pilots before being frozen.
 
 ### Order of events
 
-Three pilots on 74 operations, 600 runs on development questions, shaped the analysis plan. Spencer then approved its main choices: 5 points of accuracy, 20% of cost or time, search as the reference, and the average of the five models as the headline. Only after that did anything run on 150 operations. A fourth pilot, another 600 runs, changed two limits and no comparison or threshold. The code was tagged `scored-freeze` (082a33d) and the scored run took about three hours on 28 December. The pass with Opus and Sol came afterwards. F2 was designed and run last, once the other results were known.
+Three pilots on 74 operations, 600 runs on development questions, shaped the analysis plan. Spencer then approved its main choices: 5 points of accuracy, 20% of cost or time, search as the reference, and the average of the five models as the headline. Only after that did anything run on 150 operations. A fourth pilot, another 600 runs, changed two limits and no comparison or threshold. The code was tagged `scored-freeze` (082a33d) and the scored run took about three hours on 28 December. The pass with Opus and Sol came afterwards. F2 was designed and run next, once those results were known. The head-to-head with the whole document was designed and run on 30 December, after all the others.
 
 ## 3. The six strategies
 
@@ -91,7 +107,7 @@ All six use the same run loop, limits, answer format and read-only gateway to In
 | E | Generated tools | 150 tools, one per operation, made from the specification by FastMCP and all loaded | Calls the tool for the endpoint |
 | F | Code Mode | Cloudflare's `search` and `execute` tools | Writes JavaScript that reads the spec and calls the API in a sandbox |
 
-A seventh, F2, was added after the results. It is Code Mode with whole API responses, and appears only in section 7.
+A seventh, F2, was added after the results. It is Code Mode with whole API responses. Two more, A-ALL and F-ALL, get the whole published API document. All three are covered in section 7.
 
 **Search** is plain keyword ranking over the specification, with no synonyms and no embeddings.
 
@@ -154,6 +170,20 @@ Total spend and actual times, which the plan requires beside the ratios:
 | D | 1.06 | 1.07 |
 | E | 0.72 | **2.50** |
 | F | 0.98 | 1.14, inconclusive |
+
+### Exploratory: did caching work as well as it could?
+
+Mostly, but not for every model. In every strategy, the tools and instructions, including A's specification, came before the question, and nothing before the question changed between runs. We confirmed this by building each first request offline with two different questions. For A and E, whose prompts are the longest, at least 93% of first requests on every model read an earlier run's cache.
+
+| | What fell short | Cost that perfect caching could save, at most |
+|---|---|---:|
+| Mistral | First requests seldom read the cache in B (14 of 120), D (22 of 119) and F (0 of 118), and only half did in C (60 of 120). Mistral recommends sending a cache key. We sent none, which may be why | 13% |
+| Qwen | Cache points were marked, but some follow-up requests still missed. A was hit hardest, at 39% | 17% |
+| Haiku | 18 of 720 first requests missed, each after a gap longer than its five-minute cache | 4% |
+| Luna | B and D start with about 500 tokens, below OpenAI's minimum of 1,024, so their first requests could not be cached. F appears to fall just short | 2% |
+| DeepSeek | Nothing of note | 1% |
+
+**Perfect caching would not change the order of the strategies by average cost.** From cheapest, it stays F, E, C, B, D, A. By total spend, averaged over models as above, E would cost 0.79 times as much as search instead of 0.76. On Mistral alone, E would go from level with search to about 7% dearer. These are estimates of the most that could be saved, not measurements.
 
 ### Exploratory: by model
 
@@ -321,7 +351,7 @@ One question adds up quantities over the lines of some sales orders. The key cou
 
 With the other reading, no predeclared verdict changes. Without s25, one does: D's cost moves from a small difference to a tie, having been on the edge. Which of Opus and Sol comes out ahead depends on the reading, so they should not be ranked.
 
-## 7. Code Mode's requests, the response cap and F2 (exploratory)
+## 7. Code Mode's requests, the response cap, F2 and a larger document (exploratory)
 
 Code Mode sent about twice as many requests as generated tools in total. The median run sent 3 with either, so the extra load comes from a minority of runs. This section looks at them, from the record of every request.
 
@@ -417,6 +447,41 @@ What F2 cannot show:
 - **How generated tools would do with whole responses.** E's responses were still shortened.
 - **Whether Code Mode got faster.** F2 ran later, alone and two runs at a time instead of four, so its times are not comparable.
 
+### The whole published document: in the prompt, or searched by Code Mode
+
+This was designed on 30 December, after everything above was known. The question was what a much larger API document costs in the prompt, compared with letting the model search the same document from code. Both strategies got InvenTree's full published schema: 677 operations, which OpenAI counts as 237,206 tokens. The gateway still allowed only the usual 150 reads.
+
+GPT-6.3 Astra, set to high reasoning, tried each of the 40 questions once with each strategy, 80 runs. The [plan](full-spec-head-to-head.md) was committed before the first of them. **It is exploratory, has no verdicts and is not added to any other table.** All 80 runs completed, with no provider errors, limits hit or reruns.
+
+- **A-ALL** is A with the whole document in the prompt.
+- **F-ALL** is F2 with the whole document in the sandbox, for scripts to search.
+
+| Mean for one run | In the prompt (A-ALL) | Code Mode (F-ALL) | F-ALL against A-ALL, 95% interval |
+|---|---:|---:|---|
+| Passed, corrected key | 40 of 40 | 40 of 40 | |
+| Passed, frozen key | 39 of 40 | 39 of 40 | |
+| Cost | $0.348 | $0.050 | ×0.14 (0.13 to 0.16) |
+| Seconds, without rate-limit waits | 9.6 | 12.7 | ×1.33 (1.19 to 1.49) |
+| Seconds, with rate-limit waits | 49.9 | 12.7 | ×0.26 |
+| Input tokens | 777,402 | 12,566 | ×0.02 |
+| Share of input read from cache | 99.6% | 73% | |
+| Output tokens | 193 | 309 | ×1.60 (1.33 to 1.97) |
+| Model requests | 3.3 | 5.3 | ×1.64 (1.49 to 1.81) |
+| Requests to InvenTree | 3.8 | 3.1 | ×0.80 (0.65 to 0.98) |
+
+**Code Mode cost about a seventh as much, and less on every one of the 40 questions.** Without the waits, the prompt was faster on 33 of the 40, because it needed about two fewer model requests. Accuracy cannot separate them, since both got everything right.
+
+**The prompt's cost here is close to its best case.** The practice runs had just written the document to the cache, so all 40 runs read it from there. Writing it costs $2.28 more than reading it. A question asked after the cache has expired, by default after 30 minutes, would therefore cost about $2.63 on average, some 53 times as much as Code Mode. **That figure is calculated, not measured.** Code Mode had no such help: none of its first requests, of about 1,200 tokens, read the cache.
+
+**The waits come from this account's limit of 1,000,000 tokens a minute, which counts cached tokens.** The benchmark spaced requests out to stay under it. An account with a higher limit would wait less, and one serving several users at once would wait more.
+
+More than the method differs between the two:
+
+- **Length cuts.** A-ALL's API responses were still shortened at 24,000 characters, which happened once. In F-ALL nothing was cut, neither the responses to scripts nor what a script returned to the model. Scripts read 24 responses over 24,000 bytes whole, but none returned more than about 10,000 characters to the model.
+- **Refused requests.** All five were on s40, for company details that are in the document but outside the 150 reads. Both strategies tried, were refused, and still gave the expected answer.
+
+**Do not compare these two with strategies A to F as if only the document had changed.** The model, its reasoning level and its output limit (25,000 tokens instead of 16,000) changed too. High reasoning was requested, but Astra used no reasoning tokens in 60 of the 80 runs. This is one model and one attempt, and search and generated tools were not tried with the whole document.
+
 ## 8. Microsoft's Freehand
 
 [Freehand: The Bitter Lesson Comes to Agent Harnesses](https://arxiv.org/abs/2612.02442) is a December 2026 preprint with [code from Microsoft](https://github.com/microsoft/FreeHand). The figures here are from version 2, because some changed after version 1.
@@ -466,8 +531,9 @@ A common worry is that so many tools will confuse a model or fill its context. A
 |---|---|---|
 | Interactive use, an API of about this size, a provider with reliable caching | Generated tools | Fastest or close to it, cheaper than or level with search on a typical question, and no loss of accuracy found |
 | Small API, few users, speed over cost | Whole specification | Simplest to build. Check long-context prices first |
-| No caching, sparse traffic, or a much larger API | Search | Cheapest or level for the smaller models when nothing is cached. Larger APIs were not tested |
+| No caching, sparse traffic, or a much larger API | Search | Cheapest or level for the smaller models when nothing is cached. Search was not tested on a larger API |
 | Large results to combine, no one waiting, a system that can take the load | Try Code Mode | Lower total spend on average, but more model requests, more time in the runs we could compare, and no accuracy gain. Let scripts read whole responses, and check that the system can serve them |
+| A very large API document | Code Mode rather than the whole document in the prompt | About a seventh of the cost in one test with one model. Search and generated tools were not in that test |
 | Domain facts | Add after seeing real failures | No average gain here, and the most work to prepare |
 
 Sol with generated tools is a strong candidate for interactive use: 40 of 40, $0.018 and 3.8 seconds at the median. It needs repeated attempts before anyone relies on it. Forty passes in forty runs is still consistent with a true failure rate of up to about 7%.
@@ -489,17 +555,20 @@ Whatever the connection, put the effort into **defining business terms and testi
 **Costs**
 
 - E's saving depends on caching, and A's cost on Haiku's long-context price.
-- Haiku, Luna, Opus and Sol costs are estimates from token counts at list prices, not invoices. Mistral was at a 50% discount.
+- Caching was uneven between models. No cache key was sent for Mistral, and some Qwen requests missed. Section 4 has the figures.
+- Haiku, Luna, Opus, Sol and Astra costs are estimates from token counts at list prices, not invoices. Mistral was at a 50% discount.
 - Twelve runs with an unknown cost are left out of the cost ratios, so some totals are minimums.
 
 **Times**
 
 - 460 seconds of waiting for Mistral's rate limits are left out. Including them would move no ratio by more than 0.01.
 - Sol's times in A are not comparable, because 28 of its 40 runs were rerun one at a time after a limit of 1,000,000 tokens a minute.
+- In the head-to-head, 40 seconds a run of waiting for the account's token limit are left out of A-ALL's main time. Section 7 gives both.
 - 11 outages in the scored run and 29 in the exploratory pass were replaced. No wrong answer was rerun.
 
 **Setup**
 
+- No reasoning level was set for the first seven models, and their defaults differ. Section 2 lists them. Astra was set to high.
 - Mistral documents a limit of 128 tools but accepted 150.
 - E ran with FastMCP's output validation off, because 37 of the original 74 tools failed with it on.
 - A to D receive API responses as escaped text, about 14% longer than E's.
@@ -513,10 +582,11 @@ Whatever the connection, put the effort into **defining business terms and testi
 - The comparisons and thresholds were fixed before the scored run, but with the first three pilots' results known.
 - One change to the time measure came after the plan was approved and before the scored run: waiting for a busy provider no longer counts. Spencer confirmed it.
 - F2 was designed after the results were seen. It is one attempt, run two at a time instead of four, on commit 353c265. Its tool description lost one sentence, and long script errors were cut at 24,000 characters.
+- The head-to-head was also designed after the results were seen. It is one attempt with one model, run one at a time on commit 1cf69a5. Its two sides differ in more than the method, and A-ALL's cost is close to its best case.
 - The pass with Opus and Sol ran on commit 29b43c5, which adds only the two models, their prices and a script to the frozen code.
 - Over all 15 predeclared tests, the chance of at least one false difference could reach about 15%. The chance that at least one tie or "no meaningful loss" is wrong could reach about 12%.
 - In the last pilot D led search by 5 points and passed 98 of 100. That did not hold in the scored run.
-- One API, demo data, 40 questions, read-only requests and seven models. There was no handwritten MCP server, so nothing here shows how one would compare.
+- One API, demo data, 40 questions, read-only requests, and seven models plus Astra in the head-to-head. There was no handwritten MCP server, so nothing here shows how one would compare.
 
 ## 12. What the investigation cost
 
@@ -527,12 +597,13 @@ Model calls only, from the spend ledgers of every paid schedule:
 | Scored run, 3,600 runs | $16.54 |
 | Opus and Sol, 480 runs | $30.19 |
 | F2, 280 runs | $3.25 |
+| Head-to-head with the whole document, 80 runs | $15.90 |
 | Four pilots, 1,200 runs | $7.08 |
-| Practice runs for Opus and Sol, and for F2, 64 runs | $4.28 |
-| Preflights and small checks | $2.02 |
-| **Total** | **$63.36** |
+| Practice runs for Opus and Sol, F2 and the head-to-head, 74 runs | $7.03 |
+| Preflights and small checks | $4.51 |
+| **Total** | **$84.51** |
 
-$63.36 is an upper bound. It counts $2.10 for 19 requests whose cost is unknown, at the most each could have cost. **The known cost is $61.26**, and $48.61 of that is the 4,360 runs on the sealed questions: the scored run, the pass with Opus and Sol, and F2. A few single-question checks, about one cent in all, were outside the ledgers. The Claude sessions that built the benchmark are not included.
+The rows add up to a cent less because of rounding. $84.51 is an upper bound. It counts $2.10 for 19 requests whose cost is unknown, at the most each could have cost. **The known cost is $82.41**, and $64.51 of that is the 4,440 runs on the 40 scored questions: the scored run, the pass with Opus and Sol, F2 and the head-to-head. A few single-question checks, about one cent in all, were outside the ledgers. The Claude sessions that built the benchmark are not included.
 
 ## 13. Sources
 
@@ -544,7 +615,11 @@ The files in `~/.rest-gauntlet` and the run records are not in this repository.
 | Section 5 | `frontier.md` in the same folder |
 | Tokens, model requests, typical-question ratios for Opus and Sol | Recalculated for this report from the run records, with [report_figures.py](../scripts/report_figures.py), which gives the same mean costs and request counts as the reports. Exploratory |
 | F2 in sections 5 and 7 | `f2.md` and `f2-without-accuracy.md` in the same folder. The request counts were recounted with the script above and match. It also gives the costs by model. The design is [code-mode-full-responses.md](code-mode-full-responses.md) |
+| The head-to-head in section 7 | `whole-spec.md` in the same folder, made with [compare_whole_spec.py](../scripts/compare_whole_spec.py). The counts by question, first requests and reasoning come from the script above. The plan is [full-spec-head-to-head.md](full-spec-head-to-head.md) |
 | The rest of section 7, and the ledger totals in section 12 | Counted for this report from the gateway events and spend ledgers, with the same script |
+| Reasoning tokens in section 2, and caching in section 4 | Recalculated from the run records with the same script. Exploratory |
+| Default reasoning levels | Read on 30 December 2026: [Anthropic](https://platform.claude.com/docs/en/build-with-claude/effort), OpenAI for [Luna](https://developers.openai.com/api/docs/models/gpt-6-luna), [Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol) and [reasoning in general](https://developers.openai.com/api/docs/guides/reasoning), [OpenRouter's model list](https://openrouter.ai/api/v1/models) and [Qwen](https://huggingface.co/Qwen/Qwen4-35B-A3B) |
+| Caching rules | [Mistral](https://docs.mistral.ai/studio-api/conversations/advanced/prompt-caching) and [OpenAI](https://developers.openai.com/api/docs/guides/prompt-caching), read on the same day |
 | Frontier gap by key version | Worked out from the pass counts in the reports |
 | Design, limits and pilots | [analysis-plan.md](analysis-plan.md), [spec-150.md](spec-150.md), [pilot-150.md](pilot-150.md), [discovery.md](discovery.md), [strategy-e.md](strategy-e.md), [code-mode.md](code-mode.md), [facts.md](facts.md) |
 | Sizes of C and D | Counted from the frozen files. [discovery.md](discovery.md) still gives the older figures of 34 facts and 175 places |

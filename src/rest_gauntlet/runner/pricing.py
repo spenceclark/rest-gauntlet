@@ -49,6 +49,8 @@ class Price(Contract):
     discount: Decimal = Field(default=Decimal(0), ge=0, lt=1)
     """An accepted discount, as a fraction. Preflight stops if the provider lists another."""
     long_context: LongContext | None = None
+    max_input_tokens: int | None = Field(default=None, gt=0)
+    """The provider rejects a longer request, unbilled, so none can cost more than this many."""
 
     def rates_for(self, input_tokens: int) -> Rates:
         if self.long_context and input_tokens > self.long_context.above_input_tokens:
@@ -125,9 +127,16 @@ def cost_bound(usage: UsageRecord, price: Price) -> Decimal | None:
     return _at_dearest(price, tokens, usage.output_tokens)
 
 
-def worst_case(price: Price, *, body_bytes: int, max_tokens: int) -> Decimal:
-    """An upper bound before sending: no more tokens than bytes, at the dearest input rate."""
-    tokens = body_bytes + _HIDDEN_INPUT_TOKENS
+def worst_case(
+    price: Price, *, body_bytes: int, max_tokens: int, counted_tokens: int = 0
+) -> Decimal:
+    """An upper bound before sending: no more tokens than bytes, at the dearest input rate.
+
+    `counted_tokens` is for text that the provider has counted, and `body_bytes` leaves that out.
+    """
+    tokens = counted_tokens + body_bytes + _HIDDEN_INPUT_TOKENS
+    if price.max_input_tokens is not None:
+        tokens = min(tokens, price.max_input_tokens)
     return _at_dearest(price, tokens, max_tokens)
 
 

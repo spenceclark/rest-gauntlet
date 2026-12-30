@@ -12,7 +12,7 @@ from rest_gauntlet.evaluation.cases import load_cases
 from rest_gauntlet.evaluation.regrade import read_records
 from rest_gauntlet.gateway import http_gateway_factory
 from rest_gauntlet.runner import PriceTable, ProviderModels, StopReason
-from rest_gauntlet.spec import load_reduced_spec
+from rest_gauntlet.spec import load_reduced_spec, load_whole_spec
 
 from .forecast import Size, build_forecast, render
 from .preflight import (
@@ -60,6 +60,8 @@ def _parser() -> argparse.ArgumentParser:
         command.add_argument("--cases", type=Path, required=True, help="the public case file")
         command.add_argument("--strategies", type=_strategies, required=True, help="such as A,B")
         command.add_argument("--ceiling", type=Decimal, required=True, help="USD, a hard limit")
+        command.add_argument("--document", choices=("reduced", "whole"), default="reduced")
+        command.add_argument("--tokens-a-minute", type=int, help="space out requests to fit this")
     stop = commands.add_parser("stop", help="let the runs in progress finish, then stop")
     stop.add_argument("directory", type=Path)
     cost = commands.add_parser("forecast", help="cost and duration of a larger schedule")
@@ -104,10 +106,11 @@ def _plan(
         models=choose("model", load_models(args.models_file), args.models),
         prices=PriceTable.load(args.prices),
         limits=Limits.load(args.limits),
-        spec=load_reduced_spec(),
+        spec=load_whole_spec() if args.document == "whole" else load_reduced_spec(),
         attempts=attempts,
         seed=seed,
         concurrency=getattr(args, "concurrency", 1),
+        tokens_a_minute=args.tokens_a_minute,
     )
 
 

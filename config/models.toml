@@ -78,3 +78,13 @@ family = "gpt"
 route = "openai"
 model_id = "gpt-6.2-sol"
 settings = { max_tokens = 16000 }
+
+# For the exploratory head-to-head with the whole API document. High reasoning is Spencer's choice,
+# and OpenAI advises leaving a model that reasons this much 25,000 tokens.
+
+[[model]]
+key = "astra-6.3-high"
+family = "gpt"
+route = "openai"
+model_id = "gpt-6.3-astra"
+settings = { max_tokens = 25000, openai_reasoning_effort = "high" }

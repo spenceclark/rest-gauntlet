@@ -35,6 +35,8 @@ REQUEST_SECONDS = 600.0
 
 # The Anthropic client streams longer replies, and a stream has no single usage object to record.
 MAX_TOKENS_LIMIT = 20_000
+# OpenAI's does not, and OpenAI advises 25,000 for a model that reasons at length.
+OPENAI_MAX_TOKENS_LIMIT = 25_000
 
 # Each run ends its own prompt cache on the stable instructions, for the next run, and on the
 # latest message, for the next turn. OpenAI marks the latest message by default.
@@ -85,8 +87,9 @@ def check_config(config: ModelConfig) -> int:
     if bad := sorted(_FORBIDDEN & set(config.settings)):
         raise ValueError(f"{config.key}: settings not allowed: {', '.join(bad)}")
     max_tokens = config.settings.get("max_tokens")
-    if not isinstance(max_tokens, int) or not 0 < max_tokens <= MAX_TOKENS_LIMIT:
-        raise ValueError(f"{config.key}: set max_tokens between 1 and {MAX_TOKENS_LIMIT}")
+    most = OPENAI_MAX_TOKENS_LIMIT if config.route is Route.OPENAI else MAX_TOKENS_LIMIT
+    if not isinstance(max_tokens, int) or not 0 < max_tokens <= most:
+        raise ValueError(f"{config.key}: set max_tokens between 1 and {most}")
     return max_tokens
 
 
