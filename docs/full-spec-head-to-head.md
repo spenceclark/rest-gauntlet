@@ -56,7 +56,8 @@ answer is "information unavailable", asks for a credit limit, and the word "cred
 - **Paced for the token limit.** This account may send the model 1,000,000 tokens a minute, and cached tokens count, so
   A-ALL can make about four requests a minute. The harness waits before a request that would pass the limit. The run's clock
   stops while it waits, and `paced_seconds` in the record says for how long. **Reported times leave this out.**
-- **The questions have been public since 29 December 2026.** The model's stated knowledge ends in May 2026.
+- **The model has not seen the questions.** They were written in December 2026, the repository was still private when this
+  was planned, and the model's stated knowledge ends in May 2026.
 - **All spending has a hard cap of $70,** with preflight, practice and reruns. The reservation for a request counts the
   document at 240,000 tokens and every other byte as a token.
 
