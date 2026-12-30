@@ -2,12 +2,14 @@
 
 It prints work done in each run for every strategy, ratios for a typical question for Opus and Sol,
 the requests behind Code Mode's limit failures and in F2, what a run cost in E and F2 for each
-model, the reasoning each model used, how well prompt caching worked, and what every paid schedule
-cost. It reads no answer key, and prints no question.
+model, the reasoning each model used, how well prompt caching worked, the head-to-head with the
+whole API document, and what every paid schedule cost. It reads no answer key, and prints no
+question.
 """
 
 import json
 from collections import defaultdict
+from collections.abc import Callable
 from datetime import datetime
 from math import ceil, exp, log
 from pathlib import Path
@@ -17,7 +19,7 @@ from typing import Any
 
 from compare_full_responses import averages, interval, read
 
-from rest_gauntlet.analysis.measures import spend, total_cost
+from rest_gauntlet.analysis.measures import run_seconds, spend, total_cost
 from rest_gauntlet.benchmark.setup import load_models
 from rest_gauntlet.contracts import RunRecord
 from rest_gauntlet.runner import PriceTable
@@ -248,6 +250,37 @@ def print_caching(records: list[Row]) -> None:
         )
 
 
+def print_whole_document() -> None:
+    price = PriceTable.load(Path("config/prices.toml")).find(
+        load_models(Path("config/models.toml"))["astra-6.3-high"]
+    )
+    runs: dict[str, dict[str, RunRecord]] = defaultdict(dict)
+    for record in read([RUNS / "scored-whole-spec"]):
+        runs[record.key.strategy][record.key.case_id] = record
+    prompt, code = runs["A-ALL"], runs["F-ALL"]
+    measures: dict[str, Callable[[RunRecord], float]] = {
+        "cheaper": lambda r: float(total_cost(r.usage, price, spend).known),
+        "faster without waits": run_seconds,
+        "faster with waits": lambda r: run_seconds(r) + r.paced_seconds,
+    }
+    for name, measure in measures.items():
+        wins = sum(measure(code[case]) < measure(prompt[case]) for case in prompt)
+        means = [mean(map(measure, side.values())) for side in (prompt, code)]
+        print(
+            f"F-ALL {name} on {wins} of {len(prompt)}. A-ALL {means[0]:.4g}, F-ALL {means[1]:.4g}"
+        )
+    for strategy, side in runs.items():
+        first = [r.usage[0].cache_read_tokens or 0 for r in side.values()]
+        silent = sum(not any(u.reasoning_tokens for u in r.usage) for r in side.values())
+        waited = sum(r.paced_seconds > 0 for r in side.values())
+        extra = price.rates.cache_write_30m - price.rates.cache_read
+        print(
+            f"{strategy}: {sum(n > 0 for n in first)} first requests read the cache.",
+            f"Writing that instead: ${mean(first) * float(extra) / 1e6:.2f} more.",
+            f"{silent} runs without reasoning, {waited} paced",
+        )
+
+
 def ratio(these: list[float], those: list[float]) -> float:
     return exp(mean(log(one / other) for one, other in zip(these, those, strict=True)))
 
@@ -280,6 +313,7 @@ def main() -> None:
     print_reasoning(smaller + larger)
     print_caching(smaller)
     print_caching(larger)
+    print_whole_document()
     print_spend()
 
 
