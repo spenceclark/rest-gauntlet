@@ -140,13 +140,7 @@ def unknown_arguments(records: Iterable[RunRecord], spec: ReducedSpec) -> int:
 
     FastMCP drops them without an error, so the model gets an unfiltered list instead.
     """
-    known = {
-        operation.operation_id: {
-            parameter["name"]
-            for parameter in spec.document["paths"][operation.path]["get"].get("parameters", [])
-        }
-        for operation in spec.operations
-    }
+    known = tool_parameters(spec)
     count = 0
     for record in records:
         if record.key.strategy is not StrategyId.E:
@@ -159,3 +153,15 @@ def unknown_arguments(records: Iterable[RunRecord], spec: ReducedSpec) -> int:
             if call.name in known and isinstance(arguments, dict):
                 count += len(arguments.keys() - known[call.name])
     return count
+
+
+def tool_parameters(spec: ReducedSpec) -> dict[str, set[str]]:
+    """What each generated tool accepts, without building the tools."""
+    return {
+        # FastMCP ends a tool's name at a double underscore.
+        operation.operation_id.partition("__")[0]: {
+            parameter["name"]
+            for parameter in spec.document["paths"][operation.path]["get"].get("parameters", [])
+        }
+        for operation in spec.operations
+    }

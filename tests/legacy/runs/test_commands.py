@@ -13,9 +13,10 @@ from rest_gauntlet.contracts import Split, StrategyId
 from rest_gauntlet.legacy import fixture, run_freeze, run_plan, runs
 from rest_gauntlet.legacy.__main__ import main
 from rest_gauntlet.legacy.run_cases import PUBLISHED
-from rest_gauntlet.legacy.run_status import unknown_arguments
+from rest_gauntlet.legacy.run_status import tool_parameters, unknown_arguments
 from rest_gauntlet.runner import ProviderModels
-from rest_gauntlet.strategies.generated_tools import GeneratedTools
+from rest_gauntlet.strategies.generated_tools import GeneratedTools, _server
+from rest_gauntlet.spec import load_reduced_spec
 from rest_gauntlet.stubs import stub_spec
 
 from .helpers import RECORDS, SPECS, FakeCopies, Provider, go, paired_cases, plan, recorded
@@ -133,3 +134,13 @@ async def test_generated_tools_drop_an_unknown_argument_and_it_is_counted(tmp_pa
     assert len(records) == 16
     assert {event.query for record in records for event in record.gateway_events} == {"part=1"}
     assert unknown_arguments(records, stub_spec()) == len(records)
+
+
+async def test_the_expected_arguments_are_those_of_all_150_real_tools() -> None:
+    spec = load_reduced_spec()
+    async with httpx2.AsyncClient(base_url="http://gateway") as client:
+        tools = await _server(spec, client).list_tools()
+    assert len(tools) == 150
+    assert tool_parameters(spec) == {
+        tool.name: set(tool.parameters.get("properties", {})) for tool in tools
+    }
