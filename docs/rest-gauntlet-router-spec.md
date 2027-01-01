@@ -1,4 +1,4 @@
-# REST Gauntlet, Part 2
+# REST Gauntlet, Part 3
 
 ## Can an agent learn when to call a stronger model?
 
@@ -6,7 +6,9 @@
 
 A user comes back a week later and flags an answer as wrong. Can a model work out what went wrong, write a rule that recognises similar requests in future, and show that following that rule is worth the money?
 
-Build this as a second experiment in [REST Gauntlet](https://github.com/spenceclark/rest-gauntlet). Keep the first study reproducible. The output is a working router, an inspectable history of how its rules changed, and a benchmark that can give an honest negative result.
+**Deferred until [Part 2, the legacy enterprise API experiment](rest-gauntlet-legacy-api-spec.md), is complete.** This is the original routing proposal. Revisit its fixture, feedback volume, model pair and budget using Part 2 results before implementation. Use previously evaluated cases for historical evidence only. Reserve fresh scenarios for routing evaluation.
+
+Build this as the third experiment in [REST Gauntlet](https://github.com/spenceclark/rest-gauntlet). Keep the earlier studies reproducible. The output is a working router, an inspectable history of how its rules changed, and a benchmark that can give an honest negative result.
 
 ### The decision this should inform
 
