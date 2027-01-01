@@ -43,7 +43,7 @@ A change is silent if a careless answer still looks right.
 | Day-first dates | Silent when the day is 12 or lower | Every tool that can return a sales date, also inside another record, says DD/MM/YYYY |
 | A page holds 25 rows, whatever was asked for | Silent | The parameter says so. The response gives `page_size` and `total_rows` |
 | A page has no link to the next one | Silent | `total_rows` is more than the rows received |
-| A long page is cut at the 24,000-character cap. Page 2 then skips the rows that were cut | Silent if the notice is ignored | The usual notice says that the response was cut. A smaller page is needed |
+| A long page is cut at the 24,000-character cap, except for the code strategies (F2 and F-all). Page 2 then skips the rows that were cut | Silent if the notice is ignored | The usual notice says that the response was cut. A smaller page is needed |
 | A status without its label | Silent if the code is guessed | The description sends the reader to the status operations |
 | A custom status: `cond` has the general code and `cond_ext` the exact one | Silent | The description says that the `_ext` code is the exact one |
 | A filter under its old name | Silent with generated tools, which drop it. A 400 with B, C and D | The tool's own parameters |
