@@ -77,7 +77,7 @@ On 1 January 2027, reading only. The copy's table fingerprints still match.
 ## Known gaps
 
 - **Three faults are InvenTree's own**, and are the same in all four profiles. `has_pricing` on transfer order lines, sorting
-  stock counts by `user` and sorting the location tree by `subcats` or `subcategories` give a 500.
+  stock counts by `user` and sorting the location tree by `subcategories` give a 500.
 - **`/api/part/thumbs/` has no fixed order**, so its pages overlap in the original too. Nothing about orders, stock or
   companies depends on it.
 - InvenTree's sort orders were stable in every check. That was observed and is not guaranteed.
