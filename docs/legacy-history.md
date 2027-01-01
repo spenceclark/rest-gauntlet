@@ -65,7 +65,8 @@ does not show that they are two.
 The competitor's software could not change an order after it was issued. Staff cancelled the order and entered it
 again. Both came across:
 
-- The cancelled order has the customer's own reference, and its description names the order that replaced it.
+- The cancelled order has the customer's own reference, and its description names the order that replaced it. Its
+  lines are the goods as first ordered, so its quantities and total differ from the replacement's.
 - The replacement has the goods, the shipments and the later history. Its customer reference is blank, because the
   form for entering an order again did not ask for one.
 
@@ -74,7 +75,7 @@ A customer who quotes their own reference is therefore quoting the cancelled ord
 ### Part consignments
 
 The competitor sent some orders in parts, and recorded each part as its own shipment. An order has one dispatch date of its own,
-which is the date of its last shipment. A tracking number or an invoice number identifies one shipment, not an order.
+which is normally the date of its last shipment. A tracking number or an invoice number identifies one shipment, not an order.
 
 ### Delivery dates
 
@@ -117,6 +118,8 @@ but it does not count as in stock. People use "how much do we have" both for wha
 ## What did not change
 
 - No record of a part, category, bill of materials, build order, transfer order or return order was changed in the merger.
+  But the stock totals that are shown with parts, bill of materials lines, build order lines, transfer order lines and sales
+  order lines are counted from the stock, so quarantine lowers them.
 - Many customers, suppliers, orders, shipments and stock items were not involved, and their records are as they were.
 - **The audit log is not a full history of the merger.** The bulk loads wrote to the database directly, so the log has no entry for
   them. Its older entries show what was true when they were written. The current record is the one to rely on.
@@ -127,7 +130,7 @@ but it does not count as in stock. People use "how much do we have" both for wha
 For whoever builds and tests the interface. These are the values to expect in the modified copy:
 
 - A shipment that was sent can have a null delivery date. Customer reference can be blank. Shipment references are text.
-- Company names, location names, contact names and supplier SKUs are not unique.
+- Location names, contact names and supplier SKUs are not unique, and one company's name can contain another's.
 - A purchase order line's quantity can be small beside the stock that it became. Prices per pack can be large.
 - A Complete order can have lines that are not complete.
 - New records have IDs above the existing ones, and some sales order references are far outside the usual sequence.
@@ -136,5 +139,5 @@ The families above are chosen so that the two kinds of change cross:
 
 | | Records unchanged | Records modified |
 |---|---|---|
-| **Interface unchanged** | Contacts of uninvolved companies, project codes, prices by the piece | Accounts, packs, shared SKUs, purchase orders closed short |
-| **Interface changed** | Parts, bills of materials, build orders, uninvolved sales orders and stock | Orders entered again, part consignments, delivery dates, the depot, quarantine |
+| **Interface unchanged** | Contacts of uninvolved companies, project codes, purchases by the piece | Accounts, packs, shared SKUs, purchase orders closed short |
+| **Interface changed** | Parts, bills of materials and build orders, apart from their stock totals. Uninvolved sales orders and stock | Orders entered again, part consignments, delivery dates, the depot, quarantine |
