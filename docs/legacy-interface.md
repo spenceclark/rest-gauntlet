@@ -6,7 +6,7 @@ is in `src/rest_gauntlet/legacy/interface/`.
 ```
 uv run python -m rest_gauntlet.legacy.interface        # prints the legacy OpenAPI document
 uv run pytest tests/legacy/interface                   # offline
-uv run pytest -m live tests/legacy/interface           # every mapping, against the `original` copy
+uv run pytest -m live tests/legacy/interface           # every mapping, against both copies
 ```
 
 **To write or review questions, use the printed document and not the registry.** `families.py` is the registry. The facade
@@ -64,15 +64,17 @@ least one changed operation on their reference route.
 - InvenTree's own errors name the public parameter.
 - Nothing else is refused that the original accepts, and no request is widened.
 
-## What was checked against the original copy
+## What was checked against the two copies
 
-On 1 January 2027, reading only. The copy's table fingerprints still match.
+On 1 January 2027, reading only. Both copies' table fingerprints still match. Every check but the last was run on the
+`original` copy and on the `modified` one, and compares the two contracts over the same records.
 
 | Check | Result |
 |---|---|
-| Every operation with a record, with all optional details, two pages of each list | 141 of 141 give the original records when read back, with every label found again from its code |
+| Every operation with a record, with all optional details, two pages of each list | 141 of 141 give the same records when read back, with every label found again from its code |
 | Every filter of the 29 changed lists | The same count and the same first rows |
-| Pages: all of them for lists up to 1,000 rows, and first, middle and last of longer ones. The page past the end. The middle page in every sort order | The same rows as the original. No gap or repeat, with the one exception below |
+| Pages: all of them for lists up to 1,000 rows, and first, middle and last of longer ones. The page past the end. The middle page in every sort order | The same rows as in the original contract. No gap or repeat, with the one exception below |
+| Every row of 28 of the changed lists, on the `modified` copy | 13,627 rows, no difference |
 | Part 1's reference routes, in the new contract | Every one works, to the last row it needs. None takes more than 16 requests, counting those repeated with a smaller page after a cut |
 
 ## Known gaps
@@ -82,8 +84,6 @@ On 1 January 2027, reading only. The copy's table fingerprints still match.
 - **`/api/part/thumbs/` has no fixed order**, so its pages overlap in the original too. Nothing about orders, stock or
   companies depends on it.
 - InvenTree's sort orders were stable in every check. That was observed and is not guaranteed.
-- **Only the original records have been tried.** The Enterprise profile puts this contract over the modified records, and
-  the live checks have not been run there.
 - Purchasing is unchanged, but its records can contain a part, which has production's names.
 - Operation IDs differ from Part 1's. `operation_ids()` gives the original of each, for the analysis of distractors.
 

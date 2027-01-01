@@ -1,4 +1,4 @@
-"""The legacy contract against the original copy: uv run pytest -m live tests/legacy/interface
+"""The legacy contract against both copies: uv run pytest -m live tests/legacy/interface
 
 Each check asks the same thing in both contracts and compares the answers. Reads only.
 """
@@ -16,11 +16,14 @@ from rest_gauntlet.legacy.facade import FacadeTrace, profile_gateways
 from rest_gauntlet.legacy.interface import load_legacy_spec
 from rest_gauntlet.legacy.interface.families import FAMILIES
 from rest_gauntlet.legacy.interface.registry import Family, row_schema
-from rest_gauntlet.legacy.profiles import Profile
+from rest_gauntlet.legacy.profiles import ApiContract, Profile, Records
 
 from .decode import SCHEMAS, Codes, decode, original
 
-pytestmark = pytest.mark.live
+pytestmark = [
+    pytest.mark.live,
+    pytest.mark.parametrize("records", list(Records)),
+]
 
 # Other threads may be reading the same copy, and speed is not what is tested here.
 MANY = WIDE.model_copy(
@@ -46,6 +49,10 @@ BROKEN = {
 UNSTABLE = {"part_thumbs_list"}
 
 
+def profile(contract: ApiContract, records: Records) -> Profile:
+    return next(p for p in Profile if (p.contract, p.records) == (contract, records))
+
+
 async def body(gateway: ApiGateway, path: str, query: Query) -> Any:
     response = await gateway.get(path, query)
     assert response.status_code == 200, (path, query, response.text)
@@ -59,15 +66,17 @@ def legacy_page(family: Family | None, limit: int, offset: int) -> dict[str, int
     return {"limit": limit, "offset": offset}
 
 
-async def test_every_operation_round_trips() -> None:
+async def test_every_operation_round_trips(records: Records) -> None:
     traces: list[FacadeTrace] = []
     different, missing = [], set()
     seen: set[str] = set()
     codes: Codes = []
     labels: Codes = []
     async with (
-        profile_gateways(Profile.CLEAN, MANY)(KEY) as clean,
-        profile_gateways(Profile.LEGACY, MANY, trace=traces.append)(KEY) as legacy,
+        profile_gateways(profile(ApiContract.ORIGINAL, records), MANY)(KEY) as clean,
+        profile_gateways(profile(ApiContract.LEGACY, records), MANY, trace=traces.append)(
+            KEY
+        ) as legacy,
     ):
         samples = LivePaths(clean)
         for id_, (template, get) in GETS.items():
@@ -113,14 +122,14 @@ async def test_every_operation_round_trips() -> None:
 
 
 @pytest.mark.parametrize("id_", LISTS)
-async def test_the_pages_join_up(id_: str) -> None:
+async def test_the_pages_join_up(id_: str, records: Records) -> None:
     """Every page in the usual order, or first, middle and last of a very long list. Then past the
     end, and the middle page in each other order that the contract offers."""
     (path, get), family = GETS[id_], FAMILY[id_]
     row, _ = row_schema(get, SCHEMAS)
     async with (
-        profile_gateways(Profile.CLEAN, MANY)(KEY) as clean,
-        profile_gateways(Profile.LEGACY, MANY)(KEY) as legacy,
+        profile_gateways(profile(ApiContract.ORIGINAL, records), MANY)(KEY) as clean,
+        profile_gateways(profile(ApiContract.LEGACY, records), MANY)(KEY) as legacy,
     ):
 
         async def both(order: str | None, page: int) -> list[Any]:
@@ -155,12 +164,12 @@ async def test_the_pages_join_up(id_: str) -> None:
 
 
 @pytest.mark.parametrize("id_", LISTS)
-async def test_every_filter_selects_the_same_rows(id_: str) -> None:
+async def test_every_filter_selects_the_same_rows(id_: str, records: Records) -> None:
     (path, get), family = GETS[id_], FAMILY[id_]
     row, _ = row_schema(get, SCHEMAS)
     async with (
-        profile_gateways(Profile.CLEAN, MANY)(KEY) as clean,
-        profile_gateways(Profile.LEGACY, MANY)(KEY) as legacy,
+        profile_gateways(profile(ApiContract.ORIGINAL, records), MANY)(KEY) as clean,
+        profile_gateways(profile(ApiContract.LEGACY, records), MANY)(KEY) as legacy,
     ):
         sample = (await body(clean, path, {"limit": 25}))["results"]
         for param in get["parameters"]:
@@ -190,8 +199,8 @@ async def test_every_filter_selects_the_same_rows(id_: str) -> None:
                     assert decode(after, path, []) == original(before, path, []), name
 
 
-async def test_links_and_errors_use_the_public_names() -> None:
-    async with profile_gateways(Profile.LEGACY, WIDE)(KEY) as legacy:
+async def test_links_and_errors_use_the_public_names(records: Records) -> None:
+    async with profile_gateways(profile(ApiContract.LEGACY, records), WIDE)(KEY) as legacy:
         first = await body(legacy, "/api/order/so/", {"enteredAfter": "03/04/2026", "limit": 7})
         query = first["next"].partition("?")[2]
         assert query == "enteredAfter=03%2F04%2F2026&limit=7&offset=7"
@@ -213,12 +222,12 @@ async def test_links_and_errors_use_the_public_names() -> None:
             assert set(json.loads(response.text)) == names, response.text
 
 
-async def test_the_document_describes_the_responses() -> None:
+async def test_the_document_describes_the_responses(records: Records) -> None:
     """Every field that the legacy API sends is in its document, where the original's was."""
     spec = load_legacy_spec()
     schemas = spec.document["components"]["schemas"]
     unknown: set[tuple[str, str]] = set()
-    async with profile_gateways(Profile.LEGACY, WIDE)(KEY) as legacy:
+    async with profile_gateways(profile(ApiContract.LEGACY, records), WIDE)(KEY) as legacy:
         samples = LivePaths(legacy)
         for operation in spec.operations:
             if "{" in operation.path or operation.path in EMPTY:
