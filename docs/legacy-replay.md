@@ -39,14 +39,16 @@ Of all 40 questions:
 
 ## How the readings were chosen
 
-Each was settled before any model ran.
+**These are proposals, and the owner may overrule them until the replay starts.** They were written before any model ran, and
+must not change after one has.
 
 - **A customer is a legal entity.** Where a question names a customer that now has two company records with one tax ID, the
   orders of both count, because a note in the API says that they are one. A question that needs a single company ID for such
   a customer is dropped.
 - **"In stock" and "in any condition" now conflict** for stock in quarantine. The API does not count it as in stock. "Any
-  condition" says to count it. Questions whose answer depends on this are dropped. If the owner picks a reading, both sets
-  of keys exist.
+  condition" says to count it. Four questions depend on this, and are dropped. Keys for both readings are
+  ready, each checked in the same way. Counting every condition makes all four stable, and the API's own count makes all four
+  changed. Either gives 39 questions and 312 runs.
 
 ## What was checked
 
@@ -61,13 +63,14 @@ On 1 January 2027, reading only, with no model calls:
 ## Running it
 
 Use the private copy of the question file, which leaves out the dropped ones. Its questions are exact copies, so the runner
-still treats them as development material. One attempt for each model is 280 runs, not 320.
+still treats them as development material. One attempt for each model is 280 runs. The example in
+[legacy-runs.md](legacy-runs.md) gives Part 1's whole file, which is 320 runs that these keys cannot grade.
 
 ```
 uv run python -m rest_gauntlet.legacy check-cases --cases ~/.rest-gauntlet/legacy/dev-cases/replay/cases.yaml --keys ~/.rest-gauntlet/legacy/dev-cases/replay/keys.yaml
 uv run python -m rest_gauntlet.legacy pilot replay-1 --cases ~/.rest-gauntlet/legacy/dev-cases/replay/cases.yaml
 ```
 
-`grade` needs the same two files. It refuses a question that has no key, so do not run Part 1's whole file with these keys.
+`grade` needs the same two files, and refuses a question that has no key.
 
 With 35 questions the four profile orders are not used exactly equally often: one of them is used once less.
