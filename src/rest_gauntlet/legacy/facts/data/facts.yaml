@@ -1,0 +1,1743 @@
+# The fact register of Part 2: what strategies C and D are told about the legacy API and its
+# records. See docs/legacy-facts.md. Names are those of the legacy contract.
+# Locked. After an edit, run: uv run python -m rest_gauntlet.legacy.facts
+version: 2
+inventree_commit: 0c74e31486ebc4b6429a5ee466e9d098acf85441
+facts:
+
+  # What each team did to the API
+
+  - id: company-ids
+    statement: >-
+      One company has the same ID everywhere, under several names. It is `accountRef` on account
+      orders and returns, `consignee` on stock items, `supplier` on purchase orders and supplier
+      parts, and `company` on contacts and addresses.
+    source:
+      path: docs/legacy-history.md
+      quote: The same company ID appears under a different field name in each family.
+    verification: >-
+      Each of these fields holds the company that SQL links to the record, and the filters count the
+      same records.
+    affects:
+      - schema: SalesOrder
+        properties: [accountRef]
+        semantic_type: CompanyId
+        note: &company >-
+          A company ID. The same company is `accountRef` on account orders and returns, `consignee`
+          on stock items, and `supplier` or `company` elsewhere.
+      - schema: ReturnOrder
+        properties: [accountRef]
+        semantic_type: CompanyId
+        note: *company
+      - schema: StockItem
+        properties: [consignee]
+        semantic_type: CompanyId
+        note: *company
+      - operations: [account_order_list, account_return_list]
+        parameters: [accountRef]
+        semantic_type: CompanyId
+        note: Takes a company ID.
+      - operations: [stock_list]
+        parameters: [consignee]
+        semantic_type: CompanyId
+        note: Takes a company ID.
+
+  - id: ids-as-text
+    statement: >-
+      Stock items, bins, stock test results and transfers write every record ID as text, such as
+      "82", and their own ID is `rec_id`. Other records write the same ID as a number and call their
+      own ID `pk`.
+    source:
+      path: docs/legacy-history.md
+      quote: Sends record IDs as text, because its scanners did.
+    verification: >-
+      Every ID on these records is text with the digits that SQL has, and account movements and
+      works order allocations hold the same stock item IDs as numbers.
+    affects:
+      - schema: StockItem
+        properties: [rec_id]
+        semantic_type: StockItemId
+        note: &text >-
+          This record's ID, written as text. Other records write the same ID as a number.
+      - schema: Location
+        properties: [rec_id]
+        note: *text
+      - schema: TransferOrder
+        properties: [rec_id]
+        note: *text
+      - schema: StockItemTestResult
+        properties: [rec_id]
+        note: *text
+
+  - id: day-first-dates
+    statement: >-
+      Calendar dates on account orders, their lines and despatches, and returns are DD/MM/YYYY, both
+      in responses and in filters. So 03/04/2026 is 3 April. Dates on all other records are
+      YYYY-MM-DD, and so are timestamps such as `updatedAt`.
+    source:
+      path: docs/legacy-history.md
+      quote: A day-first date with a low day number also looks like a valid month-first date.
+    verification: >-
+      Every date on these records is the SQL date with the day first, including dates that would
+      also be valid with the month first. The filters count by the day-first date and refuse
+      YYYY-MM-DD. Dates on other records match SQL as YYYY-MM-DD.
+    affects:
+      - schema: SalesOrder
+        properties: [enteredDate, releasedDate, startDate, promisedDate, despatchDate]
+        note: &day_first The day comes first, so 03/04/2026 is 3 April.
+      - schema: SalesOrderLineItem
+        properties: [promisedDate]
+        note: *day_first
+      - schema: SalesOrderShipment
+        properties: [despatchDate, podDate]
+        note: *day_first
+      - schema: ReturnOrder
+        properties: [enteredDate, releasedDate, startDate, promisedDate, completeDate]
+        note: *day_first
+      - schema: ReturnOrderLineItem
+        properties: [promisedDate, bookedInDate]
+        note: *day_first
+      - operations: [account_order_list, account_return_list]
+        parameters: &sales_dates
+          - enteredBefore
+          - enteredAfter
+          - promisedBefore
+          - promisedAfter
+          - startDateBefore
+          - startDateAfter
+          - completedBefore
+          - completedAfter
+        note: *day_first
+
+  - id: codes-without-labels
+    statement: >-
+      Stock items and transfers show a status as a code without its label. `cond` on a stock item
+      and `state` on a transfer are built-in codes. `cond_ext` and `state_ext`, when set, are the
+      exact codes, which can be custom ones based on the built-in code or repeat it. The stock status endpoint
+      lists the labels for stock items. Transfers have no status endpoint of their own, so ask the
+      generic status endpoint for TransferOrderStatus.
+    source:
+      path: docs/legacy-interface.md
+      quote: "`cond` has the general code and `cond_ext` the exact one"
+    verification: >-
+      Both codes match SQL on every record. Some stock has a custom code, whose label and built-in
+      code match the custom state table. The two endpoints explain every code in use.
+    affects:
+      - schema: StockItem
+        properties: [cond]
+        note: >-
+          A built-in status code. Its label is in the stock status endpoint. If `cond_ext` is set,
+          that is the exact code.
+      - schema: StockItem
+        properties: [cond_ext]
+        note: >-
+          The exact status code, if set. It can be a custom one based on the code in `cond`. The
+          stock status endpoint lists the labels.
+      - schema: TransferOrder
+        properties: [state]
+        note: >-
+          A built-in status code. Its label is in the generic status endpoint, under
+          TransferOrderStatus. If `state_ext` is set, that is the exact code.
+      - schema: TransferOrder
+        properties: [state_ext]
+        note: The exact status code, if set.
+
+  - id: numbered-pages
+    statement: >-
+      Lists of stock, bins, transfers, parts, categories, product structures and works orders have
+      numbered pages. `page` starts at 1. A page has at most 25 rows, even if `page_size` asks for
+      more, and the response has no link to the next page. `total_rows` is the number of all matching
+      records, so ask for more pages until you have that many.
+    source:
+      path: docs/legacy-interface.md
+      quote: A page size above 25 is not an error. It gives 25 rows, and the response says so.
+    verification: >-
+      Every such list gives 25 rows when asked for 100 and has more, or gives all it has. The total
+      matches the rows of all pages together, and the page after the last is empty.
+    affects:
+      - operations: &numbered
+          - stock_list
+          - bin_list
+          - bin_tree
+          - bin_type_list
+          - stock_test_list
+          - xfer_list
+          - xfer_line_list
+          - xfer_alloc_list
+          - pt_mstr_list
+          - pt_cat_list
+          - pt_cat_tree
+          - pt_cat_param_list
+          - pt_rel_list
+          - pt_count_hist_list
+          - pt_test_list
+          - pt_image_list
+          - ps_mstr_list
+          - ps_sub_list
+          - wo_mstr_list
+          - wo_det_list
+          - wo_issue_list
+        parameters: [page]
+        note: >-
+          Starts at 1. The response has no link to the next page. `total_rows` is the number of all
+          matching records, so ask for more pages until you have that many.
+      - operations: *numbered
+        parameters: [page_size]
+        note: A page has at most 25 rows, even if you ask for more.
+
+  - id: list-paging
+    statement: >-
+      Lists that take `limit` return an object with `count` and `results` when it is 1 or more.
+      `count` is the number of all matching records, not only those on the page. Without `limit`, or
+      with `limit=0`, the response is a plain array of every match and `offset` is ignored. The few
+      lists that take neither `limit` nor `page`, such as feature flags and importer models, always
+      return a plain array.
+    source:
+      path: src/backend/InvenTree/InvenTree/settings.py
+      quote: "'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.LimitOffsetPagination'"
+    verification: Response shapes and counts are compared with and without `limit` on several lists.
+    affects:
+      - operations: &limited
+          - company_list
+          - company_contact_list
+          - company_address_list
+          - company_part_list
+          - company_price_break_list
+          - order_po_list
+          - order_po_line_list
+          - order_po_extra_line_list
+          - account_order_list
+          - account_order_line_list
+          - account_order_charge_list
+          - account_movement_list
+          - despatch_list
+          - account_return_list
+          - account_return_line_list
+          - account_return_charge_list
+          - pricing_internal_price_list
+          - pricing_sale_price_list
+          - parameter_list
+          - parameter_template_list
+          - note_list
+          - project_code_list
+          - generic_status_custom_list
+          - units_list
+          - audit_list
+        parameters: [limit]
+        note: >-
+          With 1 or more, the response has `results` and a `count` of all matching records, not only
+          those on the page. Without it, or with 0, the response is a plain array of every match.
+      - operations: *limited
+        parameters: [offset]
+        note: Ignored unless `limit` is 1 or more.
+
+  # What the merger did to the records
+
+  - id: customer-accounts
+    statement: >-
+      A customer that both merged firms served has two company records with the same `tax_id`, and
+      they are one legal entity. The account in use is active. The other is inactive, has a short
+      code as its name, and holds the customer's older orders. Each account shows only its own
+      orders. A note on the account in use names the other one. Searching companies covers `tax_id`.
+    source:
+      path: docs/legacy-history.md
+      quote: "The two have the **same tax ID**, which is what makes them one legal entity."
+    verification: >-
+      Companies that share a tax ID come in pairs of one active and one inactive account. All orders
+      of the inactive one are older, a search for the usual name finds only the active one, a search
+      for the tax ID finds both, and a note on the active one names the other.
+    affects:
+      - schema: Company
+        properties: [tax_id]
+        note: >-
+          Two company records with the same value are one legal entity. A customer that both merged
+          firms served has an active account and an inactive one with its older orders. Company
+          `search` covers this field.
+      - schema: Company
+        properties: [active]
+        note: >-
+          An inactive customer account can hold the older orders of a customer whose current account
+          has the same `tax_id`. A note on the current account names it.
+      - operations: [account_order_list]
+        parameters: [accountRef]
+        note: >-
+          Finds the orders of this account only. The same customer can have older orders under a
+          second, inactive account with the same `tax_id`.
+
+  - id: similar-company-names
+    statement: >-
+      A similar name does not show that two company records are the same customer, and a different
+      name does not show that they are two. Companies with different `tax_id` values are separate
+      legal entities with their own orders.
+    source:
+      path: docs/legacy-history.md
+      quote: >-
+        A similar name does not show that two records are one customer, and a different name does not
+        show that they are two.
+    verification: >-
+      Some active customers have a name that contains another's, a different tax ID and orders of
+      their own, and accounts that share a tax ID have names with nothing in common.
+    affects:
+      - schema: Company
+        properties: [name]
+        note: >-
+          Similar names can belong to separate legal entities, and different names to one. Compare
+          `tax_id`.
+
+  - id: orders-entered-again
+    statement: >-
+      Some account orders were cancelled and entered again as a new order, because the old software
+      could not change an order. The `description` of the cancelled order names the order that
+      replaced it. The customer's own reference, `accountOrderNo`, stayed on the cancelled order and
+      is blank on the replacement. The replacement has the goods and the despatches, and its
+      quantities and total can differ.
+    source:
+      path: docs/legacy-history.md
+      quote: >-
+        A customer who quotes their own reference is therefore quoting the cancelled order.
+    verification: >-
+      Every cancelled order whose description names another order has a customer reference and no
+      despatch. The order it names is on the same account, has a blank reference and despatches, and
+      has a different total.
+    affects:
+      - schema: SalesOrder
+        properties: [accountOrderNo]
+        note: >-
+          The customer's own reference. If an order was cancelled and entered again, this stayed on
+          the cancelled order and is blank on the one that replaced it.
+      - schema: SalesOrder
+        properties: [description]
+        note: >-
+          On a cancelled order that was entered again, this names the order that replaced it, which
+          has the goods and the despatches. Quantities and totals of the two can differ.
+
+  - id: part-consignments
+    statement: >-
+      An account order can be sent in several despatches. Each has its own `despatchDate`,
+      `trackingNumber` and `invoiceNumber`, which say nothing about the rest of the order. The
+      order's own `despatchDate` is normally the date of its last despatch. `despatchCount` counts
+      all its despatches and `despatchesSent` those already sent.
+    source:
+      path: docs/legacy-history.md
+      quote: >-
+        An order has one dispatch date of its own, which is normally the date of its last shipment.
+    verification: >-
+      Both counts match SQL. Some orders have several sent despatches with different dates, and on
+      all but at most one the order has the latest of them.
+    affects:
+      - schema: SalesOrderShipment
+        properties: [trackingNumber, invoiceNumber]
+        note: >-
+          Belongs to this despatch, not to the whole order, which can have others.
+      - schema: SalesOrder
+        properties: [despatchDate]
+        note: >-
+          Normally the date of the order's last despatch. Earlier despatches have their own dates.
+      - schema: SalesOrder
+        properties: [despatchCount]
+        note: All despatches of the order, including those not sent yet.
+      - schema: SalesOrder
+        properties: [despatchesSent]
+        note: Only despatches that were sent.
+
+  - id: delivery-dates
+    statement: >-
+      A despatch was sent only if `despatchDate` is set. An empty `podDate` on a sent despatch means
+      that no delivery was recorded there. It does not show that the goods did not arrive, and the
+      despatch date does not stand in for it. For some of these, the carrier's confirmation is in a
+      note on the account order, whose `model_type` is order.salesorder. For others no date was kept.
+    source:
+      path: docs/legacy-history.md
+      quote: >-
+        It does not mean that the goods did not arrive, and the dispatch date is not a substitute.
+    verification: >-
+      The two filters match SQL. Some sent despatches have no delivery date, and notes on some of
+      their orders, but not all, quote the despatch's tracking number.
+    affects:
+      - schema: SalesOrderShipment
+        properties: [despatchDate]
+        note: Empty means that the despatch has not been sent. This is not a delivery date.
+      - schema: SalesOrderShipment
+        properties: [podDate]
+        note: &pod >-
+          Empty on a sent despatch means that no delivery was recorded here, not that the goods did
+          not arrive. A note on the account order can have the carrier's confirmation. For some
+          despatches no date was kept anywhere.
+      - operations: [despatch_list]
+        parameters: [isDelivered]
+        note: >-
+          Tests whether `podDate` is set. Despatches without it can have arrived.
+      - schema: Note
+        properties: [content]
+        note: >-
+          A note on an account order, with `model_type` order.salesorder, can have the carrier's
+          confirmation of a delivery that is missing from `podDate`.
+
+  - id: orders-closed-short
+    statement: >-
+      An order can be Complete although not all of it was supplied. The lines show it. On a purchase
+      order line, `received` is then below `quantity`. On an account order line, `qtyDespatched` is
+      below `qty`. The order then has fewer `completed_lines` than `line_items`, or fewer `linesDone`
+      than `lineCount`. An order's total price is for the quantity ordered, not the quantity supplied.
+    source:
+      path: docs/legacy-history.md
+      quote: "An order's total price is for the quantity ordered."
+    verification: >-
+      Both order types have Complete orders with short lines. Their counts of finished lines are
+      below their counts of lines, and their totals add up from ordered and not supplied quantities.
+    affects:
+      - schema: PurchaseOrder
+        properties: [status]
+        note: &short Complete does not show that everything was supplied. Compare the lines.
+      - schema: SalesOrder
+        properties: [status]
+        note: *short
+      - schema: PurchaseOrderLineItem
+        properties: [received]
+        note: Can be below `quantity` even if the order is Complete.
+      - schema: SalesOrderLineItem
+        properties: [qtyDespatched]
+        note: Can be below `qty` even if the order is Complete.
+      - schema: PurchaseOrder
+        properties: [completed_lines]
+        note: Below `line_items` on a Complete order that was closed short.
+      - schema: SalesOrder
+        properties: [linesDone]
+        note: Below `lineCount` on a Complete order that was closed short.
+      - schema: PurchaseOrder
+        properties: [total_price]
+        note: &ordered This is for the quantity ordered, not the quantity supplied.
+      - schema: SalesOrder
+        properties: [orderTotal]
+        note: *ordered
+
+  - id: shared-skus
+    statement: >-
+      An SKU is not unique. Supplier parts of two suppliers can have the same `SKU`, with different
+      pack sizes, currencies and prices. Use the supplier as well as the SKU to identify an offer.
+    source:
+      path: docs/legacy-history.md
+      quote: so an SKU alone does not identify an offer
+    verification: >-
+      Some SKUs belong to supplier parts of two suppliers with different pack sizes, and the filter
+      returns both.
+    affects:
+      - schema: SupplierPart
+        properties: [SKU]
+        note: &sku >-
+          Not unique. Two suppliers can use the same SKU, with different pack sizes, currencies and
+          prices.
+      - operations: [company_part_list]
+        parameters: [SKU]
+        note: *sku
+      - schema: PurchaseOrderLineItem
+        properties: [sku]
+        note: *sku
+      - schema: StockItem
+        properties: [SKU]
+        note: *sku
+
+  - id: bin-names
+    statement: >-
+      Bin names are not unique. Rooms at two sites can have the same `name`, and only `full_path`
+      tells them apart.
+    source:
+      path: docs/legacy-history.md
+      quote: only the full location path tells them apart
+    verification: >-
+      Some bins share a name and hold stock, every full path is different, and the name filter
+      returns each bin with that name.
+    affects:
+      - schema: Location
+        properties: [name]
+        note: Not unique. Rooms at two sites can have the same name. Compare `full_path`.
+      - schema: Location
+        properties: [full_path]
+        note: Unique, unlike `name`.
+      - operations: [bin_list]
+        parameters: [name]
+        note: Can find more than one bin, because rooms at two sites can have the same name.
+
+  - id: quarantined-stock
+    statement: >-
+      Quarantined stock, `cond` 75, is still in its bin with its `qty`, but it is not in stock. It is
+      left out of `countable`, and of the stock totals on parts, product structures and order lines.
+      A bin's `item_count` includes it.
+    source:
+      path: docs/legacy-history.md
+      quote: "It is still in its location with its quantity, but it does not count as in stock."
+    verification: >-
+      Quarantined items in a bin have a quantity and are not countable. Parts that hold them have
+      totals that equal their countable stock only, and bins count them.
+    affects:
+      - schema: StockItem
+        properties: [qty]
+        note: Quarantined stock keeps its quantity here although it is not in stock. See `countable`.
+      - schema: StockItem
+        properties: [cond]
+        note: Code 75 is Quarantined. Such stock is still in its bin but is not in stock.
+      - schema: Part
+        properties: [stk]
+        note: &usable Leaves out quarantined stock.
+      - schema: BomItem
+        properties: [avail]
+        note: *usable
+      - schema: BuildLine
+        properties: [avail]
+        note: *usable
+      - schema: SalesOrderLineItem
+        properties: [availableStock]
+        note: *usable
+      - schema: Location
+        properties: [item_count]
+        note: Includes quarantined stock.
+
+  - id: audit-log-gaps
+    statement: >-
+      The audit log is not a full history. Records that were loaded in bulk in the merger have no
+      entry for it, and an older entry shows what was true when it was written. Take current values
+      from the record itself. The `changes` in an entry use the API's original field names, and
+      their dates are YYYY-MM-DD.
+    source:
+      path: docs/legacy-history.md
+      quote: "The audit log is not a full history of the merger."
+    verification: >-
+      Some account orders and stock items have no entry of their creation, and the last status in the
+      log differs from the current one on some stock items. Entries about account orders use the
+      original names and dates.
+    affects:
+      - schema: AuditLogEntry
+        properties: [changes]
+        note: >-
+          What was true when the entry was written. Records loaded in bulk have no entry for it, so
+          take current values from the record itself. Uses the API's original field names, with dates
+          as YYYY-MM-DD.
+      - operations: [audit_list]
+        parameters: [model_id]
+        note: Records that were loaded in bulk have no entry for it.
+
+  # Identifiers
+
+  - id: purchase-line-part-ids
+    statement: >-
+      On a purchase order line, `part` is a supplier part ID, not an internal part ID.
+      `internal_part` is the internal part ID. When listing lines, filter with `part` for a
+      supplier part and `base_part` for an internal part.
+    source:
+      path: src/backend/InvenTree/order/api.py
+      quote: "return queryset.filter(part__part=base_part)"
+    verification: Lines and filter counts match the supplier part and internal part tables in SQL.
+    affects:
+      - schema: PurchaseOrderLineItem
+        properties: [part]
+        semantic_type: SupplierPartId
+        note: A supplier part ID, not an internal part ID.
+      - schema: PurchaseOrderLineItem
+        properties: [internal_part]
+        semantic_type: InternalPartId
+        note: The internal part ID.
+      - operations: [order_po_line_list]
+        parameters: [part]
+        semantic_type: SupplierPartId
+        note: Takes a supplier part ID. For an internal part ID, use `base_part`.
+      - operations: [order_po_line_list]
+        parameters: [base_part]
+        semantic_type: InternalPartId
+        note: Takes an internal part ID. For a supplier part ID, use `part`.
+
+  - id: purchase-order-part-filters
+    statement: >-
+      When listing purchase orders, `part` takes an internal part ID and `supplier_part` takes a
+      supplier part ID. This differs from purchase order lines, where `part` is a supplier part ID.
+    source:
+      path: src/backend/InvenTree/order/api.py
+      quote: "orders = supplier_part.purchase_orders()"
+    verification: Order counts for both filters match a join through order lines in SQL.
+    affects:
+      - operations: [order_po_list]
+        parameters: [part]
+        semantic_type: InternalPartId
+        note: >-
+          Takes an internal part ID, unlike `part` on purchase order lines, which is a supplier
+          part ID.
+      - operations: [order_po_list]
+        parameters: [supplier_part]
+        semantic_type: SupplierPartId
+        note: Takes a supplier part ID.
+
+  - id: price-break-part-ids
+    statement: >-
+      On a supplier price break, `part` is a supplier part ID, both as a field and as a filter.
+      To filter price breaks by internal part ID, use `base_part`.
+    source:
+      path: src/backend/InvenTree/company/api.py
+      quote: "field_name='part__part',"
+    verification: Price break counts for both filters match the supplier part table in SQL.
+    affects:
+      - schema: SupplierPriceBreak
+        properties: [part]
+        semantic_type: SupplierPartId
+        note: A supplier part ID, not an internal part ID.
+      - operations: [company_price_break_list]
+        parameters: [part]
+        semantic_type: SupplierPartId
+        note: Takes a supplier part ID. For an internal part ID, use `base_part`.
+      - operations: [company_price_break_list]
+        parameters: [base_part]
+        semantic_type: InternalPartId
+        note: Takes an internal part ID. For a supplier part ID, use `part`.
+
+  - id: internal-part-ids
+    statement: >-
+      `part` is an internal part ID on supplier parts, stock items, account order lines and account
+      movements. On a stock item, the supplier part ID is in `supplier_part`.
+    source:
+      path: src/backend/InvenTree/stock/api.py
+      quote: "return queryset.filter(part__in=part.get_descendants(include_self=True))"
+    verification: Every `part` value and the filter counts match the internal part IDs in SQL.
+    affects:
+      - schema: SupplierPart
+        properties: [part]
+        semantic_type: InternalPartId
+        note: The internal part ID. The supplier part's own ID is `pk`.
+      - schema: StockItem
+        properties: [part]
+        semantic_type: InternalPartId
+        note: An internal part ID.
+      - schema: StockItem
+        properties: [supplier_part]
+        semantic_type: SupplierPartId
+        note: A supplier part ID.
+      - schema: SalesOrderLineItem
+        properties: [part]
+        semantic_type: InternalPartId
+        note: An internal part ID.
+      - schema: SalesOrderAllocation
+        properties: [part]
+        semantic_type: InternalPartId
+        note: An internal part ID.
+      - operations:
+          - stock_list
+          - account_order_line_list
+          - account_movement_list
+          - company_part_list
+        parameters: [part]
+        semantic_type: InternalPartId
+        note: Takes an internal part ID.
+      - operations: [stock_list]
+        parameters: [supplier_part]
+        semantic_type: SupplierPartId
+        note: Takes a supplier part ID.
+
+  - id: stock-item-ids
+    statement: >-
+      `stockItem` on account movements and return lines, and `stock_item` on transfer allocations,
+      is a stock item ID, not a part ID. A return line has no part ID field of its own. Its part is
+      the part of that stock item.
+    source:
+      path: src/backend/InvenTree/order/models.py
+      quote: "verbose_name=_('Item'),"
+    verification: Each `item` is a stock item whose part matches SQL.
+    affects:
+      - schema: SalesOrderAllocation
+        properties: [stockItem]
+        semantic_type: StockItemId
+        note: A stock item ID, not a part ID.
+      - schema: TransferOrderAllocation
+        properties: [stock_item]
+        semantic_type: StockItemId
+        note: A stock item ID, not a part ID.
+      - schema: ReturnOrderLineItem
+        properties: [stockItem]
+        semantic_type: StockItemId
+        note: >-
+          A stock item ID, not a part ID. The line has no part ID field of its own. Its part is the
+          part of this stock item.
+      - operations: [account_return_line_list]
+        parameters: [stockItem]
+        semantic_type: StockItemId
+        note: Takes a stock item ID, not a part ID.
+
+  - id: codes-are-not-unique
+    statement: >-
+      Part names, IPNs, serial numbers and lots are not unique. The same serial number or lot can
+      appear on stock of different parts, and an IPN can be empty. Only the record ID identifies one
+      record.
+    source:
+      path: src/backend/InvenTree/part/models.py
+      quote: "UniqueConstraint(fields=['name', 'IPN', 'revision'], name='unique_part')"
+    verification: >-
+      Full lists of parts and stock items contain repeated names, IPNs, serial numbers and batch
+      codes, and the last two repeat across parts.
+    affects:
+      - schema: Part
+        properties: [name]
+        note: Not unique. Only `pk` identifies one part.
+      - schema: Part
+        properties: [IPN]
+        note: Not unique, and can be empty. Only `pk` identifies one part.
+      - schema: StockItem
+        properties: [serial, lot]
+        note: >-
+          Not unique. The same value can appear on stock of different parts. Only `rec_id` identifies
+          one stock item.
+
+  # Purchasing units
+
+  - id: purchase-lines-count-packs
+    statement: >-
+      On a purchase order line, `quantity` and `received` count supplier packs, and `purchase_price`
+      is the price of one pack. Multiply a quantity by the supplier part's `pack_quantity_native` to
+      get units of the internal part. Stock is counted in those units, not in packs.
+    source:
+      path: docs/legacy-history.md
+      quote: "A line's quantity, its quantity received and its price are all per pack."
+    verification: >-
+      Open line quantities times pack size equal the part's quantity on order. A line's total is its
+      number of packs times its price, with no pack size in it. Where stock that was received against
+      a line is all still there, its quantity is the packs received times the pack size.
+    affects:
+      - schema: PurchaseOrderLineItem
+        properties: [quantity, received]
+        note: >-
+          Counts supplier packs. Multiply by the supplier part's `pack_quantity_native` to get units
+          of the internal part, which stock is counted in.
+      - schema: PurchaseOrderLineItem
+        properties: [purchase_price]
+        note: This is the price of one supplier pack, not of one unit of the internal part.
+      - schema: SupplierPart
+        properties: [pack_quantity_native]
+        note: Units of the internal part in one supplier pack.
+
+  - id: on-order-units
+    statement: >-
+      A part's `oo` is the quantity still to be received on open purchase orders, in units of the
+      internal part. A supplier part's `on_order` is the same kind of quantity but counts supplier
+      packs.
+    source:
+      path: src/backend/InvenTree/part/filters.py
+      quote: "* F(f'{reference}supplier_parts__pack_quantity_native'),"
+    verification: >-
+      Every part's `ordering` equals its supplier parts' `on_order` times pack size, and both match
+      open lines in SQL.
+    affects:
+      - schema: Part
+        properties: [oo]
+        note: >-
+          Quantity still to be received on open purchase orders, in units of the internal part, not
+          supplier packs.
+      - schema: SupplierPart
+        properties: [on_order]
+        note: >-
+          Quantity still to be received on open purchase orders, counted in supplier packs, not
+          units of the internal part.
+
+  - id: price-breaks-per-pack
+    statement: >-
+      A supplier price break's `price` is for one supplier pack, and its `quantity` is a number of
+      packs. Divide the price by the supplier part's `pack_quantity_native` to get the price per unit
+      of the internal part.
+    source:
+      path: docs/legacy-history.md
+      quote: "their purchase order lines and price breaks count packs"
+    verification: >-
+      The lowest price break divided by pack size equals the lowest supplier price that the server
+      calculated for the part. Where the merger changed a pack size, quantity times pack size is what
+      it was before.
+    affects:
+      - schema: SupplierPriceBreak
+        properties: [price]
+        note: >-
+          The price of one supplier pack. Divide by the supplier part's `pack_quantity_native` to
+          get the price per unit of the internal part.
+      - schema: SupplierPriceBreak
+        properties: [quantity]
+        note: The number of supplier packs from which this price applies.
+
+  # Stock
+
+  - id: in-stock-definition
+    statement: >-
+      Listing stock items returns every record by default, including stock that was sold, used up,
+      fitted in another item or is still being built. `countable=true` keeps only items that are in
+      stock: quantity above zero, not assigned to a customer or account order, not fitted, used or in
+      production, with an available status, and not in a bin marked `exclude_from_stock`.
+    source:
+      path: src/backend/InvenTree/stock/models.py
+      quote: "status__in=StockStatusGroups.AVAILABLE_CODES,"
+    verification: Counts with and without the filter match the same conditions in SQL.
+    affects:
+      - operations: [stock_list]
+        parameters: [countable]
+        note: >-
+          Without this filter, results include stock that was sold, used up, fitted or is still being
+          built. `true` keeps items in stock: quantity above zero, not assigned to a customer or
+          account order, not fitted, used or in production, with an available status, and not in a
+          bin marked `exclude_from_stock`.
+      - schema: StockItem
+        properties: [countable]
+        note: >-
+          True only if the item is in stock: quantity above zero, not assigned to a customer or
+          account order, not fitted, used or in production, with an available status, and not in a
+          bin marked `exclude_from_stock`.
+
+  - id: available-stock-statuses
+    statement: >-
+      Stock counts as in stock only with one of four built-in statuses: 10 (OK), 50 (Attention
+      needed), 55 (Damaged) or 85 (Returned). Stock with 60 (Destroyed), 65 (Rejected), 70 (Lost) or
+      75 (Quarantined) does not count.
+    source:
+      path: src/backend/InvenTree/stock/status_codes.py
+      quote: "AVAILABLE_CODES = ["
+    verification: >-
+      The statuses found among in-stock items are those four, by the names in the status endpoint,
+      and otherwise eligible items with other statuses are left out.
+    affects:
+      - schema: StockItem
+        properties: [cond]
+        note: >-
+          Stock with 10 (OK), 50 (Attention needed), 55 (Damaged) or 85 (Returned) counts as in
+          stock. Stock with 60 (Destroyed), 65 (Rejected), 70 (Lost) or 75 (Quarantined) does not.
+
+  - id: part-stock-totals
+    statement: >-
+      A part's `stk` covers only stock of that exact part. `stk_var` covers stock of all its
+      variants, at any depth. `stk_all` is the sum of the two. The `has_stock` filter uses `stk`, so
+      it ignores variant stock.
+    source:
+      path: src/backend/InvenTree/part/serializers.py
+      quote: "F('in_stock') + F('variant_stock'), output_field=models.DecimalField()"
+    verification: Every part's three fields and the filter count match stock summed in SQL.
+    affects:
+      - schema: Part
+        properties: [stk]
+        note: Stock of this exact part only. Stock of its variants is not included.
+      - schema: Part
+        properties: [stk_var]
+        note: Stock of all variants of this part, at any depth, without the part itself.
+      - schema: Part
+        properties: [stk_all]
+        note: "`stk` plus `stk_var`."
+      - operations: [pt_mstr_list]
+        parameters: [has_stock]
+        note: Tests `stk`, so it ignores stock held only as variants.
+
+  - id: part-unallocated-stock
+    statement: >-
+      In part records, `free` is `stk_all` minus the part's own reservations for works orders and
+      account orders, and never below zero. It includes variant stock but does not subtract
+      reservations of variants or for transfers. The supply and demand endpoint has a field with the
+      same name that also subtracts reservations of variants, so the two can differ.
+    source:
+      path: src/backend/InvenTree/part/serializers.py
+      quote: "# NOTE: for now, decided that allocations to Transfer Orders don't reduce available stock"
+    verification: >-
+      Every part's value matches the formula, and the requirements endpoint returns a different
+      value for a part whose variants have allocations.
+    affects:
+      - schema: Part
+        properties: [free]
+        note: >-
+          `stk_all` minus this part's own reservations for works orders and account orders, and never
+          below zero. Includes variant stock, but does not subtract reservations of variants or for
+          transfers. The supply and demand field with the same name can differ.
+      - schema: PartRequirements
+        properties: [free]
+        note: >-
+          Also subtracts reservations of variants, so it can differ from the part record's field with
+          the same name.
+
+  - id: allocated-stock-filter
+    statement: >-
+      The stock filter `is_committed=true` matches items with any allocation record, including
+      allocations that were already despatched. The stock item field `committed` is the quantity
+      still allocated, so it can be 0 on items that match the filter.
+    source:
+      path: src/backend/InvenTree/stock/api.py
+      quote: "Q(sales_order_allocations__isnull=False)"
+    verification: >-
+      The filter count matches allocation records in SQL, and some matching items have `allocated`
+      equal to 0.
+    affects:
+      - operations: [stock_list]
+        parameters: [is_committed]
+        note: >-
+          `true` matches items with any allocation record, including allocations already despatched.
+          The `committed` field can be 0 on these items.
+      - schema: StockItem
+        properties: [committed]
+        note: >-
+          The quantity still allocated. Can be 0 on items that match the filter `is_committed=true`,
+          which also counts allocations already despatched.
+
+  - id: low-stock-filter
+    statement: >-
+      The part filter `low_stock=true` compares `stk_all`, which includes variants, with `min_stk`.
+      Parts whose `min_stk` is 0 have no minimum set and never match.
+    source:
+      path: src/backend/InvenTree/part/api.py
+      quote: "return queryset.exclude(minimum_stock=0).filter("
+    verification: The matching parts are those that the rule selects from the full part list.
+    affects:
+      - operations: [pt_mstr_list]
+        parameters: [low_stock]
+        note: >-
+          `true` matches parts whose `stk_all`, which includes variants, is below `min_stk`. Parts
+          with a `min_stk` of 0 never match.
+      - schema: Part
+        properties: [min_stk]
+        note: 0 means that no minimum is set.
+
+  # Variants, categories and bins
+
+  - id: include-variants-defaults
+    statement: >-
+      Filtering stock items by `part` includes stock of the part's variants unless you send
+      `include_variants=false`. Filtering transfers by `part` leaves variants out unless you send
+      `include_variants=true`, and so does filtering account orders, returns or account movements
+      unless you send `includeVariants=true`. Neither parameter has an effect without `part`.
+    source:
+      path: src/backend/InvenTree/stock/api.py
+      quote: "include_variants = str2bool(self.data.get('include_variants', True))"
+    verification: >-
+      For a part with variants, default counts on each list equal the count with `true` on stock and
+      with `false` elsewhere, and both match SQL.
+    affects:
+      - operations: [stock_list]
+        parameters: [include_variants]
+        note: >-
+          Defaults to true, so filtering by `part` includes its variants. Send `false` for the exact
+          part only. Has no effect without `part`.
+      - operations: [account_order_list, account_return_list, account_movement_list]
+        parameters: [includeVariants]
+        note: &no_variants >-
+          Defaults to false, so filtering by `part` leaves out its variants. Has no effect without
+          `part`.
+      - operations: [xfer_list]
+        parameters: [include_variants]
+        note: *no_variants
+
+  - id: variant-of-and-ancestor
+    statement: >-
+      When listing parts, `variant_of` returns only direct variants of a part. `ancestor` returns
+      variants at every depth. Neither returns the part itself.
+    source:
+      path: src/backend/InvenTree/part/api.py
+      quote: "return queryset.filter(id__in=part.get_children())"
+    verification: Both filters match the direct and recursive variant trees in SQL.
+    affects:
+      - operations: [pt_mstr_list]
+        parameters: [variant_of]
+        semantic_type: InternalPartId
+        note: Returns direct variants only. For variants at every depth, use `ancestor`.
+      - operations: [pt_mstr_list]
+        parameters: [ancestor]
+        semantic_type: InternalPartId
+        note: Returns variants at every depth, without the part itself.
+
+  - id: contents-cascade
+    statement: >-
+      Filtering stock items by `bin`, or parts by `cat`, includes everything in the bins or
+      categories below it. Send `cascade=false` for direct contents only.
+    source:
+      path: src/backend/InvenTree/stock/api.py
+      quote: "cascade = str2bool(self.data.get('cascade', True))"
+    verification: Counts with and without `cascade=false` match the recursive and direct SQL counts.
+    affects:
+      - operations: [stock_list]
+        parameters: [bin, cascade]
+        note: Filtering by `bin` includes all bins below it, unless you send `cascade=false`.
+      - operations: [pt_mstr_list]
+        parameters: [cat, cascade]
+        note: Filtering by `cat` includes all categories below it, unless you send `cascade=false`.
+
+  - id: null-and-unknown-containers
+    statement: >-
+      To find stock items with no bin, or parts with no category, send `null` as the value together
+      with `cascade=false`. Without `cascade=false`, a `null` value is ignored and everything is
+      returned. The same happens with a bin or category ID that does not exist.
+    source:
+      path: src/backend/InvenTree/stock/api.py
+      quote: "except StockLocation.DoesNotExist:"
+    verification: Each combination is compared with the unfiltered count and with SQL.
+    affects:
+      - operations: [stock_list]
+        parameters: [bin]
+        note: >-
+          `null` finds items with no bin, but only with `cascade=false`. Otherwise `null`, or an ID
+          that does not exist, is ignored and every item is returned.
+      - operations: [pt_mstr_list]
+        parameters: [cat]
+        note: >-
+          `null` finds parts with no category, but only with `cascade=false`. Otherwise `null`, or
+          an ID that does not exist, is ignored and every part is returned.
+
+  - id: tree-parent-is-direct
+    statement: >-
+      When listing bins or part categories, `parent` returns only direct children. Add
+      `cascade=true` for every level below. This default is the opposite of the one for filtering
+      stock items by bin or parts by category.
+    source:
+      path: src/backend/InvenTree/part/api.py
+      quote: "cascade = str2bool(self.data.get('cascade', False))"
+    verification: Counts with and without `cascade=true` match the direct and recursive SQL trees.
+    affects:
+      - operations: [bin_list, pt_cat_list]
+        parameters: [parent, cascade]
+        note: "`parent` returns direct children only, unless you send `cascade=true`."
+
+  - id: container-counts-include-children
+    statement: >-
+      A category's `parts` and a bin's `item_count` include everything in the levels below.
+      `subcats` and `sublocations` also count every level. `item_count` counts stock item records,
+      not quantity, and includes records that are not in stock.
+    source:
+      path: src/backend/InvenTree/stock/filters.py
+      quote: "Construct a subquery to provide all items in this location and any sublocations"
+    verification: Every category and location is compared with recursive counts in SQL.
+    affects:
+      - schema: Category
+        properties: [parts]
+        note: Includes parts in every category below this one.
+      - schema: Category
+        properties: [subcats]
+        note: Counts categories at every level below, not only direct children.
+      - schema: Location
+        properties: [item_count]
+        note: >-
+          Counts stock item records, not quantity. Includes every bin below this one, and records
+          that are not in stock.
+      - schema: Location
+        properties: [sublocations]
+        note: Counts bins at every level below, not only direct children.
+
+  # Orders
+
+  - id: custom-statuses
+    statement: >-
+      An order can have a custom status. On a purchase order, `status_text` is then the custom label,
+      `status_custom_key` is the custom code, and `status` is the built-in code that it is based on.
+      On an account order these are `statusText`, `statusCustomKey` and `status`. The status endpoint
+      for each order type lists its codes and labels.
+    source:
+      path: docs/docs/concepts/custom_states.md
+      quote: "Every custom state is mapped to an existing built-in state (its *logical key*)"
+    verification: >-
+      For records with a custom status, all three fields match the custom state table in SQL and the
+      status endpoint.
+    affects:
+      - schema: PurchaseOrder
+        properties: [status]
+        note: >-
+          This field is always a built-in code. If the order has a custom status, this is the code
+          that the custom one is based on, and `status_custom_key` has the custom code.
+      - schema: SalesOrder
+        properties: [status]
+        note: >-
+          This field is always a built-in code. If the order has a custom status, this is the code
+          that the custom one is based on, and `statusCustomKey` has the custom code.
+      - schema: PurchaseOrder
+        properties: [status_custom_key]
+        note: &custom >-
+          The custom status code, if the order has one. The status endpoint for this order type lists
+          the codes and labels.
+      - schema: SalesOrder
+        properties: [statusCustomKey]
+        note: *custom
+      - schema: PurchaseOrder
+        properties: [status_text]
+        note: &label The label of the custom status if the order has one, or of the built-in status.
+      - schema: SalesOrder
+        properties: [statusText]
+        note: *label
+
+  - id: status-filter-is-exact
+    statement: >-
+      When listing purchase orders or account orders by `status`, or stock items by `cond`, a
+      built-in code leaves out records that have a custom status based on it. Send the custom code to
+      find those. On order lines, `order_status` and `orderStatus` work the other way. They match the
+      built-in code, so they include orders with a custom status, and a custom code finds nothing.
+    source:
+      path: src/backend/InvenTree/order/api.py
+      quote: "q1 = Q(status=value, status_custom_key__isnull=True)"
+    verification: Counts for built-in and custom codes match SQL on orders, stock and order lines.
+    affects:
+      - operations: [order_po_list, account_order_list]
+        parameters: [status]
+        note: &exact >-
+          A built-in code leaves out records that have a custom status based on it. Send the custom
+          code to find those.
+      - operations: [stock_list]
+        parameters: [cond]
+        note: *exact
+      - operations: [order_po_line_list]
+        parameters: [order_status]
+        note: &based >-
+          Matches the order's built-in code, so it includes orders with a custom status based on it.
+          A custom code finds nothing.
+      - operations: [account_order_line_list]
+        parameters: [orderStatus]
+        note: *based
+
+  - id: status-codes-by-order-type
+    statement: >-
+      Status code 20 means something different for each order type: Placed for purchase orders,
+      Shipped for account orders, In Progress for returns and Issued for transfers. An account order
+      in progress has code 15.
+    source:
+      path: src/backend/InvenTree/order/status_codes.py
+      quote: "SHIPPED = 20, _('Shipped'), ColorEnum.primary"
+    verification: Codes and labels match each status endpoint and the orders themselves.
+    affects:
+      - schema: PurchaseOrder
+        properties: [status]
+        note: Code 20 is Placed. It has other meanings for other order types.
+      - schema: SalesOrder
+        properties: [status]
+        note: >-
+          Code 15 is In Progress and code 20 is Shipped. Code 20 has other meanings for other order
+          types.
+      - schema: ReturnOrder
+        properties: [status]
+        note: Code 20 is In Progress. It has other meanings for other order types.
+      - schema: TransferOrder
+        properties: [state]
+        note: Code 20 is Issued. It has other meanings for other order types.
+
+  - id: outstanding-orders
+    statement: >-
+      `outstanding=true` returns open orders. Pending and On Hold orders are open, and so are Placed
+      purchase orders, In Progress and Shipped account orders, In Progress returns and Issued
+      transfers. A Shipped account order stays open until it is Complete.
+    source:
+      path: src/backend/InvenTree/order/status_codes.py
+      quote: "SalesOrderStatus.SHIPPED.value,"
+    verification: For each order type, the filter count matches those statuses in SQL.
+    affects:
+      - operations: [order_po_list]
+        parameters: [outstanding]
+        note: "`true` returns open orders: Pending, On Hold and Placed."
+      - operations: [account_order_list]
+        parameters: [outstanding]
+        note: >-
+          `true` returns open orders: Pending, On Hold, In Progress and Shipped. A Shipped order
+          stays open until it is Complete.
+      - operations: [account_return_list]
+        parameters: [outstanding]
+        note: "`true` returns open orders: Pending, On Hold and In Progress."
+      - operations: [xfer_list]
+        parameters: [outstanding]
+        note: "`true` returns open orders: Pending, On Hold and Issued."
+
+  - id: unreceived-lines-are-open-only
+    statement: >-
+      When listing purchase order lines, `received=true` returns lines received in full.
+      `received=false` returns lines not received in full, but only on open orders. It leaves out
+      unreceived lines of cancelled, lost, returned or complete orders.
+    source:
+      path: src/backend/InvenTree/order/api.py
+      quote: "# Only count \"pending\" orders"
+    verification: >-
+      Both counts match SQL, and SQL finds more unreceived lines when closed orders are included.
+    affects:
+      - operations: [order_po_line_list]
+        parameters: [received]
+        note: >-
+          `true` returns lines received in full. `false` returns lines not received in full, but
+          only on open orders, so it leaves out those of cancelled, lost, returned or complete
+          orders.
+
+  - id: date-filters-are-exclusive
+    statement: >-
+      Order date filters that end in `_before` or `_after`, or in `Before` or `After`, leave out the
+      date you send. To include a date, send the day after it to a before filter, or the day before
+      it to an after filter.
+    source:
+      path: src/backend/InvenTree/order/api.py
+      quote: "label=_('Created Before'), field_name='creation_date', lookup_expr='lt'"
+    verification: Counts around a date that has orders match strict comparisons in SQL.
+    affects:
+      - operations: [order_po_list, xfer_list]
+        parameters: [created_before, target_date_before, start_date_before, completed_before]
+        note: &before This filter leaves out the date you send. To include it, send the day after.
+      - operations: [order_po_list, xfer_list]
+        parameters: [created_after, target_date_after, start_date_after, completed_after]
+        note: &after This filter leaves out the date you send. To include it, send the day before.
+      - operations: [account_order_list, account_return_list]
+        parameters: [enteredBefore, promisedBefore, startDateBefore, completedBefore]
+        note: *before
+      - operations: [account_order_list, account_return_list]
+        parameters: [enteredAfter, promisedAfter, startDateAfter, completedAfter]
+        note: *after
+
+  - id: sales-completed-date
+    statement: >-
+      Account orders have no completion date field. Their `completedBefore` and `completedAfter`
+      filters use `despatchDate`. Purchase orders use `complete_date`.
+    source:
+      path: src/backend/InvenTree/order/api.py
+      quote: "label=_('Completed After'), field_name='shipment_date', lookup_expr='gt'"
+    verification: Filter counts match those date columns in SQL.
+    affects:
+      - operations: [account_order_list]
+        parameters: [completedBefore, completedAfter]
+        note: This filter compares the account order's `despatchDate`.
+      - operations: [order_po_list]
+        parameters: [completed_before, completed_after]
+        note: This filter compares the purchase order's `complete_date`.
+
+  - id: line-prices-before-discount
+    statement: >-
+      An order line's `discount` is a percentage. On purchase order lines, `purchase_price` is the
+      price of one before the discount, and `total_price` is quantity times price after it. On
+      account order lines, `unitPrice` is also before the discount.
+    source:
+      path: src/backend/InvenTree/order/models.py
+      quote: "return self.quantity * self.price * (1 - self.discount / 100)"
+    verification: >-
+      Purchase line totals match the formula on lines with a discount, and sales order totals only
+      add up when the discount is applied to `sale_price`.
+    affects:
+      - schema: PurchaseOrderLineItem
+        properties: [purchase_price]
+        note: This price is before the line's `discount`, which is a percentage.
+      - schema: PurchaseOrderLineItem
+        properties: [total_price]
+        note: Quantity times `purchase_price`, after the line's percentage `discount`.
+      - schema: SalesOrderLineItem
+        properties: [unitPrice]
+        note: This price is before the line's `discount`, which is a percentage.
+      - schema: PurchaseOrderLineItem
+        properties: [discount]
+        note: A percentage. `purchase_price` is before it and `total_price` is after it.
+      - schema: SalesOrderLineItem
+        properties: [discount]
+        note: A percentage. `unitPrice` is before it.
+
+  - id: extra-lines
+    statement: >-
+      An order's total includes its charges, such as freight or fees, as well as its lines for
+      goods, after discounts. It is `total_price` on a purchase order and `orderTotal` on an account
+      order. `line_items` and `completed_lines`, or `lineCount` and `linesDone`, count lines for goods
+      only. Charges have their own list endpoints.
+    source:
+      path: docs/docs/concepts/pricing.md
+      quote: "are included in the order's *Total Price* calculation"
+    verification: >-
+      For orders whose lines share the order's currency, `total_price` equals both kinds of line
+      added up, and line counts match regular lines in SQL.
+    affects:
+      - schema: PurchaseOrder
+        properties: [total_price]
+        note: &total Includes charges, such as freight or fees, as well as goods, after discounts.
+      - schema: SalesOrder
+        properties: [orderTotal]
+        note: *total
+      - schema: PurchaseOrder
+        properties: [line_items, completed_lines]
+        note: &goods >-
+          Counts lines for goods only. Charges, such as freight or fees, have their own list
+          endpoint.
+      - schema: SalesOrder
+        properties: [lineCount, linesDone]
+        note: *goods
+
+  - id: sales-line-allocated
+    statement: >-
+      On an account order line, `qtyReserved` is all stock ever allocated to the line. Stock stays in
+      it after it is despatched, so `qtyReserved` and `qtyDespatched` overlap. Lines for virtual
+      parts never have an allocation, even when despatched. The quantity left to send is `qty` minus
+      `qtyDespatched`.
+    source:
+      path: src/backend/InvenTree/order/serializers.py
+      quote: "SubquerySum('allocations__quantity'),"
+    verification: >-
+      Every line's value equals all its allocations in SQL. It is never below the shipped quantity,
+      except on lines for virtual parts, where it is 0.
+    affects:
+      - schema: SalesOrderLineItem
+        properties: [qtyReserved]
+        note: >-
+          All stock ever allocated to the line. Stock stays in it after it is despatched, so it
+          overlaps with `qtyDespatched`. It is always 0 for virtual parts, even when despatched.
+      - schema: SalesOrderLineItem
+        properties: [qtyDespatched]
+        note: >-
+          Despatched stock also stays in `qtyReserved`, so the two overlap. The quantity left to send
+          is `qty` minus `qtyDespatched`.
+
+  - id: despatched-items
+    statement: >-
+      On a despatch, `allocatedItems` is the number of allocation records in it, not the quantity of
+      stock.
+    source:
+      path: src/backend/InvenTree/order/serializers.py
+      quote: "allocated_items=SubqueryCount('allocations')"
+    verification: The counts match SQL, and some differ from the quantity.
+    affects:
+      - schema: SalesOrderShipment
+        properties: [allocatedItems]
+        note: The number of allocation records in the despatch, not the quantity of stock.
+
+  # Text
+
+  - id: text-matching
+    statement: >-
+      `search` finds partial matches, ignores case, and needs every word to match. The company
+      filter `name` and the supplier part filter `SKU` need the whole value with the same case.
+    source:
+      path: src/backend/InvenTree/company/api.py
+      quote: "'is_internal',\n            'name',"
+    verification: >-
+      Changed case and part of a value find records with `search` and none with the exact filters.
+    affects:
+      - operations: [company_list]
+        parameters: [name]
+        note: Needs the whole name with the same case. For a partial match, use `search`.
+      - operations: [company_part_list]
+        parameters: [SKU]
+        note: Needs the whole SKU with the same case. For a partial match, use `search`.
+      - operations:
+          - company_list
+          - company_part_list
+          - pt_mstr_list
+          - stock_list
+          - order_po_list
+          - account_order_list
+        parameters: [search]
+        note: Finds partial matches, ignores case, and needs every word to match.
+
+  # Endpoints that look like the ones above
+
+  - id: allocation-kinds
+    statement: >-
+      Stock allocations are in three separate lists, one each for works orders, account orders and
+      transfers. None includes the allocations of the others. The list for account orders is called
+      account movements, and it includes stock that was already despatched. The stock item ID is
+      `stock_item` for works orders and transfers, and `stockItem` for account orders.
+    source:
+      path: src/backend/InvenTree/build/serializers.py
+      quote: "Serializes a BuildItem object, which is an allocation of a stock item against a build order."
+    verification: >-
+      Each list matches its own table in SQL, and each table holds stock items that the other two do
+      not.
+    affects:
+      - schema: BuildItem
+        properties: [stock_item]
+        semantic_type: StockItemId
+        note: >-
+          The ID of the stock item allocated to a works order. Allocations to account orders and
+          transfers are in their own lists.
+      - operations: [wo_issue_list]
+        parameters: [stock_item]
+        semantic_type: StockItemId
+        note: >-
+          Takes a stock item ID. This list has allocations to works orders only, not to account
+          orders or transfers.
+      - schema: SalesOrderAllocation
+        properties: [stockItem]
+        note: >-
+          Includes stock that was already despatched. Allocations to works orders and transfers are
+          in their own lists.
+      - schema: TransferOrderAllocation
+        properties: [stock_item]
+        note: Allocations to works orders and account orders are in their own lists.
+
+  - id: build-part-meanings
+    statement: >-
+      On works order records, `part` is always an internal part ID, but of different parts. On a
+      works order it is the part being made. On a works order line it is a component that the order
+      needs. When listing works order allocations, `part` is the part of the allocated stock item,
+      which can be a variant of the component or a substitute for it.
+    source:
+      path: src/backend/InvenTree/build/api.py
+      quote: "return queryset.filter(stock_item__part=part)"
+    verification: >-
+      The fields and filter counts match the made part, the component and the stock item's part in
+      SQL, and some allocations use a different part from the component.
+    affects:
+      - schema: Build
+        properties: [part]
+        semantic_type: InternalPartId
+        note: The part being made, not a component.
+      - operations: [wo_mstr_list]
+        parameters: [part]
+        semantic_type: InternalPartId
+        note: >-
+          Finds works orders that make this part, not those that use it. For those, filter works
+          order lines by `part`.
+      - schema: BuildLine
+        properties: [part]
+        semantic_type: InternalPartId
+        note: A component that the works order needs, not the part being made.
+      - operations: [wo_det_list]
+        parameters: [part]
+        semantic_type: InternalPartId
+        note: Finds lines that need this part as a component, not works orders that make it.
+      - operations: [wo_issue_list]
+        parameters: [part]
+        semantic_type: InternalPartId
+        note: >-
+          Compares the part of the allocated stock item, which can be a variant of the component or
+          a substitute for it.
+
+  - id: bom-part-ids
+    statement: >-
+      On a product structure line, `asm` is the assembly and `comp` is the component. Both are
+      internal part IDs. When listing these lines, `asm` finds the components of an assembly,
+      including lines inherited from the part it is a variant of. `uses` finds the lines where a part
+      can be used, including as an allowed variant or a substitute. On a substitute record, `part`
+      is the substitute, not the component it replaces.
+    source:
+      path: src/backend/InvenTree/part/models.py
+      quote: "parent_filter = Q(part__in=parents, inherited=True)"
+    verification: >-
+      Both filters match the inherited, variant and substitute rules in SQL, for parts where those
+      rules add lines.
+    affects:
+      - schema: BomItem
+        properties: [asm]
+        semantic_type: InternalPartId
+        note: The assembly. The component is `comp`.
+      - schema: BomItem
+        properties: [comp]
+        semantic_type: InternalPartId
+        note: The component. The assembly is `asm`.
+      - operations: [ps_mstr_list]
+        parameters: [asm]
+        semantic_type: InternalPartId
+        note: >-
+          Takes the assembly and returns its component lines, including lines inherited from the
+          part it is a variant of. To find where a part is used, use `uses`.
+      - operations: [ps_mstr_list]
+        parameters: [uses]
+        semantic_type: InternalPartId
+        note: >-
+          Takes a component and returns the lines where it can be used, including as an allowed
+          variant or a substitute.
+      - schema: BomItemSubstitute
+        properties: [part]
+        semantic_type: InternalPartId
+        note: The substitute, not the component it replaces.
+      - operations: [ps_sub_list]
+        parameters: [part]
+        semantic_type: InternalPartId
+        note: Takes the substitute, not the component it replaces.
+
+  - id: build-quantities
+    statement: >-
+      On a product structure line, `qty_per` is what one assembly needs. On a works order, `qty` is
+      the number of assemblies to make and `qty_done` is the number made so far. On a works order
+      line, `qty` is the total of a component that the whole order needs, with any allowance for
+      setup and attrition already added.
+    source:
+      path: src/backend/InvenTree/part/models.py
+      quote: "required = self.quantity * self.piece_count * build_quantity"
+    verification: >-
+      On open build orders, all lines but one equal the bill of materials quantity times the number
+      to make, plus the allowances.
+    affects:
+      - schema: BomItem
+        properties: [qty_per]
+        note: What one assembly needs, before any allowance for setup and attrition.
+      - schema: Build
+        properties: [qty]
+        note: The number of assemblies to make.
+      - schema: Build
+        properties: [qty_done]
+        note: The number of assemblies made so far.
+      - schema: BuildLine
+        properties: [qty]
+        note: >-
+          The total that the whole works order needs, not what one assembly needs. Any allowance for
+          setup and attrition is already added.
+
+  - id: build-line-allocated
+    statement: >-
+      On a works order line, `res` leaves out stock that the order has already used, which is in
+      `used`. The quantity still to allocate is `qty` minus `used` minus `res`. This differs from
+      account order lines, where despatched stock stays in `qtyReserved`. The works order line filter
+      `allocated=true` finds lines with nothing left to allocate, not lines with any allocation.
+    source:
+      path: src/backend/InvenTree/build/models.py
+      quote: "return max(self.quantity - self.consumed - self.allocated_quantity(), 0)"
+    verification: >-
+      Every line's value equals its current allocations in SQL, lines of complete builds have
+      consumed stock and no allocation, and the filter counts match the rule.
+    affects:
+      - schema: BuildLine
+        properties: [res]
+        note: >-
+          Leaves out stock that the order has already used, which is in `used`. The quantity still to
+          allocate is `qty` minus `used` minus `res`.
+      - schema: BuildLine
+        properties: [used]
+        note: Stock that the order has already used. It is no longer in `res`.
+      - operations: [wo_det_list]
+        parameters: [allocated]
+        note: >-
+          `true` finds lines with nothing left to allocate, not lines with any allocation.
+      - schema: SalesOrderLineItem
+        properties: [qtyReserved]
+        note: >-
+          Works order lines differ, because their `res` leaves out stock already used.
+
+  - id: build-statuses
+    statement: >-
+      Works orders have their own status codes. Code 20 is Production, 30 is Cancelled and 40 is
+      Complete. On purchase orders, account orders, returns and transfers, 30 is Complete and 40 is
+      Cancelled. For works orders, `outstanding=true` returns those that are Pending, On Hold or in
+      Production.
+    source:
+      path: src/backend/InvenTree/build/status_codes.py
+      quote: "CANCELLED = 30, _('Cancelled'), ColorEnum.danger"
+    verification: >-
+      Codes and labels match the status endpoints and the build orders themselves, and the filter
+      count matches those statuses in SQL.
+    affects:
+      - schema: Build
+        properties: [status]
+        note: >-
+          Code 20 is Production, 30 is Cancelled and 40 is Complete. On other order types, 30 is
+          Complete and 40 is Cancelled.
+      - operations: [wo_mstr_list]
+        parameters: [status]
+        note: Code 20 is Production, 30 is Cancelled and 40 is Complete.
+      - operations: [wo_mstr_list]
+        parameters: [outstanding]
+        note: "`true` returns works orders that are Pending, On Hold or in Production."
+      - schema: PurchaseOrder
+        properties: [status]
+        note: &swapped Code 30 is Complete and 40 is Cancelled. Works orders have these the other way round.
+      - schema: SalesOrder
+        properties: [status]
+        note: *swapped
+      - schema: ReturnOrder
+        properties: [status]
+        note: *swapped
+      - schema: TransferOrder
+        properties: [state]
+        note: *swapped
+
+  - id: status-lookups
+    statement: >-
+      The generic status endpoint gives the same codes as the status endpoints for single record
+      types, but takes a status class name such as StockStatus or BuildStatus, not the name of a
+      record type. The custom status list has only the statuses that users added. It leaves out the
+      built-in ones.
+    source:
+      path: src/backend/InvenTree/generic/states/api.py
+      quote: "if cls.__name__ == status_class:"
+    verification: >-
+      Each single status endpoint returns the same body as the generic one for its class, and the
+      custom list matches its table in SQL and has no built-in code.
+    affects:
+      - operations: [generic_status_retrieve]
+        parameters: [statusmodel]
+        note: >-
+          Takes a status class name such as StockStatus or BuildStatus, not the name of a record
+          type.
+      - schema: GenericStateClass
+        properties: [status_class]
+        note: The generic status endpoint takes this name.
+      - schema: CustomState
+        properties: [key]
+        note: >-
+          The code of a status that users added. Built-in statuses are not in this list.
+      - schema: CustomState
+        properties: [logical_key]
+        note: The built-in code that this custom status is based on.
+
+  - id: price-break-kinds
+    statement: >-
+      There are three kinds of price break. Supplier price breaks are what a supplier charges for a
+      supplier part. Internal price breaks are what a part costs within the company. Sale price
+      breaks are what customers are charged for a part. On internal and sale price breaks, `part` is
+      an internal part ID, unlike on supplier price breaks.
+    source:
+      path: docs/docs/part/pricing.md
+      quote: "| Internal Price | How much a part costs to make |"
+    verification: >-
+      Each list matches its own table in SQL, and the `part` filter finds the internal part's
+      records for a number that is also the supplier part ID of another part.
+    affects:
+      - schema: PartInternalPrice
+        properties: [part]
+        semantic_type: InternalPartId
+        note: An internal part ID. On supplier price breaks, `part` is a supplier part ID.
+      - schema: PartSalePrice
+        properties: [part]
+        semantic_type: InternalPartId
+        note: An internal part ID. On supplier price breaks, `part` is a supplier part ID.
+      - operations: [pricing_internal_price_list, pricing_sale_price_list]
+        parameters: [part]
+        semantic_type: InternalPartId
+        note: Takes an internal part ID.
+      - schema: PartInternalPrice
+        properties: [price]
+        note: What the part costs within the company, not what a supplier or customer pays.
+      - schema: PartSalePrice
+        properties: [price]
+        note: What customers are charged for the part, not what it costs.
+      - schema: SupplierPriceBreak
+        properties: [price]
+        note: >-
+          This is what the supplier charges. Internal prices and sale prices are in their own lists.
+
+  - id: part-pricing-record
+    statement: >-
+      The part pricing endpoint takes an internal part ID. All its calculated amounts are converted
+      to the one currency in `currency`. `overall_min` and `overall_max` are the range of what the
+      part costs. They leave out what it sells for, which is in the sale price and sale history
+      fields. The part fields `pricing_min` and `pricing_max` are the same overall range.
+    source:
+      path: src/backend/InvenTree/pricing/api.py
+      quote: "Note: The URL 'pk' refers to the linked Part instance (not the PartPricing instance)."
+    verification: >-
+      The endpoint returns the record that SQL links to the part ID, both overall fields equal one
+      of the cost fields and the part's own fields, and some sale prices fall outside the range.
+    affects:
+      - operations: [pricing_part_retrieve]
+        parameters: [id]
+        semantic_type: InternalPartId
+        note: Takes an internal part ID.
+      - schema: PartPricing
+        properties: [currency]
+        note: All calculated amounts in this record are converted to this currency.
+      - schema: PartPricing
+        properties: [overall_min, overall_max]
+        note: >-
+          One end of the range of what the part costs. Leaves out what it sells for. Same as
+          `pricing_min` and `pricing_max` on the part.
+      - schema: PartPricing
+        properties: [sale_price_min, sale_price_max, sale_history_min, sale_history_max]
+        note: What the part sells for. Not included in `overall_min` and `overall_max`.
+      - schema: Part
+        properties: [pricing_min, pricing_max]
+        note: >-
+          One end of the range of what the part costs, not what it sells for. Same as `overall_min`
+          and `overall_max` in part pricing.
+
+  - id: exchange-rates
+    statement: >-
+      In `exchange_rates`, each number is how much of that currency equals one unit of
+      `base_currency`. To convert an amount to the base currency, divide it by the rate.
+    source:
+      path: src/backend/InvenTree/common/api.py
+      quote: "response['exchange_rates'][rate.currency] = rate.value"
+    verification: >-
+      Prices in other currencies divided by their rate are within 7% of the amounts that the server
+      converted to the base currency, and multiplied by it they are not.
+    affects:
+      - schema: CurrencyExchange
+        properties: [exchange_rates]
+        note: >-
+          Each number is how much of that currency equals one unit of `base_currency`. To convert an
+          amount to the base currency, divide it by the rate.
+
+  - id: linked-records
+    statement: >-
+      Notes and parameters can belong to many types of record. `model_type` and `model_id` together
+      say which record. The same `model_id` can be a part, a company or another type of record, so
+      filter by both.
+    source:
+      path: src/backend/InvenTree/common/api.py
+      quote: "fields = ['model_type', 'model_id', 'updated_by', 'template']"
+    verification: >-
+      Every pair matches SQL. One `model_id` returns parameters of two record types until
+      `model_type` is added, and IDs with notes are also IDs of other record types.
+    affects:
+      - schema: Parameter
+        properties: [model_id]
+        note: &linked The ID of a record of the type in `model_type`. Other types can have the same ID.
+      - schema: Note
+        properties: [model_id]
+        note: *linked
+      - operations: [parameter_list, note_list]
+        parameters: [model_id]
+        note: Send `model_type` too, because records of other types can have the same ID.
+
+  - id: parameter-values
+    statement: >-
+      A parameter's value is the text in `data`. `data_numeric` is that value as a number, converted
+      to the `units` of its parameter template, and is empty if the text is not a number. A
+      parameter template defines a name and units and has no value. A category parameter only sets a
+      template and a `default_value` for the category, so it does not give the value on any part.
+    source:
+      path: src/backend/InvenTree/common/models.py
+      quote: "self.data_numeric = InvenTree.conversion.convert_physical_value("
+    verification: >-
+      The same text with a unit prefix has a scaled number in the template's units, text values have
+      none, and parts in a category hold values that differ from the category default.
+    affects:
+      - schema: Parameter
+        properties: [data]
+        note: The value as text, as someone entered it.
+      - schema: Parameter
+        properties: [data_numeric]
+        note: >-
+          The value of `data` as a number, converted to the `units` of the parameter template. Empty
+          if the text is not a number.
+      - schema: ParameterTemplate
+        properties: [units]
+        note: >-
+          `data_numeric` on this template's parameters is in these units. The template itself has no
+          value.
+      - schema: CategoryParameterTemplate
+        properties: [default_value]
+        note: >-
+          A default for the category, not the value on any part. Values are in the parameter list.
+
+  - id: project-code-ids
+    statement: >-
+      `project_code` on purchase orders, transfers and works orders, and `projectCode` on account
+      orders and returns, is the ID of a project code record, both as a field and as a filter. The
+      code that people read is in `project_code_label` or `projectCodeLabel`, and in `code` on the
+      project code record.
+    source:
+      path: src/backend/InvenTree/order/api.py
+      quote: "queryset=common.models.ProjectCode.objects.all(),"
+    verification: Fields, labels and filter counts match the project code table in SQL.
+    affects:
+      - schema: PurchaseOrder
+        properties: [project_code]
+        note: &project The ID of a project code record. The code that people read is in `project_code_label`.
+      - schema: TransferOrder
+        properties: [project_code]
+        note: *project
+      - schema: Build
+        properties: [project_code]
+        note: *project
+      - schema: SalesOrder
+        properties: [projectCode]
+        note: &sales_project The ID of a project code record. The code that people read is in `projectCodeLabel`.
+      - schema: ReturnOrder
+        properties: [projectCode]
+        note: *sales_project
+      - operations: [order_po_list, xfer_list, wo_mstr_list]
+        parameters: [project_code]
+        note: &takes_project Takes the ID of a project code record, not the code that people read.
+      - operations: [account_order_list, account_return_list]
+        parameters: [projectCode]
+        note: *takes_project
+      - schema: ProjectCode
+        properties: [code]
+        note: >-
+          The code that people read. Other records hold this record's `pk` as their project code.
+
+  - id: unit-lists
+    statement: >-
+      The custom unit list has only the units that users added. The list of all units has every unit
+      that the server knows, including those.
+    source:
+      path: src/backend/InvenTree/common/api.py
+      quote: "\"\"\"Return a list of all available units.\"\"\""
+    verification: >-
+      The custom list matches its table in SQL, and the full list has those units and others.
+    affects:
+      - schema: CustomUnit
+        properties: [name]
+        note: A unit that users added. Standard units are not in this list.
+      - schema: AllUnitListResponse
+        properties: [available_units]
+        note: Every unit that the server knows, including those that users added.

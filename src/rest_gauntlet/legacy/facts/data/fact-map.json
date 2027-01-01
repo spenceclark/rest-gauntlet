@@ -1,0 +1,1155 @@
+{
+  "skill": [
+    "company-ids",
+    "ids-as-text",
+    "day-first-dates",
+    "codes-without-labels",
+    "numbered-pages",
+    "list-paging",
+    "customer-accounts",
+    "similar-company-names",
+    "orders-entered-again",
+    "part-consignments",
+    "delivery-dates",
+    "orders-closed-short",
+    "shared-skus",
+    "bin-names",
+    "quarantined-stock",
+    "audit-log-gaps",
+    "purchase-line-part-ids",
+    "purchase-order-part-filters",
+    "price-break-part-ids",
+    "internal-part-ids",
+    "stock-item-ids",
+    "codes-are-not-unique",
+    "purchase-lines-count-packs",
+    "on-order-units",
+    "price-breaks-per-pack",
+    "in-stock-definition",
+    "available-stock-statuses",
+    "part-stock-totals",
+    "part-unallocated-stock",
+    "allocated-stock-filter",
+    "low-stock-filter",
+    "include-variants-defaults",
+    "variant-of-and-ancestor",
+    "contents-cascade",
+    "null-and-unknown-containers",
+    "tree-parent-is-direct",
+    "container-counts-include-children",
+    "custom-statuses",
+    "status-filter-is-exact",
+    "status-codes-by-order-type",
+    "outstanding-orders",
+    "unreceived-lines-are-open-only",
+    "date-filters-are-exclusive",
+    "sales-completed-date",
+    "line-prices-before-discount",
+    "extra-lines",
+    "sales-line-allocated",
+    "despatched-items",
+    "text-matching",
+    "allocation-kinds",
+    "build-part-meanings",
+    "bom-part-ids",
+    "build-quantities",
+    "build-line-allocated",
+    "build-statuses",
+    "status-lookups",
+    "price-break-kinds",
+    "part-pricing-record",
+    "exchange-rates",
+    "linked-records",
+    "parameter-values",
+    "project-code-ids",
+    "unit-lists"
+  ],
+  "overlay": {
+    "$.components.schemas['AllUnitListResponse'].properties['available_units']": [
+      "unit-lists"
+    ],
+    "$.components.schemas['AuditLogEntry'].properties['changes']": [
+      "audit-log-gaps"
+    ],
+    "$.components.schemas['BomItem'].properties['asm']": [
+      "bom-part-ids"
+    ],
+    "$.components.schemas['BomItem'].properties['avail']": [
+      "quarantined-stock"
+    ],
+    "$.components.schemas['BomItem'].properties['comp']": [
+      "bom-part-ids"
+    ],
+    "$.components.schemas['BomItem'].properties['qty_per']": [
+      "build-quantities"
+    ],
+    "$.components.schemas['BomItemSubstitute'].properties['part']": [
+      "bom-part-ids"
+    ],
+    "$.components.schemas['Build'].properties['part']": [
+      "build-part-meanings"
+    ],
+    "$.components.schemas['Build'].properties['project_code']": [
+      "project-code-ids"
+    ],
+    "$.components.schemas['Build'].properties['qty']": [
+      "build-quantities"
+    ],
+    "$.components.schemas['Build'].properties['qty_done']": [
+      "build-quantities"
+    ],
+    "$.components.schemas['Build'].properties['status']": [
+      "build-statuses"
+    ],
+    "$.components.schemas['BuildItem'].properties['stock_item']": [
+      "allocation-kinds"
+    ],
+    "$.components.schemas['BuildLine'].properties['avail']": [
+      "quarantined-stock"
+    ],
+    "$.components.schemas['BuildLine'].properties['part']": [
+      "build-part-meanings"
+    ],
+    "$.components.schemas['BuildLine'].properties['qty']": [
+      "build-quantities"
+    ],
+    "$.components.schemas['BuildLine'].properties['res']": [
+      "build-line-allocated"
+    ],
+    "$.components.schemas['BuildLine'].properties['used']": [
+      "build-line-allocated"
+    ],
+    "$.components.schemas['Category'].properties['parts']": [
+      "container-counts-include-children"
+    ],
+    "$.components.schemas['Category'].properties['subcats']": [
+      "container-counts-include-children"
+    ],
+    "$.components.schemas['CategoryParameterTemplate'].properties['default_value']": [
+      "parameter-values"
+    ],
+    "$.components.schemas['Company'].properties['active']": [
+      "customer-accounts"
+    ],
+    "$.components.schemas['Company'].properties['name']": [
+      "similar-company-names"
+    ],
+    "$.components.schemas['Company'].properties['tax_id']": [
+      "customer-accounts"
+    ],
+    "$.components.schemas['CurrencyExchange'].properties['exchange_rates']": [
+      "exchange-rates"
+    ],
+    "$.components.schemas['CustomState'].properties['key']": [
+      "status-lookups"
+    ],
+    "$.components.schemas['CustomState'].properties['logical_key']": [
+      "status-lookups"
+    ],
+    "$.components.schemas['CustomUnit'].properties['name']": [
+      "unit-lists"
+    ],
+    "$.components.schemas['GenericStateClass'].properties['status_class']": [
+      "status-lookups"
+    ],
+    "$.components.schemas['Location'].properties['full_path']": [
+      "bin-names"
+    ],
+    "$.components.schemas['Location'].properties['item_count']": [
+      "quarantined-stock",
+      "container-counts-include-children"
+    ],
+    "$.components.schemas['Location'].properties['name']": [
+      "bin-names"
+    ],
+    "$.components.schemas['Location'].properties['rec_id']": [
+      "ids-as-text"
+    ],
+    "$.components.schemas['Location'].properties['sublocations']": [
+      "container-counts-include-children"
+    ],
+    "$.components.schemas['Note'].properties['content']": [
+      "delivery-dates"
+    ],
+    "$.components.schemas['Note'].properties['model_id']": [
+      "linked-records"
+    ],
+    "$.components.schemas['Parameter'].properties['data']": [
+      "parameter-values"
+    ],
+    "$.components.schemas['Parameter'].properties['data_numeric']": [
+      "parameter-values"
+    ],
+    "$.components.schemas['Parameter'].properties['model_id']": [
+      "linked-records"
+    ],
+    "$.components.schemas['ParameterTemplate'].properties['units']": [
+      "parameter-values"
+    ],
+    "$.components.schemas['Part'].properties['IPN']": [
+      "codes-are-not-unique"
+    ],
+    "$.components.schemas['Part'].properties['free']": [
+      "part-unallocated-stock"
+    ],
+    "$.components.schemas['Part'].properties['min_stk']": [
+      "low-stock-filter"
+    ],
+    "$.components.schemas['Part'].properties['name']": [
+      "codes-are-not-unique"
+    ],
+    "$.components.schemas['Part'].properties['oo']": [
+      "on-order-units"
+    ],
+    "$.components.schemas['Part'].properties['pricing_max']": [
+      "part-pricing-record"
+    ],
+    "$.components.schemas['Part'].properties['pricing_min']": [
+      "part-pricing-record"
+    ],
+    "$.components.schemas['Part'].properties['stk']": [
+      "quarantined-stock",
+      "part-stock-totals"
+    ],
+    "$.components.schemas['Part'].properties['stk_all']": [
+      "part-stock-totals"
+    ],
+    "$.components.schemas['Part'].properties['stk_var']": [
+      "part-stock-totals"
+    ],
+    "$.components.schemas['PartInternalPrice'].properties['part']": [
+      "price-break-kinds"
+    ],
+    "$.components.schemas['PartInternalPrice'].properties['price']": [
+      "price-break-kinds"
+    ],
+    "$.components.schemas['PartPricing'].properties['currency']": [
+      "part-pricing-record"
+    ],
+    "$.components.schemas['PartPricing'].properties['overall_max']": [
+      "part-pricing-record"
+    ],
+    "$.components.schemas['PartPricing'].properties['overall_min']": [
+      "part-pricing-record"
+    ],
+    "$.components.schemas['PartPricing'].properties['sale_history_max']": [
+      "part-pricing-record"
+    ],
+    "$.components.schemas['PartPricing'].properties['sale_history_min']": [
+      "part-pricing-record"
+    ],
+    "$.components.schemas['PartPricing'].properties['sale_price_max']": [
+      "part-pricing-record"
+    ],
+    "$.components.schemas['PartPricing'].properties['sale_price_min']": [
+      "part-pricing-record"
+    ],
+    "$.components.schemas['PartRequirements'].properties['free']": [
+      "part-unallocated-stock"
+    ],
+    "$.components.schemas['PartSalePrice'].properties['part']": [
+      "price-break-kinds"
+    ],
+    "$.components.schemas['PartSalePrice'].properties['price']": [
+      "price-break-kinds"
+    ],
+    "$.components.schemas['ProjectCode'].properties['code']": [
+      "project-code-ids"
+    ],
+    "$.components.schemas['PurchaseOrder'].properties['completed_lines']": [
+      "orders-closed-short",
+      "extra-lines"
+    ],
+    "$.components.schemas['PurchaseOrder'].properties['line_items']": [
+      "extra-lines"
+    ],
+    "$.components.schemas['PurchaseOrder'].properties['project_code']": [
+      "project-code-ids"
+    ],
+    "$.components.schemas['PurchaseOrder'].properties['status']": [
+      "orders-closed-short",
+      "custom-statuses",
+      "status-codes-by-order-type",
+      "build-statuses"
+    ],
+    "$.components.schemas['PurchaseOrder'].properties['status_custom_key']": [
+      "custom-statuses"
+    ],
+    "$.components.schemas['PurchaseOrder'].properties['status_text']": [
+      "custom-statuses"
+    ],
+    "$.components.schemas['PurchaseOrder'].properties['total_price']": [
+      "orders-closed-short",
+      "extra-lines"
+    ],
+    "$.components.schemas['PurchaseOrderLineItem'].properties['discount']": [
+      "line-prices-before-discount"
+    ],
+    "$.components.schemas['PurchaseOrderLineItem'].properties['internal_part']": [
+      "purchase-line-part-ids"
+    ],
+    "$.components.schemas['PurchaseOrderLineItem'].properties['part']": [
+      "purchase-line-part-ids"
+    ],
+    "$.components.schemas['PurchaseOrderLineItem'].properties['purchase_price']": [
+      "purchase-lines-count-packs",
+      "line-prices-before-discount"
+    ],
+    "$.components.schemas['PurchaseOrderLineItem'].properties['quantity']": [
+      "purchase-lines-count-packs"
+    ],
+    "$.components.schemas['PurchaseOrderLineItem'].properties['received']": [
+      "orders-closed-short",
+      "purchase-lines-count-packs"
+    ],
+    "$.components.schemas['PurchaseOrderLineItem'].properties['sku']": [
+      "shared-skus"
+    ],
+    "$.components.schemas['PurchaseOrderLineItem'].properties['total_price']": [
+      "line-prices-before-discount"
+    ],
+    "$.components.schemas['ReturnOrder'].properties['accountRef']": [
+      "company-ids"
+    ],
+    "$.components.schemas['ReturnOrder'].properties['completeDate']": [
+      "day-first-dates"
+    ],
+    "$.components.schemas['ReturnOrder'].properties['enteredDate']": [
+      "day-first-dates"
+    ],
+    "$.components.schemas['ReturnOrder'].properties['projectCode']": [
+      "project-code-ids"
+    ],
+    "$.components.schemas['ReturnOrder'].properties['promisedDate']": [
+      "day-first-dates"
+    ],
+    "$.components.schemas['ReturnOrder'].properties['releasedDate']": [
+      "day-first-dates"
+    ],
+    "$.components.schemas['ReturnOrder'].properties['startDate']": [
+      "day-first-dates"
+    ],
+    "$.components.schemas['ReturnOrder'].properties['status']": [
+      "status-codes-by-order-type",
+      "build-statuses"
+    ],
+    "$.components.schemas['ReturnOrderLineItem'].properties['bookedInDate']": [
+      "day-first-dates"
+    ],
+    "$.components.schemas['ReturnOrderLineItem'].properties['promisedDate']": [
+      "day-first-dates"
+    ],
+    "$.components.schemas['ReturnOrderLineItem'].properties['stockItem']": [
+      "stock-item-ids"
+    ],
+    "$.components.schemas['SalesOrder'].properties['accountOrderNo']": [
+      "orders-entered-again"
+    ],
+    "$.components.schemas['SalesOrder'].properties['accountRef']": [
+      "company-ids"
+    ],
+    "$.components.schemas['SalesOrder'].properties['description']": [
+      "orders-entered-again"
+    ],
+    "$.components.schemas['SalesOrder'].properties['despatchCount']": [
+      "part-consignments"
+    ],
+    "$.components.schemas['SalesOrder'].properties['despatchDate']": [
+      "day-first-dates",
+      "part-consignments"
+    ],
+    "$.components.schemas['SalesOrder'].properties['despatchesSent']": [
+      "part-consignments"
+    ],
+    "$.components.schemas['SalesOrder'].properties['enteredDate']": [
+      "day-first-dates"
+    ],
+    "$.components.schemas['SalesOrder'].properties['lineCount']": [
+      "extra-lines"
+    ],
+    "$.components.schemas['SalesOrder'].properties['linesDone']": [
+      "orders-closed-short",
+      "extra-lines"
+    ],
+    "$.components.schemas['SalesOrder'].properties['orderTotal']": [
+      "orders-closed-short",
+      "extra-lines"
+    ],
+    "$.components.schemas['SalesOrder'].properties['projectCode']": [
+      "project-code-ids"
+    ],
+    "$.components.schemas['SalesOrder'].properties['promisedDate']": [
+      "day-first-dates"
+    ],
+    "$.components.schemas['SalesOrder'].properties['releasedDate']": [
+      "day-first-dates"
+    ],
+    "$.components.schemas['SalesOrder'].properties['startDate']": [
+      "day-first-dates"
+    ],
+    "$.components.schemas['SalesOrder'].properties['status']": [
+      "orders-closed-short",
+      "custom-statuses",
+      "status-codes-by-order-type",
+      "build-statuses"
+    ],
+    "$.components.schemas['SalesOrder'].properties['statusCustomKey']": [
+      "custom-statuses"
+    ],
+    "$.components.schemas['SalesOrder'].properties['statusText']": [
+      "custom-statuses"
+    ],
+    "$.components.schemas['SalesOrderAllocation'].properties['part']": [
+      "internal-part-ids"
+    ],
+    "$.components.schemas['SalesOrderAllocation'].properties['stockItem']": [
+      "stock-item-ids",
+      "allocation-kinds"
+    ],
+    "$.components.schemas['SalesOrderLineItem'].properties['availableStock']": [
+      "quarantined-stock"
+    ],
+    "$.components.schemas['SalesOrderLineItem'].properties['discount']": [
+      "line-prices-before-discount"
+    ],
+    "$.components.schemas['SalesOrderLineItem'].properties['part']": [
+      "internal-part-ids"
+    ],
+    "$.components.schemas['SalesOrderLineItem'].properties['promisedDate']": [
+      "day-first-dates"
+    ],
+    "$.components.schemas['SalesOrderLineItem'].properties['qtyDespatched']": [
+      "orders-closed-short",
+      "sales-line-allocated"
+    ],
+    "$.components.schemas['SalesOrderLineItem'].properties['qtyReserved']": [
+      "sales-line-allocated",
+      "build-line-allocated"
+    ],
+    "$.components.schemas['SalesOrderLineItem'].properties['unitPrice']": [
+      "line-prices-before-discount"
+    ],
+    "$.components.schemas['SalesOrderShipment'].properties['allocatedItems']": [
+      "despatched-items"
+    ],
+    "$.components.schemas['SalesOrderShipment'].properties['despatchDate']": [
+      "day-first-dates",
+      "delivery-dates"
+    ],
+    "$.components.schemas['SalesOrderShipment'].properties['invoiceNumber']": [
+      "part-consignments"
+    ],
+    "$.components.schemas['SalesOrderShipment'].properties['podDate']": [
+      "day-first-dates",
+      "delivery-dates"
+    ],
+    "$.components.schemas['SalesOrderShipment'].properties['trackingNumber']": [
+      "part-consignments"
+    ],
+    "$.components.schemas['StockItem'].properties['SKU']": [
+      "shared-skus"
+    ],
+    "$.components.schemas['StockItem'].properties['committed']": [
+      "allocated-stock-filter"
+    ],
+    "$.components.schemas['StockItem'].properties['cond']": [
+      "codes-without-labels",
+      "quarantined-stock",
+      "available-stock-statuses"
+    ],
+    "$.components.schemas['StockItem'].properties['cond_ext']": [
+      "codes-without-labels"
+    ],
+    "$.components.schemas['StockItem'].properties['consignee']": [
+      "company-ids"
+    ],
+    "$.components.schemas['StockItem'].properties['countable']": [
+      "in-stock-definition"
+    ],
+    "$.components.schemas['StockItem'].properties['lot']": [
+      "codes-are-not-unique"
+    ],
+    "$.components.schemas['StockItem'].properties['part']": [
+      "internal-part-ids"
+    ],
+    "$.components.schemas['StockItem'].properties['qty']": [
+      "quarantined-stock"
+    ],
+    "$.components.schemas['StockItem'].properties['rec_id']": [
+      "ids-as-text"
+    ],
+    "$.components.schemas['StockItem'].properties['serial']": [
+      "codes-are-not-unique"
+    ],
+    "$.components.schemas['StockItem'].properties['supplier_part']": [
+      "internal-part-ids"
+    ],
+    "$.components.schemas['StockItemTestResult'].properties['rec_id']": [
+      "ids-as-text"
+    ],
+    "$.components.schemas['SupplierPart'].properties['SKU']": [
+      "shared-skus"
+    ],
+    "$.components.schemas['SupplierPart'].properties['on_order']": [
+      "on-order-units"
+    ],
+    "$.components.schemas['SupplierPart'].properties['pack_quantity_native']": [
+      "purchase-lines-count-packs"
+    ],
+    "$.components.schemas['SupplierPart'].properties['part']": [
+      "internal-part-ids"
+    ],
+    "$.components.schemas['SupplierPriceBreak'].properties['part']": [
+      "price-break-part-ids"
+    ],
+    "$.components.schemas['SupplierPriceBreak'].properties['price']": [
+      "price-breaks-per-pack",
+      "price-break-kinds"
+    ],
+    "$.components.schemas['SupplierPriceBreak'].properties['quantity']": [
+      "price-breaks-per-pack"
+    ],
+    "$.components.schemas['TransferOrder'].properties['project_code']": [
+      "project-code-ids"
+    ],
+    "$.components.schemas['TransferOrder'].properties['rec_id']": [
+      "ids-as-text"
+    ],
+    "$.components.schemas['TransferOrder'].properties['state']": [
+      "codes-without-labels",
+      "status-codes-by-order-type",
+      "build-statuses"
+    ],
+    "$.components.schemas['TransferOrder'].properties['state_ext']": [
+      "codes-without-labels"
+    ],
+    "$.components.schemas['TransferOrderAllocation'].properties['stock_item']": [
+      "stock-item-ids",
+      "allocation-kinds"
+    ],
+    "$.paths['/api/audit/'].get.parameters[?@.name=='limit']": [
+      "list-paging"
+    ],
+    "$.paths['/api/audit/'].get.parameters[?@.name=='model_id']": [
+      "audit-log-gaps"
+    ],
+    "$.paths['/api/audit/'].get.parameters[?@.name=='offset']": [
+      "list-paging"
+    ],
+    "$.paths['/api/bom/'].get.parameters[?@.name=='asm']": [
+      "bom-part-ids"
+    ],
+    "$.paths['/api/bom/'].get.parameters[?@.name=='page']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/bom/'].get.parameters[?@.name=='page_size']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/bom/'].get.parameters[?@.name=='uses']": [
+      "bom-part-ids"
+    ],
+    "$.paths['/api/bom/substitute/'].get.parameters[?@.name=='page']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/bom/substitute/'].get.parameters[?@.name=='page_size']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/bom/substitute/'].get.parameters[?@.name=='part']": [
+      "bom-part-ids"
+    ],
+    "$.paths['/api/build/'].get.parameters[?@.name=='outstanding']": [
+      "build-statuses"
+    ],
+    "$.paths['/api/build/'].get.parameters[?@.name=='page']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/build/'].get.parameters[?@.name=='page_size']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/build/'].get.parameters[?@.name=='part']": [
+      "build-part-meanings"
+    ],
+    "$.paths['/api/build/'].get.parameters[?@.name=='project_code']": [
+      "project-code-ids"
+    ],
+    "$.paths['/api/build/'].get.parameters[?@.name=='status']": [
+      "build-statuses"
+    ],
+    "$.paths['/api/build/item/'].get.parameters[?@.name=='page']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/build/item/'].get.parameters[?@.name=='page_size']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/build/item/'].get.parameters[?@.name=='part']": [
+      "build-part-meanings"
+    ],
+    "$.paths['/api/build/item/'].get.parameters[?@.name=='stock_item']": [
+      "allocation-kinds"
+    ],
+    "$.paths['/api/build/line/'].get.parameters[?@.name=='allocated']": [
+      "build-line-allocated"
+    ],
+    "$.paths['/api/build/line/'].get.parameters[?@.name=='page']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/build/line/'].get.parameters[?@.name=='page_size']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/build/line/'].get.parameters[?@.name=='part']": [
+      "build-part-meanings"
+    ],
+    "$.paths['/api/company/'].get.parameters[?@.name=='limit']": [
+      "list-paging"
+    ],
+    "$.paths['/api/company/'].get.parameters[?@.name=='name']": [
+      "text-matching"
+    ],
+    "$.paths['/api/company/'].get.parameters[?@.name=='offset']": [
+      "list-paging"
+    ],
+    "$.paths['/api/company/'].get.parameters[?@.name=='search']": [
+      "text-matching"
+    ],
+    "$.paths['/api/company/address/'].get.parameters[?@.name=='limit']": [
+      "list-paging"
+    ],
+    "$.paths['/api/company/address/'].get.parameters[?@.name=='offset']": [
+      "list-paging"
+    ],
+    "$.paths['/api/company/contact/'].get.parameters[?@.name=='limit']": [
+      "list-paging"
+    ],
+    "$.paths['/api/company/contact/'].get.parameters[?@.name=='offset']": [
+      "list-paging"
+    ],
+    "$.paths['/api/company/part/'].get.parameters[?@.name=='SKU']": [
+      "shared-skus",
+      "text-matching"
+    ],
+    "$.paths['/api/company/part/'].get.parameters[?@.name=='limit']": [
+      "list-paging"
+    ],
+    "$.paths['/api/company/part/'].get.parameters[?@.name=='offset']": [
+      "list-paging"
+    ],
+    "$.paths['/api/company/part/'].get.parameters[?@.name=='part']": [
+      "internal-part-ids"
+    ],
+    "$.paths['/api/company/part/'].get.parameters[?@.name=='search']": [
+      "text-matching"
+    ],
+    "$.paths['/api/company/price-break/'].get.parameters[?@.name=='base_part']": [
+      "price-break-part-ids"
+    ],
+    "$.paths['/api/company/price-break/'].get.parameters[?@.name=='limit']": [
+      "list-paging"
+    ],
+    "$.paths['/api/company/price-break/'].get.parameters[?@.name=='offset']": [
+      "list-paging"
+    ],
+    "$.paths['/api/company/price-break/'].get.parameters[?@.name=='part']": [
+      "price-break-part-ids"
+    ],
+    "$.paths['/api/generic/status/custom/'].get.parameters[?@.name=='limit']": [
+      "list-paging"
+    ],
+    "$.paths['/api/generic/status/custom/'].get.parameters[?@.name=='offset']": [
+      "list-paging"
+    ],
+    "$.paths['/api/generic/status/{statusmodel}/'].get.parameters[?@.name=='statusmodel']": [
+      "status-lookups"
+    ],
+    "$.paths['/api/note/'].get.parameters[?@.name=='limit']": [
+      "list-paging"
+    ],
+    "$.paths['/api/note/'].get.parameters[?@.name=='model_id']": [
+      "linked-records"
+    ],
+    "$.paths['/api/note/'].get.parameters[?@.name=='offset']": [
+      "list-paging"
+    ],
+    "$.paths['/api/order/po-extra-line/'].get.parameters[?@.name=='limit']": [
+      "list-paging"
+    ],
+    "$.paths['/api/order/po-extra-line/'].get.parameters[?@.name=='offset']": [
+      "list-paging"
+    ],
+    "$.paths['/api/order/po-line/'].get.parameters[?@.name=='base_part']": [
+      "purchase-line-part-ids"
+    ],
+    "$.paths['/api/order/po-line/'].get.parameters[?@.name=='limit']": [
+      "list-paging"
+    ],
+    "$.paths['/api/order/po-line/'].get.parameters[?@.name=='offset']": [
+      "list-paging"
+    ],
+    "$.paths['/api/order/po-line/'].get.parameters[?@.name=='order_status']": [
+      "status-filter-is-exact"
+    ],
+    "$.paths['/api/order/po-line/'].get.parameters[?@.name=='part']": [
+      "purchase-line-part-ids"
+    ],
+    "$.paths['/api/order/po-line/'].get.parameters[?@.name=='received']": [
+      "unreceived-lines-are-open-only"
+    ],
+    "$.paths['/api/order/po/'].get.parameters[?@.name=='completed_after']": [
+      "date-filters-are-exclusive",
+      "sales-completed-date"
+    ],
+    "$.paths['/api/order/po/'].get.parameters[?@.name=='completed_before']": [
+      "date-filters-are-exclusive",
+      "sales-completed-date"
+    ],
+    "$.paths['/api/order/po/'].get.parameters[?@.name=='created_after']": [
+      "date-filters-are-exclusive"
+    ],
+    "$.paths['/api/order/po/'].get.parameters[?@.name=='created_before']": [
+      "date-filters-are-exclusive"
+    ],
+    "$.paths['/api/order/po/'].get.parameters[?@.name=='limit']": [
+      "list-paging"
+    ],
+    "$.paths['/api/order/po/'].get.parameters[?@.name=='offset']": [
+      "list-paging"
+    ],
+    "$.paths['/api/order/po/'].get.parameters[?@.name=='outstanding']": [
+      "outstanding-orders"
+    ],
+    "$.paths['/api/order/po/'].get.parameters[?@.name=='part']": [
+      "purchase-order-part-filters"
+    ],
+    "$.paths['/api/order/po/'].get.parameters[?@.name=='project_code']": [
+      "project-code-ids"
+    ],
+    "$.paths['/api/order/po/'].get.parameters[?@.name=='search']": [
+      "text-matching"
+    ],
+    "$.paths['/api/order/po/'].get.parameters[?@.name=='start_date_after']": [
+      "date-filters-are-exclusive"
+    ],
+    "$.paths['/api/order/po/'].get.parameters[?@.name=='start_date_before']": [
+      "date-filters-are-exclusive"
+    ],
+    "$.paths['/api/order/po/'].get.parameters[?@.name=='status']": [
+      "status-filter-is-exact"
+    ],
+    "$.paths['/api/order/po/'].get.parameters[?@.name=='supplier_part']": [
+      "purchase-order-part-filters"
+    ],
+    "$.paths['/api/order/po/'].get.parameters[?@.name=='target_date_after']": [
+      "date-filters-are-exclusive"
+    ],
+    "$.paths['/api/order/po/'].get.parameters[?@.name=='target_date_before']": [
+      "date-filters-are-exclusive"
+    ],
+    "$.paths['/api/order/ro-extra-line/'].get.parameters[?@.name=='limit']": [
+      "list-paging"
+    ],
+    "$.paths['/api/order/ro-extra-line/'].get.parameters[?@.name=='offset']": [
+      "list-paging"
+    ],
+    "$.paths['/api/order/ro-line/'].get.parameters[?@.name=='limit']": [
+      "list-paging"
+    ],
+    "$.paths['/api/order/ro-line/'].get.parameters[?@.name=='offset']": [
+      "list-paging"
+    ],
+    "$.paths['/api/order/ro-line/'].get.parameters[?@.name=='stockItem']": [
+      "stock-item-ids"
+    ],
+    "$.paths['/api/order/ro/'].get.parameters[?@.name=='accountRef']": [
+      "company-ids"
+    ],
+    "$.paths['/api/order/ro/'].get.parameters[?@.name=='completedAfter']": [
+      "day-first-dates",
+      "date-filters-are-exclusive"
+    ],
+    "$.paths['/api/order/ro/'].get.parameters[?@.name=='completedBefore']": [
+      "day-first-dates",
+      "date-filters-are-exclusive"
+    ],
+    "$.paths['/api/order/ro/'].get.parameters[?@.name=='enteredAfter']": [
+      "day-first-dates",
+      "date-filters-are-exclusive"
+    ],
+    "$.paths['/api/order/ro/'].get.parameters[?@.name=='enteredBefore']": [
+      "day-first-dates",
+      "date-filters-are-exclusive"
+    ],
+    "$.paths['/api/order/ro/'].get.parameters[?@.name=='includeVariants']": [
+      "include-variants-defaults"
+    ],
+    "$.paths['/api/order/ro/'].get.parameters[?@.name=='limit']": [
+      "list-paging"
+    ],
+    "$.paths['/api/order/ro/'].get.parameters[?@.name=='offset']": [
+      "list-paging"
+    ],
+    "$.paths['/api/order/ro/'].get.parameters[?@.name=='outstanding']": [
+      "outstanding-orders"
+    ],
+    "$.paths['/api/order/ro/'].get.parameters[?@.name=='projectCode']": [
+      "project-code-ids"
+    ],
+    "$.paths['/api/order/ro/'].get.parameters[?@.name=='promisedAfter']": [
+      "day-first-dates",
+      "date-filters-are-exclusive"
+    ],
+    "$.paths['/api/order/ro/'].get.parameters[?@.name=='promisedBefore']": [
+      "day-first-dates",
+      "date-filters-are-exclusive"
+    ],
+    "$.paths['/api/order/ro/'].get.parameters[?@.name=='startDateAfter']": [
+      "day-first-dates",
+      "date-filters-are-exclusive"
+    ],
+    "$.paths['/api/order/ro/'].get.parameters[?@.name=='startDateBefore']": [
+      "day-first-dates",
+      "date-filters-are-exclusive"
+    ],
+    "$.paths['/api/order/so-allocation/'].get.parameters[?@.name=='includeVariants']": [
+      "include-variants-defaults"
+    ],
+    "$.paths['/api/order/so-allocation/'].get.parameters[?@.name=='limit']": [
+      "list-paging"
+    ],
+    "$.paths['/api/order/so-allocation/'].get.parameters[?@.name=='offset']": [
+      "list-paging"
+    ],
+    "$.paths['/api/order/so-allocation/'].get.parameters[?@.name=='part']": [
+      "internal-part-ids"
+    ],
+    "$.paths['/api/order/so-extra-line/'].get.parameters[?@.name=='limit']": [
+      "list-paging"
+    ],
+    "$.paths['/api/order/so-extra-line/'].get.parameters[?@.name=='offset']": [
+      "list-paging"
+    ],
+    "$.paths['/api/order/so-line/'].get.parameters[?@.name=='limit']": [
+      "list-paging"
+    ],
+    "$.paths['/api/order/so-line/'].get.parameters[?@.name=='offset']": [
+      "list-paging"
+    ],
+    "$.paths['/api/order/so-line/'].get.parameters[?@.name=='orderStatus']": [
+      "status-filter-is-exact"
+    ],
+    "$.paths['/api/order/so-line/'].get.parameters[?@.name=='part']": [
+      "internal-part-ids"
+    ],
+    "$.paths['/api/order/so/'].get.parameters[?@.name=='accountRef']": [
+      "company-ids",
+      "customer-accounts"
+    ],
+    "$.paths['/api/order/so/'].get.parameters[?@.name=='completedAfter']": [
+      "day-first-dates",
+      "date-filters-are-exclusive",
+      "sales-completed-date"
+    ],
+    "$.paths['/api/order/so/'].get.parameters[?@.name=='completedBefore']": [
+      "day-first-dates",
+      "date-filters-are-exclusive",
+      "sales-completed-date"
+    ],
+    "$.paths['/api/order/so/'].get.parameters[?@.name=='enteredAfter']": [
+      "day-first-dates",
+      "date-filters-are-exclusive"
+    ],
+    "$.paths['/api/order/so/'].get.parameters[?@.name=='enteredBefore']": [
+      "day-first-dates",
+      "date-filters-are-exclusive"
+    ],
+    "$.paths['/api/order/so/'].get.parameters[?@.name=='includeVariants']": [
+      "include-variants-defaults"
+    ],
+    "$.paths['/api/order/so/'].get.parameters[?@.name=='limit']": [
+      "list-paging"
+    ],
+    "$.paths['/api/order/so/'].get.parameters[?@.name=='offset']": [
+      "list-paging"
+    ],
+    "$.paths['/api/order/so/'].get.parameters[?@.name=='outstanding']": [
+      "outstanding-orders"
+    ],
+    "$.paths['/api/order/so/'].get.parameters[?@.name=='projectCode']": [
+      "project-code-ids"
+    ],
+    "$.paths['/api/order/so/'].get.parameters[?@.name=='promisedAfter']": [
+      "day-first-dates",
+      "date-filters-are-exclusive"
+    ],
+    "$.paths['/api/order/so/'].get.parameters[?@.name=='promisedBefore']": [
+      "day-first-dates",
+      "date-filters-are-exclusive"
+    ],
+    "$.paths['/api/order/so/'].get.parameters[?@.name=='search']": [
+      "text-matching"
+    ],
+    "$.paths['/api/order/so/'].get.parameters[?@.name=='startDateAfter']": [
+      "day-first-dates",
+      "date-filters-are-exclusive"
+    ],
+    "$.paths['/api/order/so/'].get.parameters[?@.name=='startDateBefore']": [
+      "day-first-dates",
+      "date-filters-are-exclusive"
+    ],
+    "$.paths['/api/order/so/'].get.parameters[?@.name=='status']": [
+      "status-filter-is-exact"
+    ],
+    "$.paths['/api/order/so/shipment/'].get.parameters[?@.name=='isDelivered']": [
+      "delivery-dates"
+    ],
+    "$.paths['/api/order/so/shipment/'].get.parameters[?@.name=='limit']": [
+      "list-paging"
+    ],
+    "$.paths['/api/order/so/shipment/'].get.parameters[?@.name=='offset']": [
+      "list-paging"
+    ],
+    "$.paths['/api/order/transfer-order-allocation/'].get.parameters[?@.name=='page']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/order/transfer-order-allocation/'].get.parameters[?@.name=='page_size']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/order/transfer-order-line/'].get.parameters[?@.name=='page']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/order/transfer-order-line/'].get.parameters[?@.name=='page_size']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/order/transfer-order/'].get.parameters[?@.name=='completed_after']": [
+      "date-filters-are-exclusive"
+    ],
+    "$.paths['/api/order/transfer-order/'].get.parameters[?@.name=='completed_before']": [
+      "date-filters-are-exclusive"
+    ],
+    "$.paths['/api/order/transfer-order/'].get.parameters[?@.name=='created_after']": [
+      "date-filters-are-exclusive"
+    ],
+    "$.paths['/api/order/transfer-order/'].get.parameters[?@.name=='created_before']": [
+      "date-filters-are-exclusive"
+    ],
+    "$.paths['/api/order/transfer-order/'].get.parameters[?@.name=='include_variants']": [
+      "include-variants-defaults"
+    ],
+    "$.paths['/api/order/transfer-order/'].get.parameters[?@.name=='outstanding']": [
+      "outstanding-orders"
+    ],
+    "$.paths['/api/order/transfer-order/'].get.parameters[?@.name=='page']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/order/transfer-order/'].get.parameters[?@.name=='page_size']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/order/transfer-order/'].get.parameters[?@.name=='project_code']": [
+      "project-code-ids"
+    ],
+    "$.paths['/api/order/transfer-order/'].get.parameters[?@.name=='start_date_after']": [
+      "date-filters-are-exclusive"
+    ],
+    "$.paths['/api/order/transfer-order/'].get.parameters[?@.name=='start_date_before']": [
+      "date-filters-are-exclusive"
+    ],
+    "$.paths['/api/order/transfer-order/'].get.parameters[?@.name=='target_date_after']": [
+      "date-filters-are-exclusive"
+    ],
+    "$.paths['/api/order/transfer-order/'].get.parameters[?@.name=='target_date_before']": [
+      "date-filters-are-exclusive"
+    ],
+    "$.paths['/api/parameter/'].get.parameters[?@.name=='limit']": [
+      "list-paging"
+    ],
+    "$.paths['/api/parameter/'].get.parameters[?@.name=='model_id']": [
+      "linked-records"
+    ],
+    "$.paths['/api/parameter/'].get.parameters[?@.name=='offset']": [
+      "list-paging"
+    ],
+    "$.paths['/api/parameter/template/'].get.parameters[?@.name=='limit']": [
+      "list-paging"
+    ],
+    "$.paths['/api/parameter/template/'].get.parameters[?@.name=='offset']": [
+      "list-paging"
+    ],
+    "$.paths['/api/part/'].get.parameters[?@.name=='ancestor']": [
+      "variant-of-and-ancestor"
+    ],
+    "$.paths['/api/part/'].get.parameters[?@.name=='cascade']": [
+      "contents-cascade"
+    ],
+    "$.paths['/api/part/'].get.parameters[?@.name=='cat']": [
+      "contents-cascade",
+      "null-and-unknown-containers"
+    ],
+    "$.paths['/api/part/'].get.parameters[?@.name=='has_stock']": [
+      "part-stock-totals"
+    ],
+    "$.paths['/api/part/'].get.parameters[?@.name=='low_stock']": [
+      "low-stock-filter"
+    ],
+    "$.paths['/api/part/'].get.parameters[?@.name=='page']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/part/'].get.parameters[?@.name=='page_size']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/part/'].get.parameters[?@.name=='search']": [
+      "text-matching"
+    ],
+    "$.paths['/api/part/'].get.parameters[?@.name=='variant_of']": [
+      "variant-of-and-ancestor"
+    ],
+    "$.paths['/api/part/category/'].get.parameters[?@.name=='cascade']": [
+      "tree-parent-is-direct"
+    ],
+    "$.paths['/api/part/category/'].get.parameters[?@.name=='page']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/part/category/'].get.parameters[?@.name=='page_size']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/part/category/'].get.parameters[?@.name=='parent']": [
+      "tree-parent-is-direct"
+    ],
+    "$.paths['/api/part/category/parameters/'].get.parameters[?@.name=='page']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/part/category/parameters/'].get.parameters[?@.name=='page_size']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/part/category/tree/'].get.parameters[?@.name=='page']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/part/category/tree/'].get.parameters[?@.name=='page_size']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/part/related/'].get.parameters[?@.name=='page']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/part/related/'].get.parameters[?@.name=='page_size']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/part/stocktake/'].get.parameters[?@.name=='page']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/part/stocktake/'].get.parameters[?@.name=='page_size']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/part/test-template/'].get.parameters[?@.name=='page']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/part/test-template/'].get.parameters[?@.name=='page_size']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/part/thumbs/'].get.parameters[?@.name=='page']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/part/thumbs/'].get.parameters[?@.name=='page_size']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/pricing/internal-price/'].get.parameters[?@.name=='limit']": [
+      "list-paging"
+    ],
+    "$.paths['/api/pricing/internal-price/'].get.parameters[?@.name=='offset']": [
+      "list-paging"
+    ],
+    "$.paths['/api/pricing/internal-price/'].get.parameters[?@.name=='part']": [
+      "price-break-kinds"
+    ],
+    "$.paths['/api/pricing/part/{id}/'].get.parameters[?@.name=='id']": [
+      "part-pricing-record"
+    ],
+    "$.paths['/api/pricing/sale-price/'].get.parameters[?@.name=='limit']": [
+      "list-paging"
+    ],
+    "$.paths['/api/pricing/sale-price/'].get.parameters[?@.name=='offset']": [
+      "list-paging"
+    ],
+    "$.paths['/api/pricing/sale-price/'].get.parameters[?@.name=='part']": [
+      "price-break-kinds"
+    ],
+    "$.paths['/api/project-code/'].get.parameters[?@.name=='limit']": [
+      "list-paging"
+    ],
+    "$.paths['/api/project-code/'].get.parameters[?@.name=='offset']": [
+      "list-paging"
+    ],
+    "$.paths['/api/stock/'].get.parameters[?@.name=='bin']": [
+      "contents-cascade",
+      "null-and-unknown-containers"
+    ],
+    "$.paths['/api/stock/'].get.parameters[?@.name=='cascade']": [
+      "contents-cascade"
+    ],
+    "$.paths['/api/stock/'].get.parameters[?@.name=='cond']": [
+      "status-filter-is-exact"
+    ],
+    "$.paths['/api/stock/'].get.parameters[?@.name=='consignee']": [
+      "company-ids"
+    ],
+    "$.paths['/api/stock/'].get.parameters[?@.name=='countable']": [
+      "in-stock-definition"
+    ],
+    "$.paths['/api/stock/'].get.parameters[?@.name=='include_variants']": [
+      "include-variants-defaults"
+    ],
+    "$.paths['/api/stock/'].get.parameters[?@.name=='is_committed']": [
+      "allocated-stock-filter"
+    ],
+    "$.paths['/api/stock/'].get.parameters[?@.name=='page']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/stock/'].get.parameters[?@.name=='page_size']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/stock/'].get.parameters[?@.name=='part']": [
+      "internal-part-ids"
+    ],
+    "$.paths['/api/stock/'].get.parameters[?@.name=='search']": [
+      "text-matching"
+    ],
+    "$.paths['/api/stock/'].get.parameters[?@.name=='supplier_part']": [
+      "internal-part-ids"
+    ],
+    "$.paths['/api/stock/location-type/'].get.parameters[?@.name=='page']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/stock/location-type/'].get.parameters[?@.name=='page_size']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/stock/location/'].get.parameters[?@.name=='cascade']": [
+      "tree-parent-is-direct"
+    ],
+    "$.paths['/api/stock/location/'].get.parameters[?@.name=='name']": [
+      "bin-names"
+    ],
+    "$.paths['/api/stock/location/'].get.parameters[?@.name=='page']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/stock/location/'].get.parameters[?@.name=='page_size']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/stock/location/'].get.parameters[?@.name=='parent']": [
+      "tree-parent-is-direct"
+    ],
+    "$.paths['/api/stock/location/tree/'].get.parameters[?@.name=='page']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/stock/location/tree/'].get.parameters[?@.name=='page_size']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/stock/test/'].get.parameters[?@.name=='page']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/stock/test/'].get.parameters[?@.name=='page_size']": [
+      "numbered-pages"
+    ],
+    "$.paths['/api/units/'].get.parameters[?@.name=='limit']": [
+      "list-paging"
+    ],
+    "$.paths['/api/units/'].get.parameters[?@.name=='offset']": [
+      "list-paging"
+    ]
+  }
+}
