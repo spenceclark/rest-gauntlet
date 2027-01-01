@@ -75,6 +75,16 @@ def _operation(
     row, paged = row_schema(before, schemas)
     get["operationId"] = op.name
     get["description"] = op.description
+    fields = schemas[row]["properties"] if row in family.schemas else {}
+    meanings = [
+        f"{public}: {meaning}"
+        for name, meaning in family.meanings.items()
+        if name in fields
+        and (public := family.rename(name, row)) != name
+        and f"{public}:" not in op.description
+    ]
+    if meanings:
+        get["description"] += f" {', '.join(meanings)}."
 
     params = []
     for param in get.get("parameters", []):
@@ -136,6 +146,10 @@ def _schema(schema: dict[str, Any], name: str, family: Family) -> None:
     for field, value in schema["properties"].items():
         if field in family.coded:
             continue
+        # Beside a bare reference, OpenAPI 3.0 ignores other keys.
+        meaning = family.meanings.get(field)
+        if meaning and family.rename(field, name) != field and "$ref" not in value:
+            value.setdefault("description", meaning[0].upper() + meaning[1:])
         if family.day_first and value.get("format") == "date":
             del value["format"]
             value["description"] = f"{value.get('description', 'Date')} (DD/MM/YYYY)"

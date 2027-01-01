@@ -126,6 +126,41 @@ def test_every_changed_format_is_stated_where_a_generated_tool_shows_it() -> Non
     assert {"stock_list", "order_ro_line_list"} <= codes
 
 
+def words(name: str) -> set[str]:
+    return set(re.sub("([A-Z])", r"_\1", name).lower().split("_")) - {"date", "by", "to", "in"}
+
+
+def test_every_name_that_lost_its_meaning_is_explained_to_a_generated_tool() -> None:
+    """One rule for every field. If the new name keeps no word of the original, not even shortened,
+    then a description says what it is, or a parameter of that name does, on the operations that
+    return the record. Response schemas do not count, because generated tools do not show them."""
+    plain = {"qty", "rec_id", "subcats"}
+    schemas = ORIGINAL.document["components"]["schemas"]
+    said: dict[tuple[str, str], list[bool]] = {}
+    for family in FAMILIES:
+        for operation in ORIGINAL.operations:
+            row, _ = row_schema(get(ORIGINAL, operation.path), schemas)
+            if operation.operation_id not in family.operations or row not in family.schemas:
+                continue
+            after = get(LEGACY, operation.path)
+            stated = {p["name"] for p in after.get("parameters", ()) if p.get("description")}
+            stated |= set(re.findall(r"\w+", after["description"]))
+            for name in schemas[row]["properties"].keys() - family.coded.keys():
+                new = family.rename(name, row)
+                kept = any(
+                    a.startswith(b) or b.startswith(a) for a in words(name) for b in words(new)
+                )
+                if (
+                    new != name
+                    and not kept
+                    and new not in plain
+                    and not new.endswith(("_ext", "etail"))
+                ):
+                    said.setdefault((row, new), []).append(new in stated)
+    assert {("SalesOrder", "despatchDate"), ("StockItem", "counted"), ("Build", "due")} <= {*said}
+    assert [field for field, where in said.items() if not any(where)] == []
+
+
 def test_the_discovery_strategies_still_find_every_row_schema() -> None:
     """B, C and D document the renamed fields only through these."""
     before = OpenApiReader(ORIGINAL.document, ORIGINAL.operations)
@@ -142,6 +177,9 @@ async def test_the_model_sees_150_tools_with_their_own_names() -> None:
     names = [tool.name for tool in tools]
     assert len(names) == len(set(names)) == 150
     assert all(re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", name) for name in names)
+    shown = {tool.name: tool.description or "" for tool in tools}
+    assert "despatchDate: shipped" in shown["account_order_list"]
+    assert "counted: date of the last stocktake" in shown["stock_get"]
     _, before = await definitions(ORIGINAL)
     sizes = [
         sum(len(json.dumps([t.name, t.description, t.parameters_json_schema])) for t in found)
@@ -153,4 +191,4 @@ async def test_the_model_sees_150_tools_with_their_own_names() -> None:
 
 def test_the_document_is_the_one_that_was_frozen() -> None:
     """Change it only on purpose, and never between runs that are compared."""
-    assert LEGACY.sha256 == "c89b1a9c8b61d63eac29532e4e84f52c64e005a4abd51a88a42f88fa21065fd4"
+    assert LEGACY.sha256 == "4797200e875e113b4362397b1ef4e5b0eb89ec247b528dbc1164734e3a0e9214"
