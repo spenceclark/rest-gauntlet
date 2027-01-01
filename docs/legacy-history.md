@@ -65,7 +65,8 @@ does not show that they are two.
 The competitor's software could not change an order after it was issued. Staff cancelled the order and entered it
 again. Both came across:
 
-- The cancelled order has the customer's own reference, and its description names the order that replaced it.
+- The cancelled order has the customer's own reference, and its description names the order that replaced it. Its
+  lines are the goods as first ordered, so its quantities and total differ from the replacement's.
 - The replacement has the goods, the shipments and the later history. Its customer reference is blank, because the
   form for entering an order again did not ask for one.
 

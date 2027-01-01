@@ -1,0 +1,204 @@
+{
+  "recipe_version": 1,
+  "recipe_sha256": "fbcd38d4bd1242631c57f91ebf84adb852b7f88c9fea7e9aa06b610ff69ea3bf",
+  "seed": "rest-gauntlet-part-2",
+  "reference_instant": "2026-11-30T09:00:00+00:00",
+  "changed_tables": {
+    "audit_auditlogentry": "4267 e5c4fccb519a919638db56f1238aa4ad9f7db871e36c97067beb72f1898b4003",
+    "common_note": "88 8ee03d39a335f2cd9a3f6d101b7f077126f9dbda77013e444df393782fdf3e42",
+    "company_address": "106 2eea33c8696d5c4a5508e820d34d49c9d07484d7cfa219571e33091a70d1de1f",
+    "company_company": "61 b2de47d4a059a580789d5847d0fdf6040c317c65a38715c99d53ab7929a698fc",
+    "company_contact": "123 b3910533ff94a7820818baf1b8627a03be24e00510abdb6ee788e9d39ad99698",
+    "order_purchaseorder": "179 a83e2261cebf178430f6bc487d0ead6b6ac7ccc4a69ee1ad4e5a188701c54698",
+    "order_purchaseorderlineitem": "628 98da5e8189924ce4d2a02f7996d6b9cc9b0162a0f818fb975665d56b0a466276",
+    "order_salesorder": "260 a52021c36c28122562d85c5480c09627dbf6d28fcefda175769e52b318f4feea",
+    "order_salesorderallocation": "2204 65815d15d8858d935706d1587c0efaacc6ef638dc46635d2508f64d20dc42908",
+    "order_salesorderextraline": "218 737840f4e3c9b3f3eef30ebb48e47acfc80c90a290970d0233382741237ca19e",
+    "order_salesorderlineitem": "835 70a6fe30b9fa3ea3bafb156e9a84139282383e4a202bd8b6f2adfc28e1be319e",
+    "order_salesordershipment": "297 6fb7785a84482ab6f3b1b738be96b87b43c31c3dd929f9d0040efdc51b457a47",
+    "part_supplierpart": "814 57022031dd26a3b06213341c94dabfd1c173b3f76a3fa62c3160be280acc6a41",
+    "part_supplierpricebreak": "1072 cc1353980cc9685b5d6c5fafafef231c7c6c7c9074addcad5503451231d59956",
+    "stock_stockitem": "4853 db24f3e0d6aa0ef13653a1b013a74c43e099a3459e1b3949493203bcd4b4dc2e",
+    "stock_stocklocation": "22 81e923ada29779ecb06bf56e7aebaeaa0a556ab78852724b995399b987252568"
+  },
+  "rows": {
+    "audit_auditlogentry": {
+      "before": 4268,
+      "added": 0,
+      "changed": 202,
+      "removed": 1
+    },
+    "common_note": {
+      "before": 68,
+      "added": 20,
+      "changed": 0,
+      "removed": 0
+    },
+    "company_address": {
+      "before": 94,
+      "added": 12,
+      "changed": 0,
+      "removed": 0
+    },
+    "company_company": {
+      "before": 53,
+      "added": 8,
+      "changed": 0,
+      "removed": 0
+    },
+    "company_contact": {
+      "before": 101,
+      "added": 22,
+      "changed": 0,
+      "removed": 0
+    },
+    "order_purchaseorder": {
+      "before": 179,
+      "added": 0,
+      "changed": 27,
+      "removed": 0
+    },
+    "order_purchaseorderlineitem": {
+      "before": 628,
+      "added": 0,
+      "changed": 176,
+      "removed": 0
+    },
+    "order_salesorder": {
+      "before": 245,
+      "added": 15,
+      "changed": 83,
+      "removed": 0
+    },
+    "order_salesorderallocation": {
+      "before": 2204,
+      "added": 0,
+      "changed": 37,
+      "removed": 0
+    },
+    "order_salesorderextraline": {
+      "before": 207,
+      "added": 11,
+      "changed": 0,
+      "removed": 0
+    },
+    "order_salesorderlineitem": {
+      "before": 781,
+      "added": 54,
+      "changed": 31,
+      "removed": 0
+    },
+    "order_salesordershipment": {
+      "before": 270,
+      "added": 27,
+      "changed": 91,
+      "removed": 0
+    },
+    "part_supplierpart": {
+      "before": 780,
+      "added": 34,
+      "changed": 92,
+      "removed": 0
+    },
+    "part_supplierpricebreak": {
+      "before": 1004,
+      "added": 68,
+      "changed": 141,
+      "removed": 0
+    },
+    "stock_stockitem": {
+      "before": 4853,
+      "added": 0,
+      "changed": 991,
+      "removed": 0
+    },
+    "stock_stocklocation": {
+      "before": 19,
+      "added": 3,
+      "changed": 0,
+      "removed": 0
+    }
+  },
+  "coverage": {
+    "split-accounts": {
+      "customers": [
+        5,
+        15
+      ],
+      "sales orders": [
+        45,
+        245
+      ]
+    },
+    "sister-companies": {
+      "customers": [
+        2,
+        15
+      ],
+      "sales orders": [
+        16,
+        245
+      ]
+    },
+    "reentered-orders": {
+      "sales orders": [
+        15,
+        245
+      ]
+    },
+    "part-consignments": {
+      "sales orders": [
+        27,
+        245
+      ]
+    },
+    "delivery-dates": {
+      "shipments": [
+        37,
+        270
+      ],
+      "orders with a note of the date": [
+        15,
+        245
+      ]
+    },
+    "purchase-packs": {
+      "supplier parts": [
+        92,
+        780
+      ],
+      "purchase order lines": [
+        135,
+        628
+      ]
+    },
+    "closed-short": {
+      "sales order lines": [
+        31,
+        781
+      ],
+      "purchase lines": [
+        41,
+        628
+      ]
+    },
+    "shared-skus": {
+      "supplier parts": [
+        34,
+        780
+      ]
+    },
+    "depot-rooms": {
+      "stock items": [
+        124,
+        4853
+      ]
+    },
+    "quarantine": {
+      "stock items": [
+        233,
+        4853
+      ]
+    }
+  }
+}
