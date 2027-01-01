@@ -29,7 +29,7 @@ FROM order_salesorder o JOIN registered r ON r.id = o.customer_id;
 
 ---------------------------------------------------------------------------------------------------
 -- change: split-accounts, sister-companies
--- Five customers get a second, inactive record that holds their orders from before 2026. Two more get a
+-- Five customers get a second, inactive record that holds their orders from before 2026. Three more get a
 -- separate company with almost the same name, which holds some of their later finished orders.
 
 CREATE TEMP TABLE account ON COMMIT DROP AS
@@ -40,7 +40,7 @@ SELECT id AS old_id, rank, rank <= 5 AS split,
               FROM regexp_split_to_table(name, '[^[:alpha:]]+') WITH ORDINALITY AS w(word, i))
             || '-' || pg_temp.digits('account:' || tax_id, 4)
         ELSE name || ' International' END AS new_name
-FROM registered WHERE rank <= 7;
+FROM registered WHERE rank <= 8;
 
 INSERT INTO company_company (id, name, description, website, phone, email, contact, link, image, is_customer,
     is_supplier, is_manufacturer, currency, metadata, active, tax_id, is_internal)
@@ -248,7 +248,12 @@ FROM packed p WHERE p.id = sp.id;
 UPDATE order_purchaseorderlineitem l SET
     quantity = l.quantity / size, received = l.received / size, purchase_price = l.purchase_price * size
 FROM packed p WHERE p.id = l.part_id;
-UPDATE part_supplierpricebreak b SET price = b.price * size FROM packed p WHERE p.id = b.part_id;
+-- InvenTree looks a price up by the line's own quantity, so a price break's quantity is in packs too.
+-- In two steps, through negative numbers, because a part's quantities must differ after each row: in one
+-- step 1,000 pieces could become 100 packs of 10 while the break at 100 pieces still has that number.
+UPDATE part_supplierpricebreak b SET price = b.price * size, quantity = -b.quantity / size
+FROM packed p WHERE p.id = b.part_id;
+UPDATE part_supplierpricebreak b SET quantity = -b.quantity FROM packed p WHERE p.id = b.part_id;
 
 ---------------------------------------------------------------------------------------------------
 -- change: closed-short
@@ -448,6 +453,8 @@ BEGIN
             WHERE (abs(o.total_price - t.total) < 0.01) IS NOT TRUE
         UNION ALL SELECT 'packs are whole', count(*) FROM order_purchaseorderlineitem l
             JOIN packed p ON p.id = l.part_id WHERE l.quantity % 1 <> 0 OR l.received % 1 <> 0
+        UNION ALL SELECT 'price breaks start at whole packs', count(*) FROM part_supplierpricebreak b
+            JOIN packed p ON p.id = b.part_id WHERE b.quantity % 1 <> 0 OR b.quantity < 1
         UNION ALL SELECT 'a new price is inside the part''s stored price range', count(*)
             FROM offer_copy o JOIN part_supplierpricebreak b ON b.part_id = o.new_id
             JOIN exchange_rate x ON x.currency = b.price_currency

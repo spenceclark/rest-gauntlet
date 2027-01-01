@@ -46,19 +46,23 @@ Totals come from `coverage` in [lock.json](../lock.json), which `record.py` work
 
 | Change | Touched | Unaffected controls |
 |---|---|---|
-| `split-accounts` | 5 of 15 customers, 45 of 245 sales orders | The demo's five customers with no tax ID, and three others |
-| `sister-companies` | 2 of 15 customers, 16 orders | The same |
+| `split-accounts` | 5 of 15 customers, 45 of 245 sales orders | The demo's five customers with no tax ID, and two others |
+| `sister-companies` | 3 of 15 customers, 23 of 245 sales orders | The same |
 | `reentered-orders` | 15 orders, each with a new cancelled one | Orders in the other buckets |
 | `part-consignments` | 27 orders | The same |
 | `delivery-dates` | 37 of 270 shipments, with a note on 15 orders | The same, and every dispatch date |
 | `closed-short` | 31 of 781 sales lines and 41 of 628 purchase lines | Other lines, and all supplied quantities |
-| `purchase-packs` | 92 of 780 supplier parts | Parts bought by the piece. Units, order totals and prices per unit are the same everywhere |
+| `purchase-packs` | 92 of 780 supplier parts | Parts bought by the piece. The pack size does not change units, order totals, prices per unit or the units at which a price break starts |
 | `shared-skus` | 34 new supplier parts | SKUs with one supplier |
 | `depot-rooms` | 124 of 4,853 stock items | Stock in rooms with a unique name |
 | `quarantine` | 233 stock items | Allocated, sold, installed and used stock, which is never chosen |
 
-Parts, categories, bills of materials, build orders, transfer orders, return orders, parameters, prices per part, users and
-all reference lists are the same in both copies.
+The records of parts, categories, bills of materials, build orders, transfer orders, return orders, parameters, prices per part and
+users are the same in both copies, and so are all reference lists. **Stock totals shown with them are not**, because the server
+counts them from the stock: a part's `in_stock`, for example, falls when its stock goes into quarantine.
+
+`DIFFERENT` in `tests/legacy/records/test_changes_live.py` names every field that differs in any list of the API. A live
+test compares all the lists and fails if that is not exact.
 
 ## What must hold
 

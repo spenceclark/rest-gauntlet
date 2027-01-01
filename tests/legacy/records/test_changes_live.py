@@ -63,6 +63,71 @@ async def test_no_operation_fails(survey: ApiGateway) -> None:
     assert missing == {f"{path}{{id}}/" for path in EMPTY}
 
 
+# Fields of existing records that differ between the copies, for every list that differs at all. An
+# empty set means only new records. Whoever picks a control can rely on everything not named here.
+DIFFERENT = {
+    "/api/audit/": {"object_repr", "changes"},
+    "/api/bom/": {"available_stock", "available_variant_stock", "external_stock", "can_build"},
+    "/api/build/line/": {"available_stock", "available_variant_stock", "external_stock"},
+    "/api/company/": set(),
+    "/api/company/address/": set(),
+    "/api/company/contact/": set(),
+    "/api/company/part/": {"pack_quantity", "pack_quantity_native", "in_stock", "on_order"},
+    "/api/company/price-break/": {"quantity", "price"},
+    "/api/note/": set(),
+    "/api/order/po/": {"total_price", "completed_lines"},
+    "/api/order/po-line/": {"quantity", "received", "purchase_price", "total_price", "overdue"},
+    "/api/order/so/": {
+        *("customer", "contact", "contact_detail", "address", "address_detail"),
+        *("customer_reference", "total_price", "completed_lines", "allocated_lines"),
+        *("shipments_count", "completed_shipments_count"),
+    },
+    "/api/order/so-allocation/": {"shipment", "shipment_detail"},
+    "/api/order/so-extra-line/": set(),
+    "/api/order/so-line/": {"quantity", "available_stock", "available_variant_stock"},
+    "/api/order/so/shipment/": {
+        *("allocated_items", "order_detail", "delivery_date", "contact", "contact_detail"),
+        *("shipment_address", "shipment_address_detail"),
+    },
+    "/api/order/transfer-order-line/": {"available_stock"},
+    "/api/part/": {
+        *("in_stock", "total_in_stock", "variant_stock", "unallocated_stock", "external_stock"),
+    },
+    "/api/stock/": {
+        *("status", "status_text", "status_custom_key", "in_stock", "location", "customer"),
+    },
+    "/api/stock/location/": {"items"},
+    "/api/stock/location/tree/": set(),
+}
+
+
+async def test_everything_else_is_the_same_in_both_copies(survey: ApiGateway) -> None:
+    def key(row: Any) -> str:
+        return str(row.get("pk", row)) if isinstance(row, dict) else str(row)
+
+    found: dict[str, set[str]] = {}
+    async with profile_gateways(Profile.CLEAN, WIDE)(KEY) as clean:
+        for operation in SPEC.operations:
+            path = operation.path
+            # The server lists the status classes in an order that changes at each start.
+            if "{" in path or path == "/api/generic/status/":
+                continue
+            query = required_query(path)
+            texts = (await clean.get(path, query)).text, (await survey.get(path, query)).text
+            if texts[0] == texts[1]:
+                continue
+            old, new = ({key(row): row for row in json.loads(text)} for text in texts)
+            if path != "/api/audit/":
+                assert old.keys() <= new.keys(), path
+            found[path] = {
+                name
+                for pk in old.keys() & new.keys()
+                for name, value in old[pk].items()
+                if new[pk][name] != value
+            }
+    assert found == DIFFERENT
+
+
 async def test_split_accounts(survey: ApiGateway, agent: ApiGateway) -> None:
     older = await rows(survey, "/api/company/", is_customer=True, active=False)
     assert len(older) == 5
@@ -90,7 +155,7 @@ async def test_split_accounts(survey: ApiGateway, agent: ApiGateway) -> None:
 async def test_sister_companies(survey: ApiGateway, agent: ApiGateway) -> None:
     companies = await rows(survey, "/api/company/", is_customer=True, active=True)
     sisters = [row for row in companies if row["name"].endswith(" International")]
-    assert len(sisters) == 2
+    assert len(sisters) == 3
     for sister in sisters:
         name = sister["name"].removesuffix(" International")
         found = await rows(agent, "/api/company/", search=name)
