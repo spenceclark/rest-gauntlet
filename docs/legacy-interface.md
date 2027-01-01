@@ -47,7 +47,12 @@ A change is silent if a careless answer still looks right.
 | A status without its label | Silent if the code is guessed | The description sends the reader to the status operations |
 | A custom status: `cond` has the general code and `cond_ext` the exact one | Silent | The description says that the `_ext` code is the exact one |
 | A filter under its old name | Silent with generated tools, which drop it. A 400 with B, C and D | The tool's own parameters |
-| New names, text IDs, terse descriptions | Visible | |
+| A new name that could be read as another field, such as one date for another | Silent | The tool's description says what the field holds, such as `despatchDate: shipped` |
+| Other new names, text IDs, terse descriptions | Visible | |
+
+**One rule decides which response fields are explained.** If a new name keeps no word of the original, not even shortened, a
+parameter or the description of a tool that returns the record says what it holds. This is needed because generated
+tools do not show response schemas. Names such as `qty` and `rec_id` are plain enough without it.
 
 In the original records, 429 of 1,122 sales and shipment dates are also a valid, different date when read month-first.
 

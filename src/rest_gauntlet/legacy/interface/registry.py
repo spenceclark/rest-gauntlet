@@ -55,6 +55,9 @@ class Family:
     """For every name that is not listed."""
     descriptions: Mapping[str, str] = field(default_factory=dict)
     """New parameter descriptions, by original name. The others keep their own."""
+    meanings: Mapping[str, str] = field(default_factory=dict)
+    """What a response field holds, by original name, if its new name does not say so and no
+    parameter does either. Every operation that returns the field in its own record states it."""
     day_first: bool = False
     """Calendar dates are DD/MM/YYYY, in requests and responses. Times of day are unchanged."""
     text_ids: frozenset[str] = frozenset()
@@ -165,6 +168,7 @@ def problems(families: tuple[Family, ...], spec: ReducedSpec) -> list[str]:
             ("description", family.descriptions, params),
             ("identifier", family.text_ids, everywhere),
             ("label", family.coded, everywhere),
+            ("meaning", family.meanings, everywhere),
             *((f"name in {s}", n, fields.get(s, set())) for s, n in family.exceptions.items()),
         ):
             found.extend(f"{family.id}: unused {what}: {n}" for n in used if n not in known)

@@ -82,6 +82,16 @@ SALES = Family(
         "received": "Has a booked-in date",
         "outcome": "Outcome code",
     },
+    meanings={
+        "creation_date": "created",
+        "issue_date": "issued",
+        "target_date": "target date",
+        "shipment_date": "shipped",
+        "customer_reference": "the account's own order number",
+        "completed_shipments_count": "shipments completed",
+        "allocated": "allocated",
+        "shipped": "shipped",
+    },
     operations={
         "order_so_list": Op(
             "account_order_list",
@@ -107,11 +117,13 @@ SALES = Family(
         "order_so_allocation_retrieve": Op("account_movement_get", "One account movement."),
         "order_so_shipment_list": Op(
             "despatch_list",
-            "Despatches of account orders. podDate is the proof of delivery.",
+            "Despatches of account orders. podDate is the proof of delivery."
+            " despatchNo: shipment number.",
             "invoiceNumber, orderNo, despatchNo and trackingNumber",
         ),
         "order_so_shipment_retrieve": Op(
-            "despatch_get", "One despatch. podDate is the proof of delivery."
+            "despatch_get",
+            "One despatch. podDate is the proof of delivery. despatchNo: shipment number.",
         ),
         "order_so_status_retrieve": Op("account_order_status", "Status codes of account orders."),
         "order_ro_list": Op(
@@ -256,6 +268,17 @@ WAREHOUSE = Family(
         "sent_to_customer": "Sent to a consignee",
         "result": "Passed",
     },
+    meanings={
+        "expiry_date": "expiry date",
+        "stocktake_date": "date of the last stocktake",
+        "purchase_price": "purchase price per unit or pack",
+        "parent": "parent stock item",
+        "consumed_by": "build order that consumed it",
+        "allocated": "allocated",
+        "transferred": "transferred",
+        "destination": "destination",
+        "value": "test output value",
+    },
     operations={
         "stock_list": Op(
             "stock_list",
@@ -396,6 +419,17 @@ PRODUCTION = Family(
         "completed_before": "finished_before",
     },
     descriptions={"build": "Works order ID", "build_line": "Works order line ID"},
+    meanings={
+        "creation_date": "created",
+        "target_date": "target date for completion",
+        "completion_date": "completed",
+        "on_order": "on order",
+        "building": "being made",
+        "in_production": "being made",
+        "stock_item_count": "number of stock items",
+        "item_count": "number of stock items",
+        "build_reference": "works order number",
+    },
     operations={
         "part_list": Op(
             "pt_mstr_list",
