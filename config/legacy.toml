@@ -1,0 +1,4 @@
+# The most that all Part 2 model runs together may cost, in USD: preflights, pilot, replay, any
+# redesign, scored run and replacements. Set by the owner on 1 January 2027. Every study counts
+# against it in one journal. See docs/legacy-runs.md.
+cap_usd = 50
