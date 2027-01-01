@@ -148,7 +148,7 @@ def cells(
             "cases": cases_digest(questions.cases),
             "limits": LIMITS.digest(),
             "spec": f"{profile.contract} document",
-            "fixture": f"{profile.records} records",
+            "records": f"{profile.records} records",
         }
         manifest = Manifest(seed=1, inputs=inputs, schedule=tuple(schedule))
         found[profile] = CellFiles(manifest, tuple(records))

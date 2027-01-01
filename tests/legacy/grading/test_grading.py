@@ -100,8 +100,8 @@ def test_runs_that_cannot_be_compared_are_refused() -> None:
     assert "legacy and enterprise ran with a different spec" in changed(
         Profile.ENTERPRISE, spec="other"
     )
-    assert "clean and legacy ran with a different fixture" in changed(
-        Profile.LEGACY, fixture="other"
+    assert "clean and legacy ran with a different records" in changed(
+        Profile.LEGACY, records="other"
     )
     assert "used another limits" in changed(Profile.CLEAN, limits="other")
     same = {
@@ -114,6 +114,17 @@ def test_runs_that_cannot_be_compared_are_refused() -> None:
     assert cell_problems({Profile.CLEAN: sound[Profile.CLEAN]}) == [
         "no runs for dirty, enterprise, legacy"
     ]
+    for name in ("spec", "records"):
+        unnamed = {
+            p: CellFiles(
+                f.manifest.model_copy(
+                    update={"inputs": {k: v for k, v in f.manifest.inputs.items() if k != name}}
+                ),
+                f.records,
+            )
+            for p, f in sound.items()
+        }
+        assert f"clean: the manifest does not say which {name}" in cell_problems(unnamed)[0]
     clean = sound[Profile.CLEAN]
     twice = {**sound, Profile.LEGACY: CellFiles(sound[Profile.LEGACY].manifest, clean.records)}
     assert "is in two places" in "\n".join(cell_problems(twice))

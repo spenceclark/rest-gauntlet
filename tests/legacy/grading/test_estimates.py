@@ -165,6 +165,39 @@ def test_the_interval_matches_listing_every_redraw(monkeypatch: pytest.MonkeyPat
     assert interval == pytest.approx((every[rank - 1], every[-rank]))
 
 
+def test_the_interval_matches_exact_percentiles_inside_the_range(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Groups of 1, 2, 1 and 3 scenarios in one stratum, and of 1, 1 and 2 in the other."""
+    groups = {"s": ((1,), (1, 0), (0,), (0, 0, 1)), "t": ((1,), (0,), (0, 0))}
+    questions, cells = [], {}
+    for stratum, members in groups.items():
+        for g, falls in enumerate(members):
+            for i, fall in enumerate(falls):
+                name = f"{stratum}{g}{i}"
+                questions.append(question(name, name, f"{stratum}{g}", stratum))
+                cells[name] = ("1", "1", "1", "0" if fall else "1")
+    monkeypatch.setattr(estimates, "REDRAWS", 40_000)
+    estimates._draws.cache_clear()
+    interval = found(measure(scores(cells), questions, ALL, ["m"])).find(COMBINED).interval
+    estimates._draws.cache_clear()
+
+    def mean_fall(drawn: tuple[tuple[int, ...], ...]) -> Fraction:
+        pooled = [fall for group in drawn for fall in group]
+        return Fraction(sum(pooled), len(pooled))
+
+    # Three of four groups, and two of three, each in every order.
+    every = sorted(
+        -Fraction(7, 11) * mean_fall(s) - Fraction(4, 11) * mean_fall(t)
+        for s in product(groups["s"], repeat=3)
+        for t in product(groups["t"], repeat=2)
+    )
+    rank = ceil(len(every) * 0.025)
+    low, high = every[rank - 1], every[-rank]
+    assert every[0] < low < high < every[-1]
+    assert interval == pytest.approx((float(low), float(high)))
+
+
 def test_the_redraws_have_the_spread_of_a_mean() -> None:
     """Their variance is that of a stratified mean, which the usual bootstrap understates."""
     rng = random.Random(3)

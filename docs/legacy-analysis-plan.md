@@ -93,7 +93,8 @@ status.
 - If a question has no complete block for one of the models, its whole scenario is left out.
 - The report counts the blocks and names the scenarios left out. It also gives the result with every missing attempt
   counted as badly as possible, and as well as possible.
-- **A facade fault in any trace stops the analysis** until it is explained.
+- **A facade fault in any trace must be explained before any result is used.** The report counts them, and does not
+  refuse to run.
 - **A disputed key** is judged without seeing profiles, models or scores. Both versions are kept, and the estimates are also
   given without the whole pair.
 - **No early looks.** Sealed runs are not graded until every attempt has run, or until the study has been stopped for
@@ -160,6 +161,7 @@ give Part 1's own question format and keys in the new one.
 | Shown beside it | The 32 focal questions outside the routine stratum |
 | Smallest change that matters | 5 points, as in Part 1 |
 | Confidence | 95%, since there is one primary result |
+| Redraws for the interval | One group fewer than each stratum has. The spec's plain method takes as many, and is too narrow here |
 
 ## Changes after approval
 

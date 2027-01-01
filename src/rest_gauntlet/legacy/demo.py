@@ -193,7 +193,7 @@ def _cells(asked: QuestionSet) -> dict[Profile, CellFiles]:
             "cases": cases_digest(asked.cases),
             "limits": _LIMITS.digest(),
             "spec": spec,
-            "fixture": f"made-up {profile.records} records",
+            "records": f"made-up {profile.records} records",
         }
         manifest = Manifest(seed=1, inputs=inputs, schedule=tuple(r.key for r in records))
         found[profile] = CellFiles(manifest, records)

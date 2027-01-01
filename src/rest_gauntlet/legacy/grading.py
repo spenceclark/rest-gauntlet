@@ -27,12 +27,11 @@ from .fixture import HOME
 from .profiles import Profile
 from .study import StudyName, study_directory
 
-# Inputs that differ between profiles by design, and what they must follow. The runner may also
-# store the profile itself. Anything else must be the same in all four.
+# Inputs that differ between profiles by design, and what they must follow. Every profile must have
+# them. Anything else must be the same in all four.
 _FOLLOWS: Mapping[str, Callable[[Profile], str]] = {
     "spec": lambda profile: profile.contract,
-    "fixture": lambda profile: profile.records,
-    "profile": lambda profile: profile,
+    "records": lambda profile: profile.records,
 }
 
 
@@ -83,6 +82,11 @@ def cell_problems(cells: Mapping[Profile, CellFiles]) -> list[str]:
     values: dict[str, dict[str, str]] = {}
     for profile in Profile:
         manifest = cells[profile].manifest
+        problems += [
+            f"{profile}: the manifest does not say which {name} it used"
+            for name in _FOLLOWS
+            if name not in manifest.inputs
+        ]
         for name, value in manifest.inputs.items():
             side = _FOLLOWS[name](profile) if name in _FOLLOWS else ""
             values.setdefault(name, {})[side] = value
@@ -99,7 +103,7 @@ def cell_problems(cells: Mapping[Profile, CellFiles]) -> list[str]:
             for name, used in (("spec", record.spec_sha256), ("limits", record.limits_sha256)):
                 if manifest.inputs.get(name, used) != used:
                     problems.append(f"{where} used another {name}")
-    for name in ("spec", "fixture"):
+    for name in _FOLLOWS:
         if len(found := values.get(name, {})) == 2 and len(set(found.values())) == 1:
             problems.append(f"{' and '.join(sorted(found))} have the same {name}")
     ids = Counter(r.record_id for files in cells.values() for r in files.records)
