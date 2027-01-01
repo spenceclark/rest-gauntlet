@@ -55,10 +55,10 @@ forbids choosing questions because models fail them. That is right for a fair te
    those stay at 97% and the other 32 fall to 60%, the headline is 82%. The report will show the 32 focal
    questions outside the routine group beside it, fixed in the analysis plan before the run.
 
-**Proposed addition: replay Part 1's 40 questions in all four profiles**, once for each model, as development material.
+**Agreed addition: replay Part 1's 40 questions in all four profiles**, once for each model, as development material.
 The spec keeps them for smoke tests. They are public and can never count as sealed, but they show directly
-whether the original questions now fail, and they say more about difficulty than 16 development questions can. This
-needs the owner's agreement.
+whether the original questions now fail, and they say more about difficulty than 16 development questions can. The owner
+agreed to this on 1 January 2027, before any Part 2 run. Its results are reported apart from the 80 new questions.
 
 ### What could make a comparison unfair
 
@@ -106,9 +106,9 @@ piece uses them.
 | Piece | Waits for | Goal and owner's rule | Done when |
 |---|---|---|---|
 | **dev-questions** | `interface` and `records` merged | 16 questions in eight pairs, with keys for four profiles. Written by a thread that built neither | `check-cases` passes, and every answer was reproduced through each profile's API within the limits |
-| **replay** (proposed) | The same | Part 1's 40 questions, with keys worked out again on the changed records. Part 1's files stay as they are | Each key is stable, changed or dropped, with a reason |
+| **replay** | The same | Part 1's 40 questions, with keys worked out again on the changed records. Part 1's files stay as they are | Each key is stable, changed or dropped, with a reason |
 | **facts** (for C and D) | `interface` and `records` merged | A new register from the documentation and history, without seeing any question | C and D carry the same facts, each tested live |
-| **pilot** | `runner`, `grading`, `dev-questions`, a **spending cap** | 128 runs, plus the replay. One documented redesign at most | Exposure checked in the traces, and the cost forecast again |
+| **pilot** | `runner`, `grading`, `dev-questions`, `replay` | 128 runs, plus the replay. One documented redesign at most | Exposure checked in the traces, and the cost forecast again |
 | **sealed-questions** | The pilot, and the recipe and contract frozen after any redesign | 80 questions in 40 pairs. **Isolated**, see section 4 | A second isolated thread has reviewed every key. Only the hash is committed |
 | **scored run** | Everything above, and the freeze | 1,920 runs, and 720 more if C and D stay in | No missing attempts, no facade fault in the traces, fingerprints unchanged |
 | **report and article** | Grades | `docs/`, then the article | Questions and keys published, then `pt2` merged |
@@ -155,7 +155,7 @@ Sol's figure covers the 36 of 40 runs whose cost is fully known. The spec has $0
 | Stage | Runs | At Part 1's cost | If runs cost twice as much |
 |---|---:|---:|---:|
 | Pilot, 16 questions | 128 | $1.27 | $2.54 |
-| Replay of Part 1's questions (proposed) | 320 | $3.17 | $6.34 |
+| Replay of Part 1's questions | 320 | $3.17 | $6.34 |
 | One redesign and recheck, if needed | 128 | $1.27 | $2.54 |
 | Scored core | 1,920 | $19.03 | $38.06 |
 | B, C and D with DeepSeek | 720 | $1.85 | $3.69 |
@@ -166,5 +166,6 @@ Sol's figure covers the 36 of 40 runs whose cost is fully known. The spec has $0
 - Messier APIs should need more requests, so the last column is a planning case and not a limit.
 - **Sol is about 92% of the scored core.** Its cost depends on caching: with none at all, its 960 runs would be about $132. Part 1's
   runs read most of their input from cache, so this is a risk to watch and not a forecast.
-- The proposed cap is the spec's **$50 for everything**. After the pilot, forecast again from real costs. If it does not fit, B, C and D go first.
-- Nothing paid runs until the owner sets the cap.
+- **The cap is $50 for every Part 2 model run together**, set by the owner on 1 January 2027. It covers preflights, the pilot,
+  the replay, any redesign, the scored run and replacements. After the pilot, forecast again from real costs. If it does not fit, B, C and D go first.
+- Nothing paid runs until everything that the pilot waits for is merged.
