@@ -1,9 +1,8 @@
 # Part 2: analysis plan
 
-**Draft, 1 January 2027. Written before any Part 2 run, and waiting for the owner's approval.** The freeze stores
-this file's hash, and the report says if it changed afterwards. Until then it may change, except that no pilot
-result may change a comparison or a threshold. Any change after approval is listed at the end with its date and
-reason.
+**Approved by the owner on 1 January 2027, before any Part 2 run.** The freeze stores this file's hash, and the report
+says if it changed afterwards. No pilot result may change a comparison or a threshold. Any change after approval is
+listed at the end with its date and reason.
 
 The design is in the [spec](rest-gauntlet-legacy-api-spec.md), and the work in the [plan](legacy-plan.md). The sealed
 set is 80 questions in 40 pairs, run in four profiles by two models, three times each: 1,920 runs.
@@ -153,9 +152,11 @@ offline, so it cannot tell whether an answer is true. Authors and reviewers chec
 Questions are YAML with a list called `cases`, of `PairedCase`. Keys are YAML with a list called `keys`, of `ProfileKeys`. For the replay,
 give Part 1's own question format and keys in the new one.
 
-## Decisions for the owner
+## Decisions by the owner
 
-| Choice | Proposed |
+All five were approved as proposed on 1 January 2027.
+
+| Choice | Approved |
 |---|---|
 | Primary result | Clean to Enterprise, all 80 questions, both models equally |
 | Shown beside it | The 32 focal questions outside the routine stratum |
