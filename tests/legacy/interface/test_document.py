@@ -177,6 +177,9 @@ async def test_the_model_sees_150_tools_with_their_own_names() -> None:
     names = [tool.name for tool in tools]
     assert len(names) == len(set(names)) == 150
     assert all(re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", name) for name in names)
+    shown = {tool.name: tool.description or "" for tool in tools}
+    assert "despatchDate: shipped" in shown["account_order_list"]
+    assert "counted: date of the last stocktake" in shown["stock_get"]
     _, before = await definitions(ORIGINAL)
     sizes = [
         sum(len(json.dumps([t.name, t.description, t.parameters_json_schema])) for t in found)

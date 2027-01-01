@@ -53,6 +53,8 @@ A change is silent if a careless answer still looks right.
 **One rule decides which response fields are explained.** If a new name keeps no word of the original, not even shortened, a
 parameter or the description of a tool that returns the record says what it holds. This is needed because generated
 tools do not show response schemas. Names such as `qty` and `rec_id` are plain enough without it.
+The explanation is on the tools for that kind of record. A record inside another one relies on them, and for some names,
+such as `accountRef` and `bin`, only the list tool has it, as a filter.
 
 In the original records, 429 of 1,122 sales and shipment dates are also a valid, different date when read month-first.
 
