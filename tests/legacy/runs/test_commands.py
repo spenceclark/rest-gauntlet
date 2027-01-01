@@ -15,8 +15,8 @@ from rest_gauntlet.legacy.__main__ import main
 from rest_gauntlet.legacy.run_cases import PUBLISHED
 from rest_gauntlet.legacy.run_status import tool_parameters, unknown_arguments
 from rest_gauntlet.runner import ProviderModels
-from rest_gauntlet.strategies.generated_tools import GeneratedTools, _server
 from rest_gauntlet.spec import load_reduced_spec
+from rest_gauntlet.strategies.generated_tools import GeneratedTools, _server
 from rest_gauntlet.stubs import stub_spec
 
 from .helpers import RECORDS, SPECS, FakeCopies, Provider, go, paired_cases, plan, recorded
