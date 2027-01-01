@@ -330,8 +330,10 @@ def test_the_code_digest_leaves_out_grading_and_reporting(
     assert len(seen) == 5
 
 
-def test_part_1s_c_and_d_are_never_used() -> None:
+def test_part_1s_c_and_d_are_never_used(monkeypatch: pytest.MonkeyPatch) -> None:
     assert list(load_study_strategies([StrategyId.E, StrategyId.B])) == ["E", "B"]
+    assert list(load_study_strategies(GUIDED)) == ["B", "C", "D"]
+    monkeypatch.setattr(run_plan, "_GUIDANCE", "rest_gauntlet.legacy.not_there")
     with pytest.raises(RuntimeError, match="not built yet"):
         load_study_strategies([StrategyId.C])
 
