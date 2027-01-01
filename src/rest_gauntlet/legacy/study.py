@@ -30,7 +30,10 @@ class StudyKey(Contract):
 
 
 def study_directory(study: StudyName, home: Path = HOME) -> Path:
-    """Holds the study's manifest, its one spend ledger and a directory for each profile."""
+    """Holds the study's manifest and a directory for each profile.
+
+    The spend ledger is not here. One in `home` covers every study, as the spending cap does.
+    """
     return home / "studies" / study
 
 
