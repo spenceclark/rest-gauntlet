@@ -6,14 +6,19 @@ How `pilot`, `freeze` and `run` work, in `src/rest_gauntlet/legacy/runs.py` and 
 ```
 uv run python -m rest_gauntlet.legacy pilot preflight-1 --preflight --cases tests/data/smoke-cases.yaml --case smoke-ipn
 uv run python -m rest_gauntlet.legacy pilot pilot-1 --cases FILE
-uv run python -m rest_gauntlet.legacy pilot replay-1 --cases cases/sealed/cases.yaml
-uv run python -m rest_gauntlet.legacy freeze scored --cases FILE --sealed-sha256 HASH --review FILE --from pilot-1 --from replay-1
+uv run python -m rest_gauntlet.legacy pilot replay-2 --tokens-a-minute sol-6.2=1000000 --cases FILE
+uv run python -m rest_gauntlet.legacy freeze scored --tokens-a-minute sol-6.2=1000000 --cases FILE --sealed-sha256 HASH --review FILE --from pilot-1 --from replay-2
 uv run python -m rest_gauntlet.legacy run scored --cases FILE
 ```
 
 The first argument names a study. A study has one schedule, and giving the same command again resumes it. The defaults are
 DeepSeek V4.1 Flash and GPT-6.2 Sol, generated tools, four runs at a time, and one attempt for `pilot` or three for `freeze`.
-With these, the four studies above have 8, 128, 320 and 1,920 runs.
+With these, the studies above have 8, 128, 280 and 1,920 runs. The replay's file is named in
+[legacy-replay.md](legacy-replay.md).
+
+**Any study much longer than the pilot needs `--tokens-a-minute`.** The account used here may send GPT-6.2 Sol 1,000,000 tokens a minute, and cached
+tokens count. Without spacing, `replay-1` stopped on 1 January 2027 after 159 runs and 20 outages. With it, the same schedule
+finished with no outage, in 25 minutes. It cannot be added when a study is resumed.
 
 Paid commands need both fixture copies, the legacy contract and `fixture/legacy/lock.json`. They refuse to start from CI.
 

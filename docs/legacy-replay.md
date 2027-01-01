@@ -63,12 +63,12 @@ On 1 January 2027, reading only, with no model calls:
 ## Running it
 
 Use the private copy of the question file, which leaves out the dropped ones. Its questions are exact copies, so the runner
-still treats them as development material. One attempt for each model is 280 runs. The example in
-[legacy-runs.md](legacy-runs.md) gives Part 1's whole file, which is 320 runs that these keys cannot grade.
+still treats them as development material. One attempt for each model is 280 runs. Part 1's whole file
+would be 320, which these keys cannot grade. [legacy-runs.md](legacy-runs.md) says why the requests are spaced out.
 
 ```
 uv run python -m rest_gauntlet.legacy check-cases --cases ~/.rest-gauntlet/legacy/dev-cases/replay/cases.yaml --keys ~/.rest-gauntlet/legacy/dev-cases/replay/keys.yaml
-uv run python -m rest_gauntlet.legacy pilot replay-1 --cases ~/.rest-gauntlet/legacy/dev-cases/replay/cases.yaml
+uv run python -m rest_gauntlet.legacy pilot replay-2 --tokens-a-minute sol-6.2=1000000 --cases ~/.rest-gauntlet/legacy/dev-cases/replay/cases.yaml
 ```
 
 `grade` needs the same two files, and refuses a question that has no key.
