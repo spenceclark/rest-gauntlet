@@ -5,7 +5,7 @@ says if it changed afterwards. No pilot result may change a comparison or a thre
 listed at the end with its date and reason.
 
 The design is in the [spec](rest-gauntlet-legacy-api-spec.md), and the work in the [plan](legacy-plan.md). The sealed
-set is 80 questions in 40 pairs, run in four profiles by two models, three times each: 1,920 runs.
+set is 80 questions in 40 pairs and 39 scenario groups, run in four profiles by two models, three times each: 1,920 runs.
 
 ## In short
 
@@ -32,7 +32,7 @@ keeps a group's questions, profiles, models and attempts together, and keeps eac
 are not independent share a group.
 
 Each redraw takes one group fewer than the stratum has. Taking as many, which is more usual, gives a variance that is
-too small by an eighth when a stratum has eight groups.
+too small by an eighth when a stratum has eight groups. One stratum has seven, since two of its pairs share a group.
 
 **What it may be called:**
 
@@ -116,7 +116,7 @@ or no divergence. A wrong result alone never shows a cause.
 
 ## Expected precision
 
-A simulation of the sealed design. **All of it is assumed, and none of it is a prediction.** Each of the 32 focal questions
+A simulation of the design with 40 separate groups, one for each pair. The sealed set has 39. **All of it is assumed, and none of it is a prediction.** Each of the 32 focal questions
 may catch a model. A model that is caught passes 10% of the time on Enterprise. In every other case a pass
 has a 97% chance. The stronger model is caught only by questions that also catch the weaker one.
 
@@ -166,4 +166,6 @@ All five were approved as proposed on 1 January 2027.
 
 ## Changes after approval
 
-None.
+| Date | Change | Reason |
+|---|---|---|
+| 1 January 2027, before the freeze | The set has 39 scenario groups, not 40. The text now says so in three places | Two pairs are related, so they share a group and are redrawn together. No comparison, threshold or calculation changed. The precision table was not run again |
