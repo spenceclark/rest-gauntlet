@@ -171,3 +171,5 @@ Sol's figure covers the 36 of 40 runs whose cost is fully known. The spec has $0
   the replay, any redesign, the scored run and replacements. After the pilot, forecast again from real costs. If it does not fit, B, C and D go first.
 - **One spend journal for all studies**, `~/.rest-gauntlet/legacy/spend.jsonl`, because the cap covers every stage.
 - Nothing paid runs until everything that the pilot waits for is merged.
+- **No redesign.** On 1 January 2027, after the pilot, the owner chose to keep the legacy contract and the modified records as they
+  are, and to go on to the 80 sealed questions. Neither may change before the scored run ends.
