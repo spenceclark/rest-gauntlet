@@ -40,9 +40,10 @@ A change is silent if a careless answer still looks right.
 
 | Change | Kind | How a model can find out |
 |---|---|---|
-| Day-first dates | Silent when the day is 12 or lower | Every sales tool whose records have dates says DD/MM/YYYY |
+| Day-first dates | Silent when the day is 12 or lower | Every tool that can return a sales date, also inside another record, says DD/MM/YYYY |
 | A page holds 25 rows, whatever was asked for | Silent | The parameter says so. The response gives `page_size` and `total_rows` |
 | A page has no link to the next one | Silent | `total_rows` is more than the rows received |
+| A long page is cut at the 24,000-character cap. Page 2 then skips the rows that were cut | Silent if the notice is ignored | The usual notice says that the response was cut. A smaller page is needed |
 | A status without its label | Silent if the code is guessed | The description sends the reader to the status operations |
 | A custom status: `cond` has the general code and `cond_ext` the exact one | Silent | The description says that the `_ext` code is the exact one |
 | A filter under its old name | Silent with generated tools, which drop it. A 400 with B, C and D | The tool's own parameters |
@@ -72,7 +73,7 @@ On 1 January 2027, reading only. The copy's table fingerprints still match.
 | Every operation with a record, with all optional details, two pages of each list | 141 of 141 give the original records when read back, with every label found again from its code |
 | Every filter of the 29 changed lists | The same count and the same first rows |
 | Pages: all of them for lists up to 1,000 rows, and first, middle and last of longer ones. The page past the end. The middle page in every sort order | The same rows as the original. No gap or repeat, with the one exception below |
-| Part 1's reference routes, in the new contract | Every one works. None needs more than 16 requests |
+| Part 1's reference routes, in the new contract | Every one works, to the last row it needs. None takes more than 16 requests, counting those repeated with a smaller page after a cut |
 
 ## Known gaps
 
@@ -81,8 +82,8 @@ On 1 January 2027, reading only. The copy's table fingerprints still match.
 - **`/api/part/thumbs/` has no fixed order**, so its pages overlap in the original too. Nothing about orders, stock or
   companies depends on it.
 - InvenTree's sort orders were stable in every check. That was observed and is not guaranteed.
-- A full page of stock items or parts is longer than the 24,000-character cap, so it is shortened, with the usual notice. A model that then
-  asks for page 2 skips the rows that were cut. It has to ask for a smaller page instead.
+- **Only the original records have been tried.** The Enterprise profile puts this contract over the modified records, and
+  the live checks have not been run there.
 - Purchasing is unchanged, but its records can contain a part, which has production's names.
 - Operation IDs differ from Part 1's. `operation_ids()` gives the original of each, for the analysis of distractors.
 

@@ -144,15 +144,17 @@ SALES = Family(
 
 # A screenful. Most rows then fit under the response cap. Stock items and parts with all their
 # details still need a smaller page, as they did before.
-PAGES = Pages(page="page", size="page_size", total="total_rows", rows="rows", default=25, most=25)
+PAGES = Pages(
+    page="page", size="page_size", total="total_rows", rows="results", default=25, most=25
+)
 
 WAREHOUSE = Family(
     id="warehouse",
     pages=PAGES,
     coded={
         "status_text": (
-            "Statuses are codes, which the status operations explain. An _ext code, if set, is the"
-            " exact one."
+            "A stock or transfer status is a code alone, which the status operations explain. An"
+            " _ext code, if set, is the exact one."
         )
     },
     schemas=(

@@ -107,6 +107,19 @@ def row_schema(get: Mapping[str, Any], schemas: Mapping[str, Any]) -> tuple[str 
     return name, False
 
 
+def inside(name: str | None, schemas: Mapping[str, Any]) -> set[str]:
+    """The schema and every one that a record of it can contain."""
+    found: set[str] = set()
+    pending = [name]
+    while pending:
+        if (name := pending.pop()) is None or name in found:
+            continue
+        found.add(name)
+        for value in schemas[name].get("properties", {}).values():
+            pending.append(reference(value["items"] if value.get("type") == "array" else value))
+    return found
+
+
 def problems(families: tuple[Family, ...], spec: ReducedSpec) -> list[str]:
     """Everything that is wrong with the registry. Empty if it fits the original document."""
     found: list[str] = []

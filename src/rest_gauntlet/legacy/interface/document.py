@@ -10,7 +10,7 @@ from rest_gauntlet.spec import load_reduced_spec
 from rest_gauntlet.spec.reduce import list_operations, to_compact_json
 
 from .families import FAMILIES
-from .registry import PAGING, SCHEMA, Family, Pages, operations, problems, row_schema
+from .registry import PAGING, SCHEMA, Family, Pages, inside, operations, problems, row_schema
 
 DAY_FIRST = "Dates are DD/MM/YYYY."
 
@@ -22,8 +22,11 @@ def load_legacy_spec(families: tuple[Family, ...] = FAMILIES) -> ReducedSpec:
     document: dict[str, Any] = json.loads(original.compact_json)
     schemas = document["components"]["schemas"]
     for operation, (id_, before) in zip(original.operations, operations(original), strict=True):
+        get = document["paths"][operation.path]["get"]
         if family := next((f for f in families if id_ in f.operations), None):
-            _operation(document["paths"][operation.path]["get"], family, before, schemas)
+            _operation(get, family, before, schemas)
+        if notes := _notes(before, families, original.document["components"]["schemas"]):
+            get["description"] = " ".join([*filter(None, [get.get("description")]), *notes])
     # After the operations, which read the original fields.
     for family in families:
         for name in family.schemas:
@@ -44,19 +47,34 @@ def operation_ids(families: tuple[Family, ...] = FAMILIES) -> dict[str, str]:
     return {renamed.get(op.operation_id, op.operation_id): op.operation_id for op in original}
 
 
+def _notes(
+    before: Mapping[str, Any], families: tuple[Family, ...], schemas: Mapping[str, Any]
+) -> list[str]:
+    """What a response has in an older format, in the record itself or in one inside it.
+
+    Generated tools show an operation's description and not its response schema.
+    """
+    reached = inside(row_schema(before, schemas)[0], schemas)
+    notes: list[str] = []
+    for family in families:
+        fields = [
+            (field, schema)
+            for name in sorted(reached & {*family.schemas})
+            for field, schema in schemas[name]["properties"].items()
+        ]
+        if family.day_first and any(schema.get("format") == "date" for _, schema in fields):
+            notes.append(DAY_FIRST)
+        notes += [note for label, note in family.coded.items() if label in dict(fields)]
+    return notes
+
+
 def _operation(
     get: dict[str, Any], family: Family, before: Mapping[str, Any], schemas: dict[str, Any]
 ) -> None:
     op = family.operations[before["operationId"]]
     row, paged = row_schema(before, schemas)
     get["operationId"] = op.name
-    notes = [op.description]
-    if row in family.schemas:
-        fields = schemas[row]["properties"]
-        if family.day_first and any(f.get("format") == "date" for f in fields.values()):
-            notes.append(DAY_FIRST)
-        notes += [note for label, note in family.coded.items() if label in fields]
-    get["description"] = " ".join(notes)
+    get["description"] = op.description
 
     params = []
     for param in get.get("parameters", []):

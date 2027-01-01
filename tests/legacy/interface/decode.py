@@ -21,7 +21,7 @@ def decode(body: Any, path: str, codes: Codes) -> Any:
     """The rows, or the one record. `codes` gets what has to be looked up to find each label."""
     row, paged = row_schema(SPEC.document["paths"][path]["get"], SCHEMAS)
     if paged:
-        body = body["rows"] if "rows" in body else body["results"]
+        body = body["results"]
     return _decode(body, row, codes)
 
 

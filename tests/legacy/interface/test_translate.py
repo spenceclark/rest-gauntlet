@@ -141,7 +141,7 @@ async def test_a_stock_list_has_pages_text_ids_and_codes() -> None:
         "page": 3,
         "page_size": 20,
         "total_rows": 61,
-        "rows": [LEGACY_ITEM],
+        "results": [LEGACY_ITEM],
     }
 
 
@@ -258,7 +258,7 @@ async def test_a_generated_tool_takes_an_id_as_a_number_or_as_text(tools: Any, b
     server, call = tools
     result = await call("stock_list", {"bin": bin_, "page": 2})
     assert server.query == {"location": "3", "limit": "25", "offset": "25"}
-    assert result["rows"] == [LEGACY_ITEM]
+    assert result["results"] == [LEGACY_ITEM]
 
 
 async def test_a_generated_tool_sends_day_first_dates(tools: Any) -> None:

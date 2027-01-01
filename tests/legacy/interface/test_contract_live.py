@@ -228,12 +228,11 @@ async def test_the_document_describes_the_responses() -> None:
             name = schema.get("$ref", "").rpartition("/")[2]
             if not name.startswith("Paginated"):
                 continue
-            size = "page_size" if "rows" in schemas[name]["properties"] else "limit"
+            size = "page_size" if "page_size" in schemas[name]["properties"] else "limit"
             found = await body(legacy, operation.path, {size: 1})
             unknown |= {(name, f) for f in found.keys() - schemas[name]["properties"].keys()}
-            rows = "rows" if "rows" in found else "results"
-            row = schemas[name]["properties"][rows]["items"]["$ref"].rpartition("/")[2]
-            for record in found[rows]:
+            row = schemas[name]["properties"]["results"]["items"]["$ref"].rpartition("/")[2]
+            for record in found["results"]:
                 unknown |= {(row, f) for f in record.keys() - schemas[row]["properties"].keys()}
     assert samples is not None
     assert unknown == set()
