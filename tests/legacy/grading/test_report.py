@@ -33,7 +33,8 @@ from rest_gauntlet.legacy.analysis.review import KEY, SHEET, Cause, pick, read_c
 from rest_gauntlet.legacy.analysis.usage import reconcile, usages
 from rest_gauntlet.legacy.cases import Stratum
 from rest_gauntlet.legacy.profiles import Profile
-from rest_gauntlet.legacy.report import markdown, study_journal, verdict, write_report
+from rest_gauntlet.legacy.report import markdown, verdict, write_report
+from rest_gauntlet.legacy.run_ledger import spend_by_record
 from rest_gauntlet.legacy.study import study_directory
 
 from .made_up import (
@@ -336,7 +337,7 @@ def test_from_files_to_report(tmp_path: Path) -> None:
     out = study_directory("s", tmp_path) / "report"
     assert "0.250" in (out / "report.md").read_text("utf-8")
     assert (out / "review" / SHEET).exists()
-    assert study_journal("other", tmp_path) == {}
+    assert spend_by_record("other", tmp_path) == {}
 
 
 _MODELS = """

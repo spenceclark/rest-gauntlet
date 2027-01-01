@@ -230,8 +230,12 @@ def load_graded(
 
 
 def _read_traces(directory: Path) -> list[Mapping[str, object]]:
-    """As plain JSON, since nothing here may import the facade."""
+    """One for each request. As plain JSON, since nothing here may import the facade.
+
+    A line of the file is one run: its `record_id` and its `traces`. An outage's are here too.
+    """
     path = directory / "traces.jsonl"
     if not path.exists():
         return []
-    return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
+    runs = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
+    return [trace for run in runs for trace in run["traces"]]

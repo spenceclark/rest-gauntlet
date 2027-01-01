@@ -155,6 +155,12 @@ def _size_problems(paired: Sequence[PairedCase]) -> list[str]:
         return []  # Reported already.
     split = splits.pop()
     pairs = {p.pair_id: p.stratum for p in paired}
+    if split is not Split.SCORED and len(pairs) > SIZES[Split.DEV]:
+        # The runner asks for a freeze only if the questions say that they are scored.
+        return [
+            f"{len(pairs)} pairs are more than a development set has, and a sealed set needs "
+            "`split: scored` on every question"
+        ]
     if len(pairs) != SIZES[split] or len(paired) != 2 * SIZES[split]:
         problems.append(
             f"there are {len(paired)} questions in {len(pairs)} pairs, not {2 * SIZES[split]} in "

@@ -14,7 +14,7 @@ from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
 
-from rest_gauntlet.analysis.data import ModelTable, read_journal
+from rest_gauntlet.analysis.data import ModelTable
 from rest_gauntlet.analysis.measures import Load, spend, total_cost
 from rest_gauntlet.benchmark.setup import ROOT
 from rest_gauntlet.contracts import LimitName, Split, StrategyId
@@ -45,6 +45,7 @@ from .cases import Role, Stratum, Transition
 from .fixture import HOME
 from .profiles import Profile
 from .run_cases import paired_digest
+from .run_ledger import spend_by_record
 from .study import study_directory
 
 MARGIN = 5
@@ -916,7 +917,7 @@ def main(arguments: list[str]) -> int:
         questions,
         ModelTable.load(args.models_file),
         PriceTable.load(args.prices),
-        study_journal(args.study, args.home),
+        spend_by_record(args.study, args.home),
     )
     out = args.out or directory / "report"
     if args.review:
@@ -931,16 +932,3 @@ def _plan_matches(freeze: Freeze | None) -> bool | None:
     if freeze is None:
         return None
     return hashlib.sha256(PLAN.read_bytes()).hexdigest() == freeze.analysis_plan_sha256
-
-
-def study_journal(study: str, home: Path) -> dict[str, Decimal]:
-    """This study's part of the one journal for all studies, as USD by record_id."""
-    path = home / "spend.jsonl"
-    if not path.exists():
-        return {}
-    start = f"{study}/"
-    return {
-        run.removeprefix(start): usd
-        for run, usd in read_journal(path).items()
-        if run.startswith(start)
-    }

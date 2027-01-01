@@ -31,6 +31,13 @@ def test_a_sound_set_passes(sizes: dict[Stratum, int], split: Split) -> None:
     assert all("should have a question with an answer" in w for w in found.warnings)
 
 
+def test_a_sealed_set_marked_as_development_is_refused() -> None:
+    """It would get past the runner's guard, which asks for a freeze by split."""
+    questions, keys = whole_set(SEALED_SIZES, Split.DEV)
+    (problem,) = check(paired_set(questions), keys, LIMITS).problems
+    assert "needs `split: scored`" in problem
+
+
 def change(name: str, **fields: Any) -> Callable[[list[PairedCase]], None]:
     def apply(questions: list[PairedCase]) -> None:
         at = next(i for i, p in enumerate(questions) if p.case.id == name)
