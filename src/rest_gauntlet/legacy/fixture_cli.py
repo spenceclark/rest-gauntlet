@@ -8,9 +8,9 @@ from .fixture import stop as stop_copy
 from .profiles import Records
 
 
-def _copies(command: str, arguments: list[str]) -> list[Copy]:
+def _copies(command: str, arguments: list[str], *, named: bool = False) -> list[Copy]:
     parser = argparse.ArgumentParser(prog=f"rest_gauntlet.legacy {command}")
-    parser.add_argument("records", nargs="*", type=Records, help="original, modified or both")
+    parser.add_argument("records", nargs="+" if named else "*", type=Records, metavar="COPY")
     chosen: list[Records] = parser.parse_args(arguments).records or list(Records)
     return [COPIES[records] for records in chosen]
 
@@ -24,9 +24,12 @@ def _report(copy: Copy) -> bool:
 
 
 def build(arguments: list[str]) -> int:
-    """Replaces the data in each copy. Nothing may be using it."""
+    """Replaces the data in each copy, so it must be named. Nothing may be using it.
+
+    The copies are shared by every worktree, but the recipe is this worktree's own.
+    """
     good = True
-    for copy in _copies("build", arguments):
+    for copy in _copies("build", arguments, named=True):
         build_copy(copy)
         good &= _report(copy)
     return 0 if good else 1

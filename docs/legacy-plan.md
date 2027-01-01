@@ -20,15 +20,16 @@ adds the spec itself. `pt2` merges into `main` when the article is ready.
 Python paths are under `src/rest_gauntlet/`.
 
 ```
-uv run python -m rest_gauntlet.legacy build     # about 30 seconds for each copy. Replaces its data
-uv run python -m rest_gauntlet.legacy verify    # start if stopped, and compare every table's fingerprint
-uv run pytest tests/legacy                      # offline
-uv run pytest -m live tests/legacy              # needs Part 1's fixture and both copies
+uv run python -m rest_gauntlet.legacy build original   # about 30 seconds. Replaces that copy's data
+uv run python -m rest_gauntlet.legacy verify original  # start if stopped, and compare every table's fingerprint
+uv run pytest tests/legacy                             # offline
+uv run pytest -m live tests/legacy --ignore=tests/legacy/records   # Part 1's fixture and `original`
+uv run pytest -m live tests/legacy/records             # needs `modified` too. See section 5
 ```
 
-**Checked on 1 January 2027.** Through the facade, all 150 operations gave the same text as Part 1's fixture, with a second
-page where there is one. Two endpoints that list a Python set gave the same items in another order. The tools
-that the model sees are identical. Part 1's fixture still matches its lock file.
+**Checked on 1 January 2027.** Through the facade, the 141 operations that have a record to read gave the same text as Part 1's
+fixture, with a second page where there is one. The other nine are detail endpoints of empty lists. Two endpoints that list a Python set gave the same items in another order. The tools
+that the model sees are identical. Part 1's fixture still matches its lock file. The sealed copies also restart cleanly, and their read-only SQL user works.
 
 **Three servers fit.** With Part 1's fixture and both copies running, the six containers used about 1.6 GB of Docker's
 2.9 GB. Under a deliberately heavy burst, 16 large lists at once, the slowest response took 4.7 seconds against a limit
@@ -67,6 +68,7 @@ needs the owner's agreement.
 | The 24,000-character cap applies after translation. Longer names or quoted IDs leave room for fewer rows | Part of the interface effect. Report shortened responses by profile, and keep new names about as long as the old |
 | Responses contain absolute links, whose port would show the profile | The gateway keeps Part 1's address in all four profiles, and the facade rewrites links to it |
 | SQL changes bypass InvenTree's own code, which also stores totals, pricing and counts | The records piece recalculates or checks every stored value that depends on a changed row |
+| `overdue`, `expired` and `stale` depend on today's date, and keys and runs will be days apart | No question may depend on them or on "today". Questions name their dates. `check-cases` warns about these words in a question, its SQL or its route |
 | `/api/generic/status/` lists its classes in an order that changes at each server start | Cannot be fixed from outside. Disclose it. Do not restart a copy during a run |
 | Part 1 comparisons | Never compare a Part 2 figure with Part 1's. Clean is the baseline |
 
@@ -133,7 +135,9 @@ Every thread runs on the same computer with the same access, so this separation 
 There is one pair of copies for all worktrees.
 
 - **`original`:** any number of readers. Nobody rebuilds it while another piece is using it.
-- **`modified`:** only `records` uses it, until it is merged. After that, readers only.
+- **`modified`:** only `records` uses it, until it is merged. After that, readers only. Each branch checks it against its own
+  `lock.json`, so the tests in `tests/legacy/records` fail in any worktree without the current recipe. **Never "fix" that
+  by rebuilding.** Merge `pt2` first.
 - **Part 1's fixture:** the parity test reads it. Nobody resets or rebuilds it.
 - **Paid runs have both copies to themselves**, because other load would change times and could cause timeouts.
 

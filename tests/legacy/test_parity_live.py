@@ -87,16 +87,5 @@ async def test_the_model_sees_the_same_tools() -> None:
     assert await definitions(spec) == await definitions(SPEC)
 
 
-async def test_the_two_copies_list_units_in_the_same_order() -> None:
-    async with (
-        profile_gateways(Profile.CLEAN, WIDE)(KEY) as clean,
-        profile_gateways(Profile.DIRTY, WIDE)(KEY) as dirty,
-    ):
-        assert (await clean.get("/api/units/all/")).text == (
-            await dirty.get("/api/units/all/")
-        ).text
-
-
-@pytest.mark.parametrize("records", Records)
-def test_the_copies_hold_what_was_recorded(records: Records) -> None:
-    assert differences(COPIES[records]) == []
+def test_the_original_copy_holds_what_was_recorded() -> None:
+    assert differences(COPIES[Records.ORIGINAL]) == []
