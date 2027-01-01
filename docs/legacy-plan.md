@@ -86,7 +86,8 @@ agreed to this on 1 January 2027, before any Part 2 run. Its results are reporte
 
 Each piece has its own worktree, `.claude/worktrees/<piece>`, and its own branch from `pt2`, `pt2-<piece>`. In a new worktree
 run `uv sync`, and `npm ci` and `npm run build` in `worker/`. Merge into `pt2` with a merge commit once Ruff, mypy and
-the offline tests pass. A piece edits only the files it owns. To change a shared type, ask first, because every
+the offline tests pass. Make that merge commit in the piece's own worktree and push it to `origin/pt2`, without touching
+the main checkout, which only follows by fast-forward. A piece edits only the files it owns. To change a shared type, ask first, because every
 piece uses them.
 
 ### Can start now
@@ -95,7 +96,7 @@ piece uses them.
 |---|---|---|---|---|
 | **interface** | The legacy contract: at least three families of change, one mapping registry for both the facade and the generated document | `legacy/interface/`, `tests/legacy/interface/`, `docs/legacy-interface.md` | Reads `original` | Every changed field round-trips against the original server. First, middle, last and empty pages join up with no gap or repeat. 150 tools with no name clash. Invalid requests give a 4xx |
 | **records** | The migration history and a versioned recipe with at least four families of change, each labelled visible or silent, with a control | `fixture/legacy/recipe.sql`, `fixture/legacy/recipe/`, `fixture/legacy/lock.json`, `tests/legacy/records/`, `docs/legacy-history.md` | **Sole user of `modified`**, and rebuilds it | Two rebuilds give the same fingerprints. `lock.json` records the changed tables. Constraints and stored totals hold. A coverage matrix shows what is affected and what is not |
-| **runner** | `pilot`, `freeze` and `run`: interleaved profiles, one directory for each profile, one spend ledger, resume, replacements | `legacy/runs.py` and helpers named `legacy/run_*.py`, `tests/legacy/runs/` | None | With scripted models, a stopped study resumes without repeats, a changed input is refused, and a sealed run cannot start without its freeze. Its code hash leaves out grading and reporting |
+| **runner** | `pilot`, `freeze` and `run`: interleaved profiles, one directory for each profile, one spend journal shared by all studies, resume, replacements | `legacy/runs.py` and helpers named `legacy/run_*.py`, `tests/legacy/runs/` | None | With scripted models, a stopped study resumes without repeats, a changed input is refused, and a sealed run cannot start without its freeze. Its code hash leaves out grading and reporting |
 | **grading** | `check-cases`, `grade`, `report` and `demo`: pair checks, the five estimates with intervals, the draft analysis plan | `legacy/case_checks.py`, `grading.py`, `report.py`, `demo.py`, `legacy/analysis/`, `tests/legacy/grading/`, `docs/legacy-analysis-plan.md` | None | The spec's worked example gives −20 and −6 points. Identical cells give exactly zero. The demo runs with no credentials |
 
 `interface` and `records` shape the difficulty, so they should agree on one written migration history. `records` writes it in
@@ -168,4 +169,5 @@ Sol's figure covers the 36 of 40 runs whose cost is fully known. The spec has $0
   runs read most of their input from cache, so this is a risk to watch and not a forecast.
 - **The cap is $50 for every Part 2 model run together**, set by the owner on 1 January 2027. It covers preflights, the pilot,
   the replay, any redesign, the scored run and replacements. After the pilot, forecast again from real costs. If it does not fit, B, C and D go first.
+- **One spend journal for all studies**, `~/.rest-gauntlet/legacy/spend.jsonl`, because the cap covers every stage.
 - Nothing paid runs until everything that the pilot waits for is merged.
