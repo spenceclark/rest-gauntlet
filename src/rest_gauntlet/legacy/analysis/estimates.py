@@ -278,6 +278,10 @@ def _interval(scenarios: Sequence[_Scenario], contrast: Contrast) -> tuple[float
 
 @cache
 def _draws(layout: tuple[int, ...]) -> list[list[list[int]]]:
-    """For each stratum, which groups each redraw takes."""
+    """For each stratum, which groups each redraw takes.
+
+    It takes one fewer than there are. With as many, the spread of the redraws is too small by a
+    factor of (n - 1) / n, which matters with only eight groups in a stratum.
+    """
     rng = random.Random(SEED)
-    return [[rng.choices(range(n), k=n) for _ in range(REDRAWS)] for n in layout]
+    return [[rng.choices(range(n), k=max(n - 1, 1)) for _ in range(REDRAWS)] for n in layout]

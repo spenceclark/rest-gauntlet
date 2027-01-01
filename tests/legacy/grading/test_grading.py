@@ -191,20 +191,21 @@ def test_grades_say_what_kind_of_answer_was_right_but_not_the_answer() -> None:
     assert str(secret) not in "".join(row.model_dump_json() for row in rows)
 
 
-def loaded(module: str) -> set[str]:
-    code = f"import sys, rest_gauntlet.legacy.{module}; print('\\n'.join(sys.modules))"
+def loaded(*modules: str) -> set[str]:
+    names = ", ".join(f"rest_gauntlet.legacy.{module}" for module in modules)
+    code = f"import sys, {names}; print('\\n'.join(sys.modules))"
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, check=True, text=True)
     return {n for n in done.stdout.split() if n.startswith("rest_gauntlet.")}
 
 
 def test_the_grader_never_loads_the_facade_or_the_legacy_contract() -> None:
     """A mistake in a mapping must not be able to hide itself in the grades."""
-    found = loaded("grading")
+    found = loaded("grading", "case_checks")
     for name in ("facade", "contract", "interface"):
         assert f"rest_gauntlet.legacy.{name}" not in found
 
 
 def test_loading_questions_or_making_the_report_never_loads_key_code() -> None:
-    for module in ("analysis.questions", "report"):
-        assert "rest_gauntlet.legacy.analysis.answers" not in loaded(module)
-        assert "rest_gauntlet.legacy.grading" not in loaded(module)
+    found = loaded("analysis.questions", "report")
+    assert "rest_gauntlet.legacy.analysis.answers" not in found
+    assert "rest_gauntlet.legacy.grading" not in found

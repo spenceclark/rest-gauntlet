@@ -4,6 +4,7 @@ import random
 from fractions import Fraction
 from itertools import product
 from math import ceil
+from statistics import fmean, pvariance, variance
 
 import pytest
 
@@ -158,13 +159,28 @@ def test_the_interval_matches_listing_every_redraw(monkeypatch: pytest.MonkeyPat
     estimates._draws.cache_clear()
     interval = found(measure(scores(cells), questions, ALL, ["m"])).find(COMBINED).interval
     estimates._draws.cache_clear()
-    s, t = [(2, 2), (0, 1)], [(1, 1), (0, 1)]
-    every = sorted(
-        -3 / 5 * (i[0] + j[0]) / (i[1] + j[1]) - 2 / 5 * (k[0] + m[0]) / 2
-        for i, j, k, m in product(s, s, t, t)
-    )
+    # With two groups in each stratum, a redraw takes one. The first has two scenarios that fall.
+    every = sorted(-3 / 5 * i - 2 / 5 * k for i, k in product((1, 0), (1, 0)))
     rank = ceil(len(every) * 0.025)
     assert interval == pytest.approx((every[rank - 1], every[-rank]))
+
+
+def test_the_redraws_have_the_spread_of_a_mean() -> None:
+    """Their variance is that of a stratified mean, which the usual bootstrap understates."""
+    rng = random.Random(3)
+    names = [f"q{i}" for i in range(24)]
+    questions = [question(n, n, stratum=f"s{i % 3}") for i, n in enumerate(names)]
+    cells = {n: ("1", "1", "1", rng.choice("01")) for n in names}
+    strata = [[float(cells[n][3]) for n in names[i::3]] for i in range(3)]
+    expected = sum(variance(values) / 8 for values in strata) / 9
+    draws = estimates._draws((8, 8, 8))
+    redrawn = [
+        sum(fmean(values[i] for i in drawn[n]) for values, drawn in zip(strata, draws, strict=True))
+        / 3
+        for n in range(estimates.REDRAWS)
+    ]
+    assert pvariance(redrawn) == pytest.approx(expected, rel=0.05)
+    assert found(measure(scores(cells), questions, ALL, ["m"])).groups == 24
 
 
 def test_the_stratum_of_a_lone_group_is_named() -> None:

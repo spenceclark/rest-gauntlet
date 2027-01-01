@@ -6,7 +6,7 @@ from html import escape
 
 _SERIES = ("#257de0", "#f47230", "#00b894")  # Distinguishable with a colour vision deficiency.
 _INK, _MUTED, _GRID, _AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
-_LEFT, _TOP, _PLOT, _BAND, _BAR, _GAP = 48, 76, 220, 140, 24, 6
+_LEFT, _TOP, _PLOT, _BAND, _BAR, _GAP = 48, 96, 220, 140, 24, 6
 
 
 def accuracy_chart(
