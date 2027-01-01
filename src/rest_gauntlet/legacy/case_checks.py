@@ -22,7 +22,7 @@ from rest_gauntlet.contracts import (
 )
 from rest_gauntlet.evaluation.cases import case_problems
 
-from .analysis.answers import answer_problems, keys_digest, load_profile_keys
+from .analysis.answers import answer_problems, keys_digest, load_profile_keys, sealed_digest
 from .analysis.questions import QuestionSet, load_questions
 from .cases import PairedCase, ProfileKeys, Role, Stratum, Transition
 from .profiles import Profile
@@ -266,4 +266,5 @@ def main(arguments: list[str]) -> int:
     print("transitions: " + ", ".join(f"{moves[t]} {t}" for t in Transition))
     print(f"questions sha256 {questions.digest}")
     print(f"keys sha256 {keys_digest(keys)}")
+    print(f"questions and keys sha256 {sealed_digest(questions, keys)}")
     return 0

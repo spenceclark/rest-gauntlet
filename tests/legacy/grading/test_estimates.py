@@ -87,8 +87,8 @@ def test_identical_cells_give_exactly_zero() -> None:
     for estimate in result.estimates:
         assert estimate.difference == 0
         assert estimate.interval == (0.0, 0.0)
-        assert estimate.without_one_group == (0, 0)
-        assert estimate.bounds == (0, 0)
+        assert estimate.without_one_group == (Fraction(0), Fraction(0))
+        assert estimate.bounds == (Fraction(0), Fraction(0))
 
 
 def test_attempts_then_questions_then_scenarios_are_averaged() -> None:
@@ -182,7 +182,7 @@ def test_leaving_out_a_group_leaves_out_all_its_scenarios() -> None:
     questions = [question("a", "a", "g1"), question("b", "b", "g1"), question("c", "c", "g2")]
     cells = {"a": ("1", "1", "1", "0"), "b": ("1", "1", "1", "0"), "c": ("1", "1", "1", "1")}
     result = found(measure(scores(cells), questions, ALL, ["m"]))
-    assert result.find(COMBINED).without_one_group == (-1, 0)
+    assert result.find(COMBINED).without_one_group == (Fraction(-1), Fraction(0))
 
 
 def test_conditions_can_be_strategies_in_one_profile() -> None:

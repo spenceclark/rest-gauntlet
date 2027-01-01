@@ -1,7 +1,7 @@
-"""Loads the public question file. This module never touches expected answers.
+"""Questions and their place in the design. This module never touches expected answers.
 
-Part 2's file is YAML with one list, `cases`, of `PairedCase`. Part 1's files load too, for the
-replay of its questions. Those have no pairs, so each is a scenario of its own.
+It loads Part 2's paired files, and Part 1's for the replay of its questions. Those have no pairs,
+so each question is a scenario of its own.
 """
 
 import hashlib
@@ -18,12 +18,9 @@ from rest_gauntlet.contracts._base import Contract
 from rest_gauntlet.evaluation.cases import load_cases
 
 from ..cases import PairedCase, Role
+from ..run_cases import load_paired_cases, paired_digest
 
 REPLAY = "replay"
-
-
-class PairedFile(Contract):
-    cases: tuple[PairedCase, ...]
 
 
 @dataclass(frozen=True)
@@ -59,11 +56,6 @@ class QuestionSet:
         return {q.case.id: q for q in self.questions}
 
 
-def load_paired_cases(path: Path) -> tuple[PairedCase, ...]:
-    """Raises ValueError if the file is malformed or holds anything but questions."""
-    return PairedFile.model_validate(yaml.safe_load(path.read_text(encoding="utf-8"))).cases
-
-
 def load_questions(path: Path) -> QuestionSet:
     """Either kind of file. Only Part 1's rows have `inputs`."""
     content = yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -85,11 +77,6 @@ def replay_set(cases: Sequence[Case]) -> QuestionSet:
     _no_repeats(cases)
     questions = tuple(Question(c, c.id, c.id, REPLAY, None) for c in cases)
     return QuestionSet(questions, (), content_digest(cases))
-
-
-def paired_digest(paired: Iterable[PairedCase]) -> str:
-    """Covers the pairs, strata, groups and exposures too, and not the order in the file."""
-    return content_digest(sorted(paired, key=lambda p: p.case.id))
 
 
 def content_digest(items: Iterable[Contract]) -> str:

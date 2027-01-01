@@ -1,5 +1,6 @@
 """Loads the private key file. Never import this where an agent is served."""
 
+import hashlib
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 
@@ -25,6 +26,12 @@ def load_profile_keys(path: Path) -> tuple[ProfileKeys, ...]:
 def keys_digest(keys: Iterable[ProfileKeys]) -> str:
     """Not affected by the order in the file."""
     return content_digest(sorted(keys, key=lambda k: k.case_id))
+
+
+def sealed_digest(questions: QuestionSet, keys: Iterable[ProfileKeys]) -> str:
+    """One hash over questions and keys. `freeze` stores it, and `grade` refuses any other."""
+    text = f"{questions.digest}\n{keys_digest(keys)}\n"
+    return hashlib.sha256(text.encode()).hexdigest()
 
 
 def graded_cases(questions: QuestionSet, keys: Sequence[CaseKey]) -> list[Case]:
