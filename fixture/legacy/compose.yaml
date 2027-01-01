@@ -1,0 +1,63 @@
+# One isolated copy of the InvenTree fixture for Part 2. Started by rest_gauntlet.legacy.fixture,
+# which supplies every variable and the project name. Settings match ../compose.yaml.
+services:
+  db:
+    image: ${POSTGRES_IMAGE}
+    environment:
+      POSTGRES_USER: inventree
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: postgres
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      - "127.0.0.1:${SQL_PORT}:5432"
+    volumes:
+      - db:/var/lib/postgresql/data
+      # Part 1's snapshot, which no copy may change.
+      - ${SNAPSHOT_DIR}:/snapshot:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "inventree", "-d", "postgres"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
+  server:
+    image: ${INVENTREE_IMAGE}
+    pull_policy: never
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      INVENTREE_SITE_URL: ${API_ORIGIN}
+      INVENTREE_SECRET_KEY: ${SECRET_KEY}
+      INVENTREE_DB_ENGINE: postgresql
+      INVENTREE_DB_HOST: db
+      INVENTREE_DB_PORT: "5432"
+      INVENTREE_DB_NAME: inventree
+      INVENTREE_DB_USER: inventree
+      INVENTREE_DB_PASSWORD: ${DB_PASSWORD}
+      INVENTREE_TIMEZONE: UTC
+      TZ: UTC
+      INVENTREE_DEBUG: "False"
+      INVENTREE_AUTO_UPDATE: "False"
+      INVENTREE_PLUGINS_ENABLED: "False"
+      INVENTREE_CACHE_ENABLED: "False"
+      INVENTREE_GUNICORN_WORKERS: "2"
+      INVENTREE_THROTTLE_USER: none
+      # /api/units/all/ lists a Python set, whose order would otherwise differ between the copies and
+      # change at each start. /api/generic/status/ does too, but this cannot fix its order.
+      PYTHONHASHSEED: "0"
+    ports:
+      - "127.0.0.1:${API_PORT}:8000"
+    dns: ["127.0.0.1"]
+    volumes:
+      - data:/home/inventree/data
+      - part1-media:/home/inventree/data/media:ro
+
+volumes:
+  db:
+  data:
+  # Uploaded files, shared read-only. The API token cannot open them in any case.
+  part1-media:
+    external: true
+    name: rest-gauntlet-fixture_media
